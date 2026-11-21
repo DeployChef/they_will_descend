@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<objects serializationModel="Studio.02.03.00">
+	<object class="Snapshot" id="{4d608062-883d-4ba8-bc26-10bd67eb7135}">
+		<property name="name">
+			<value>super stress</value>
+		</property>
+		<relationship name="mixer">
+			<destination>{435501a1-eb99-43f8-9b42-13ed4b3b91ff}</destination>
+		</relationship>
+		<relationship name="automatableProperties">
+			<destination>{aa312ad7-fb65-4eb4-af5e-840516799596}</destination>
+		</relationship>
+		<relationship name="markerTracks">
+			<destination>{deea5d28-5361-4ac5-8f2d-8fd9f946fac8}</destination>
+		</relationship>
+		<relationship name="timeline">
+			<destination>{6e748dae-c764-4dcb-8895-886a0db15705}</destination>
+		</relationship>
+		<relationship name="snapshotMasterTrack">
+			<destination>{d5c40611-f530-4094-b401-79beb9a863c1}</destination>
+		</relationship>
+		<relationship name="snapshotProperties">
+			<destination>{54c4ff17-4fb4-4c1e-8cb0-5cf2f206d24b}</destination>
+		</relationship>
+		<relationship name="snapshotTracks">
+			<destination>{985b454b-b8aa-4687-bf97-73c460d613fb}</destination>
+		</relationship>
+	</object>
+	<object class="EventAutomatableProperties" id="{aa312ad7-fb65-4eb4-af5e-840516799596}" />
+	<object class="MarkerTrack" id="{deea5d28-5361-4ac5-8f2d-8fd9f946fac8}" />
+	<object class="Timeline" id="{6e748dae-c764-4dcb-8895-886a0db15705}" />
+	<object class="SnapshotMasterTrack" id="{d5c40611-f530-4094-b401-79beb9a863c1}" />
+	<object class="SnapshotProperty" id="{54c4ff17-4fb4-4c1e-8cb0-5cf2f206d24b}">
+		<property name="propertyName">
+			<value>volume</value>
+		</property>
+		<property name="value">
+			<value>3</value>
+		</property>
+		<relationship name="automatableObject">
+			<destination>{0b349b2d-daa6-4e98-9eb9-4bc1bfd35819}</destination>
+		</relationship>
+	</object>
+	<object class="SnapshotTrack" id="{985b454b-b8aa-4687-bf97-73c460d613fb}">
+		<relationship name="mixerStrip">
+			<destination>{0b349b2d-daa6-4e98-9eb9-4bc1bfd35819}</destination>
+		</relationship>
+	</object>
+</objects>

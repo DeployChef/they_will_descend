@@ -49,6 +49,24 @@ namespace TheyWillDescend.Presentation.Audio
         /// <summary>Плотность жилой застройки (RTPC VILLAGE_DESTINY): число готовых жилых домов, потолок Capacity.</summary>
         public float VillageDensity { get; private set; }
 
+        /// <summary>Есть ли готовая индустриальная постройка — лесопилка/копи (RTPC IF_FACTORY_SECTORE).</summary>
+        public float FactoryFlag { get; private set; }
+
+        /// <summary>Плотность индустриального класса (RTPC FACTORY_DESTINY), потолок Capacity.</summary>
+        public float FactoryDensity { get; private set; }
+
+        /// <summary>Есть ли готовая продовольственная постройка — ферма/кухня (RTPC IF_CULTURE_SECTORE).</summary>
+        public float CultureFlag { get; private set; }
+
+        /// <summary>Плотность продовольственного класса (RTPC CULTURE_DESTINY), потолок Capacity.</summary>
+        public float CultureDensity { get; private set; }
+
+        /// <summary>Есть ли готовая научная постройка — дом шамана (RTPC IF_ENERGY_SECTORE).</summary>
+        public float EnergyFlag { get; private set; }
+
+        /// <summary>Плотность научного класса (RTPC ENERGY_DESTINY), потолок Capacity.</summary>
+        public float EnergyDensity { get; private set; }
+
         /// <summary>Число готовых построек всех типов в ячейке.</summary>
         public int CompletedCount { get; private set; }
 
@@ -82,6 +100,24 @@ namespace TheyWillDescend.Presentation.Audio
 
         /// <summary>Отправленный VILLAGE_DESTINY (-1 — ещё не отправлялся).</summary>
         private float _sentVillageDensity = -1f;
+
+        /// <summary>Отправленный IF_FACTORY_SECTORE (-1 — ещё не отправлялся).</summary>
+        private float _sentFactoryFlag = -1f;
+
+        /// <summary>Отправленный FACTORY_DESTINY (-1 — ещё не отправлялся).</summary>
+        private float _sentFactoryDensity = -1f;
+
+        /// <summary>Отправленный IF_CULTURE_SECTORE (-1 — ещё не отправлялся).</summary>
+        private float _sentCultureFlag = -1f;
+
+        /// <summary>Отправленный CULTURE_DESTINY (-1 — ещё не отправлялся).</summary>
+        private float _sentCultureDensity = -1f;
+
+        /// <summary>Отправленный IF_ENERGY_SECTORE (-1 — ещё не отправлялся).</summary>
+        private float _sentEnergyFlag = -1f;
+
+        /// <summary>Отправленный ENERGY_DESTINY (-1 — ещё не отправлялся).</summary>
+        private float _sentEnergyDensity = -1f;
 
         /// <summary>Отправленный Distance (-1 — ещё не отправлялся).</summary>
         private float _sentDistance = -1f;
@@ -154,6 +190,12 @@ namespace TheyWillDescend.Presentation.Audio
                     // первая отправка параметров состоялась гарантированно.
                     _sentVillageFlag = -1f;
                     _sentVillageDensity = -1f;
+                    _sentFactoryFlag = -1f;
+                    _sentFactoryDensity = -1f;
+                    _sentCultureFlag = -1f;
+                    _sentCultureDensity = -1f;
+                    _sentEnergyFlag = -1f;
+                    _sentEnergyDensity = -1f;
                     _sentDistance = -1f;
                     _sentFlyBy = float.NaN;
 
@@ -256,29 +298,36 @@ namespace TheyWillDescend.Presentation.Audio
         }
 
         /// <summary>
-        /// Обновляет RTPC-параметры содержимого ячейки.
-        /// IF_VILLAGE_SECTORE — флаг жилой застройки, VILLAGE_DESTINY — её плотность
-        /// (число готовых жилых домов, 0..Capacity).
-        /// Другие классы построек получат свои параметры по той же схеме: счётчик
-        /// нужного типа в RecalculateParameters() + setParameterByName здесь.
+        /// Применяет карточку ячейки к инстансу — ЕДИНСТВЕННЫЙ писатель параметров
+        /// состава (принцип единого артикулятора). Восемь осей: 4 флага IF_*_SECTORE
+        /// + 4 плотности *_DESTINY, каждая со своим кэшем — состав ячейки меняется
+        /// только по событию (построили/снесли/достроили), одинаковые значения
+        /// в FMOD не дублируются. Класс постройки берётся из BuildingAudioSource.AudioClass.
+        /// STRESS в карточке НЕ живёт: он глобальный, ставится мимо ячеек.
         /// </summary>
         public void UpdateRTPC()
         {
             if (!Instance.isValid())
                 return;
 
-            // Состав ячейки меняется только по событию (построили/снесли/достроили),
-            // поэтому одинаковые значения в FMOD не дублируем.
-            var sameFlag = _sentVillageFlag == VillageFlag;
-            var sameDensity = _sentVillageDensity == VillageDensity;
-            if (sameFlag && sameDensity)
+            ApplyAxis(ref _sentVillageFlag, "IF_VILLAGE_SECTORE", VillageFlag);
+            ApplyAxis(ref _sentVillageDensity, "VILLAGE_DESTINY", VillageDensity);
+            ApplyAxis(ref _sentFactoryFlag, "IF_FACTORY_SECTORE", FactoryFlag);
+            ApplyAxis(ref _sentFactoryDensity, "FACTORY_DESTINY", FactoryDensity);
+            ApplyAxis(ref _sentCultureFlag, "IF_CULTURE_SECTORE", CultureFlag);
+            ApplyAxis(ref _sentCultureDensity, "CULTURE_DESTINY", CultureDensity);
+            ApplyAxis(ref _sentEnergyFlag, "IF_ENERGY_SECTORE", EnergyFlag);
+            ApplyAxis(ref _sentEnergyDensity, "ENERGY_DESTINY", EnergyDensity);
+        }
+
+        /// <summary>Ставит одну ось карточки, только если значение изменилось.</summary>
+        void ApplyAxis(ref float sent, string parameter, float value)
+        {
+            if (sent == value)
                 return;
 
-            Instance.setParameterByName("IF_VILLAGE_SECTORE", VillageFlag);
-            Instance.setParameterByName("VILLAGE_DESTINY", VillageDensity);
-
-            _sentVillageFlag = VillageFlag;
-            _sentVillageDensity = VillageDensity;
+            Instance.setParameterByName(parameter, value);
+            sent = value;
         }
 
         /// <summary>
@@ -458,7 +507,10 @@ namespace TheyWillDescend.Presentation.Audio
                 RecalculateShape();
 
             float totalActivity = 0f;
-            var houseCount = 0;
+            var villageCount = 0;
+            var factoryCount = 0;
+            var cultureCount = 0;
+            var energyCount = 0;
             var counted = 0;
 
             for (var i = 0; i < _sources.Count; i++)
@@ -473,24 +525,32 @@ namespace TheyWillDescend.Presentation.Audio
                 counted++;
                 totalActivity += src.ActivityWeight;
 
-                // Счётчики по классам построек. Новый класс (Factory, Cultural,
-                // Energy, ...) = ещё один счётчик здесь + свой RTPC в UpdateRTPC().
-                if (src.BuildingType == BuildingAudioSourceType.House)
+                // Карточка ячейки: счётчики готовых построек по классам (AudioZoneClass).
+                // Новый класс = значение в enum AudioZoneClass + счётчик здесь
+                // + пара осей в UpdateRTPC().
+                switch (src.AudioClass)
                 {
-                    houseCount++;
+                    case AudioZoneClass.Village: villageCount++; break;
+                    case AudioZoneClass.Factory: factoryCount++; break;
+                    case AudioZoneClass.Culture: cultureCount++; break;
+                    case AudioZoneClass.Energy: energyCount++; break;
                 }
             }
 
             CompletedCount = counted;
-            HouseCount = houseCount;
+            HouseCount = villageCount;
             ActivityLevel = Mathf.Min(1f, totalActivity / Capacity);
 
-            // Флаг жилой застройки: есть хоть один готовый жилой дом — 1.
-            VillageFlag = houseCount > 0 ? 1f : 0f;
-
-            // Плотность жилого класса: сколько готовых домов в ячейке, потолок —
-            // вместимость ячейки (диапазон дискретного VILLAGE_DESTINY в FMOD).
-            VillageDensity = Mathf.Min(houseCount, Capacity);
+            // Карточка: флаг = есть хоть одна готовая постройка класса, плотность = их
+            // число с потолком вместимости ячейки (диапазоны дискретных параметров в FMOD).
+            VillageFlag = villageCount > 0 ? 1f : 0f;
+            VillageDensity = Mathf.Min(villageCount, Capacity);
+            FactoryFlag = factoryCount > 0 ? 1f : 0f;
+            FactoryDensity = Mathf.Min(factoryCount, Capacity);
+            CultureFlag = cultureCount > 0 ? 1f : 0f;
+            CultureDensity = Mathf.Min(cultureCount, Capacity);
+            EnergyFlag = energyCount > 0 ? 1f : 0f;
+            EnergyDensity = Mathf.Min(energyCount, Capacity);
 
             // Готовых построек не осталось (все строятся или ячейка опустела) —
             // амбиент глохнет.
@@ -876,9 +936,8 @@ namespace TheyWillDescend.Presentation.Audio
             }
 
             var state = !IsVisible ? "DEAD" : (IsActive ? "PLAY" : "IDLE");
-            var text = $"C{Id}  {_sources.Count}/{Capacity}  {state}  LOD={lod}  houses={HouseCount} completed={CompletedCount}\n" +
-                       $"IF_VILLAGE_SECTORE sent={sentIf:0} read={readIf:0}   " +
-                       $"VILLAGE_DESTINY sent={sentDestiny:0} read={readDestiny:0}\n" +
+            var text = $"C{Id}  {_sources.Count}/{Capacity}  {state}  LOD={lod}  V={HouseCount} F={FactoryDensity:0} C={CultureDensity:0} E={EnergyDensity:0} completed={CompletedCount}\n" +
+                       $"IF_VILLAGE sent={sentIf:0} read={readIf:0}   DESTINY sent={sentDestiny:0} read={readDestiny:0}\n" +
                        $"dist={readDistance:F1} r={Radius:F1}";
 
             if (!readOk)

@@ -171,12 +171,14 @@ Debug: `mouseWheelControlsDistance` — ручное управление кол
 
 | Параметр | Тип | Диапазон | Метод | Кто и когда ставит |
 | :--- | :--- | :--- | :--- | :--- |
-| `IF_VILLAGE_SECTORE` | Discrete | 0 / 1 | `Instance.setParameterByName` | `AudioCell.UpdateRTPC()` — есть ли хоть один готовый жилой дом (`House`) в ячейке |
-| `VILLAGE_DESTINY` | Discrete | 0..CellCapacity | `Instance.setParameterByName` | там же — сколько готовых жилых домов в ячейке |
+| `IF_VILLAGE/FACTORY/CULTURE/ENERGY_SECTORE` | Discrete | 0 / 1 | `Instance.setParameterByName` (по оси, с кэшем) | `AudioCell.UpdateRTPC()` — карточка ячейки: есть ли готовые постройки класса (класс — `BuildingAudioSource.AudioClass`) |
+| `VILLAGE/FACTORY/CULTURE/ENERGY_DESTINY` | Discrete | 0..CellCapacity | `Instance.setParameterByName` (по оси, с кэшем) | там же — сколько готовых построек класса в ячейке (потолок Capacity) |
 | `Distance` (инстансный!) | Continuous | 0..100 | `Instance.setParameterByName(rtpcName, dist/range*100)` | `AudioCell.UpdateDistanceRtpc()` каждый тик видимости — дистанция камера→центроид, нормированная по `distanceRtpcRange = 49.5` (должна равняться Max Distance ивента). Камера стоит — вызова нет |
 | `FlyBy` | Continuous | −1..1 | `Instance.setParameterByName(flyByRtpcName, v)` | `AudioCell.UpdateFlyByRtpc()` — ручной доплер: радиальная скорость камеры к ячейке (горизонтальная проекция), `v = clamp(radial / flyByMaxSpeed=30, −1, 1)`; ниже `flyByGateSpeed = 5` м/с — 0 (питч не плывёт при панорамировании). +1 летим на ячейку (питч вверх), −1 удаляемся. Пустое имя параметра = фича выкл. **Параметр обязан быть Game Parameter на самом ивенте (не вложенном)** |
 
-**Авто-параметры ивента (из кода НЕ управляются, readonly):** `Distance` (Normalized 0..1) и `Elevation` — движет FMOD сам по 3D-позиции; на них висит выбор веток LOD (0..0.33 HQ / ..0.67 MQ / дальше LQ). Пары IF_FACTORY/CULTURE/ENERGY_SECTORE + *_DESTINY — задел в FMOD, счётчиков в коде нет (новый класс построек = счётчик в `RecalculateParameters()` + RTPC в `UpdateRTPC()`).
+**Единый артикулятор (принято 18.11.2026):** карточка ячейки — 8 осей (4 флага + 4 плотности) — живёт в `AudioCell` (RecalculateParameters собирает, свойства `*Flag/*Density`), применяет её **единственный писатель** `UpdateRTPC()` (каждая ось со своим кэшем). Класс постройки задаётся `BuildingAudioSource.audioClass` (enum `AudioZoneClass`, Auto: House→Village, Workshop→Factory, Market→Culture, остальные None; на префабах ставится явно по GDD). **STRESS в карточке не живёт** — глобальный, ставится через `StudioSystem` мимо ячеек. ECS-перенос артикулятора отклонён: симуляция не знает FMOD, инстансы остаются в Presentation.
+
+**Авто-параметры ивента (из кода НЕ управляются, readonly):** `Distance` (Normalized 0..1) и `Elevation` — движет FMOD сам по 3D-позиции; на них висит выбор веток LOD (0..0.33 HQ / ..0.67 MQ / дальше LQ).
 
 **Прочие вызовы FMOD на инстансе ячейки:**
 
@@ -276,14 +278,14 @@ One-Shot `SfxRandomEventReference` (`event:/AMBIENCE/Ambience_Town_SFX_Random`, 
 
 ### 9.1. Категории зданий ↔ аудио-классы
 
-| Категория GDD | BuildingAudioSourceType | Пара RTPC в Ambience_Town | Статус |
+| Категория GDD | AudioZoneClass (audioClass на префабе) | Пара RTPC в Ambience_Town | Статус |
 | :--- | :--- | :--- | :--- |
-| Жилые (Residential) | `House` | `IF_VILLAGE_SECTORE` / `VILLAGE_DESTINY` | ✅ код |
-| Добыча/Индустрия | `Workshop` | `IF_FACTORY_SECTORE` / `FACTORY_DESTINY` | FMOD готов, счётчик TODO |
-| Продовольствие | `Workshop`/новый | `IF_CULTURE_SECTORE` / `CULTURE_DESTINY` | FMOD готов, счётчик TODO |
-| Наука | `Workshop` | `IF_ENERGY_SECTORE` / `ENERGY_DESTINY` | FMOD готов, счётчик TODO |
-| Ритуалы/Энергия | `Infrastructure`/новый | + параметры §9.3 | частично |
-| Инфраструктура | `Infrastructure` | приглушённый вклад в слой | частично |
+| Жилые (Residential) — hut | `Village` (Auto от House) | `IF_VILLAGE_SECTORE` / `VILLAGE_DESTINY` | ✅ код |
+| Добыча/Индустрия — sawmill, copal_mine | `Factory` | `IF_FACTORY_SECTORE` / `FACTORY_DESTINY` | ✅ код (расставить audioClass на префабах) |
+| Продовольствие — corn_farm, kitchen | `Culture` | `IF_CULTURE_SECTORE` / `CULTURE_DESTINY` | ✅ код (расставить audioClass на префабах) |
+| Наука — shaman_hut | `Energy` | `IF_ENERGY_SECTORE` / `ENERGY_DESTINY` | ✅ код (расставить audioClass на префабах) |
+| Ритуалы/Энергия — altar, Пирамида | не решено (Energy или свой звук) | + параметры §9.3 | частично |
+| Инфраструктура — warehouse, canal, врата | `None` (своей пары нет) | приглушённый вклад в слой | частично |
 
 Правило пары: `IF_<CLASS>_SECTORE` (дискретный флаг 0..2) + `<CLASS>_DESTINY` (плотность 0..Capacity). Work Loop построек — НЕ инстанс на здание: плотность выражается слоями амбиента; индивидуальные лупы только уникальным сюжетным объектам (Пирамида, Алтари, Копи, Врата).
 
@@ -315,9 +317,18 @@ One-Shot `SfxRandomEventReference` (`event:/AMBIENCE/Ambience_Town_SFX_Random`, 
 
 ---
 
-## 10. Микшер-план (4 шины)
+## 10. Микшер (состояние: шины УЖЕ ЕСТЬ — проверено по Metadata/Group/)
 
-`bus:/Music`, `bus:/Ambience`, `bus:/SFX`, `bus:/UI` (дети Master; VCA не заводить — 4 шины закрываются `bus.setVolume()`). Развеска: музыка → Music; Ambience_Town, SFX_Random, Wind → Ambience; BUILD и мировые One-Shot → SFX; UI-ивент → UI. У вложенных ивентов музыки Output не переопределять (иначе мимо Music-шины и снэпшота). Снэпшот ESC: Music down + lowpass, Ambience/SFX down, UI не трогать. После шин: Ctrl+B → скопировать ВСЕ банки в `StreamingAssets/Desktop/`. Слайдеры: `RuntimeManager.GetBus("bus:/Music").setVolume(v)` + PlayerPrefs.
+В проекте 10 групп микшера: **MUSIC, UI, GEN_MUSIC, Atmos, SFX, superstress, BUILDING, MusicGroup, Ambience_Town, Ambience_Town_Random** (+ ивент `super_stress` — суперстресс-стейт музыки, своё плечо). Развеска событий по шинам сделана в FMOD Studio.
+
+Что осталось по микшеру:
+
+1. **Сверить путь шины амбиента с кодом:** `AudioCatalog.AmbienceBus` содержит `bus:/Ambience`, а фактическая шина называется иначе (кандидат — `Atmos`) → Warning «bus NOT FOUND» в WindAmbience и амбиент играет в мастер напрямую. Fix: FMOD Studio → Mixer → Routing → правой по шине → Copy Path → вписать в AudioCatalog.
+2. **Снэпшот ESC перевесить на шины:** Music down + lowpass, Ambience/SFX down, UI не трогать.
+3. **Слайдеры громкости в меню** — `RuntimeManager.GetBus("<path>").setVolume(v)` + PlayerPrefs, по одной категории на шину.
+4. После любых правок микшера: Ctrl+B → скопировать ВСЕ банки в `StreamingAssets/Desktop/` (меняются Master + банки перенаправленных ивентов).
+5. У вложенных ивентов музыки Output не переопределять отдельно — иначе часть уйдёт мимо музыкальных шин и снэпшот ESC её не приглушит.
+6. VCA не заводить, пока категории не разойдутся по многим шинам.
 
 ---
 
@@ -359,7 +370,7 @@ One-Shot `SfxRandomEventReference` (`event:/AMBIENCE/Ambience_Town_SFX_Random`, 
 - [ ] Микшер: 4 шины + снэпшот ESC по шинам (§10), затем слайдеры громкости.
 - [ ] MUSIC_STATES → 2D в FMOD (убрать Spatialiser у вложенных тоже) → убрать `FollowListener`.
 - [ ] Live Update: доходят ли `IF_*/*_DESTINY` до вложенных ивентов.
-- [ ] Счётчики FACTORY / CULTURE / ENERGY в `AudioCell.RecalculateParameters()`.
+- [x] Расставить `audioClass` на префабах: ✅ Workshop=Energy, Kitchen=Culture, **Sawmill=Village — временно** (18.11.2026, префаба дома нет, ось VILLAGE проверяется на пилораме; появится hut — вернуть Sawmill=Factory). Новые префабы — класс задавать при создании.
 - [ ] MVP-параметры §9.3 + One-Shot'ы (дань, обвал, эра, буря, Колосс).
 - [ ] `UI_Inspect_Select` — 6 вариаций по BuildingCategory.
 - [ ] `ActivityLevel` ячейки → RTPC (сейчас внутренний метрик, в FMOD не идёт).
