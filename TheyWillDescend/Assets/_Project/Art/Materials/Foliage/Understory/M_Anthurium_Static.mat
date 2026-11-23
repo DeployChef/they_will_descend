@@ -62,25 +62,25 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _AlphaCutoff: 0.45
+    - _AlphaCutoff: 0
     - _BendIntensity: 0
     - _BladeVariation: 0.65
     - _GustStrength: 0
-    - _NormalStrength: 0.5
+    - _NormalStrength: 0.308
     - _QueueControl: 0
     - _QueueOffset: 0
-    - _Smoothness: 0.35
+    - _Smoothness: 0.24
     - _SwayStrength: 0
     - _TuftSwaySpeed: 0.65
     - _TuftSwayStrength: 0
-    - _VariationStrength: 1
+    - _VariationStrength: 0.4
     - _WIND_ENABLED: 0
     - _WindDirection: 105
     - _WindDirectionVariation: 25
     - _WindPhaseOffset: 0
     - _WindSpeed: 1
     m_Colors:
-    - _LeafTint: {r: 0.49728552, g: 0.7075472, b: 0.5385133, a: 1}
-    - _VariationTint: {r: 0, g: 0, b: 0, a: 1}
+    - _LeafTint: {r: 0.46091646, g: 0.5377358, b: 0, a: 1}
+    - _VariationTint: {r: 1, g: 0.759434, b: 0.759434, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

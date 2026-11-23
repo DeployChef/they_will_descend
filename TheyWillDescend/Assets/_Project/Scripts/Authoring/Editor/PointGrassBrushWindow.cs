@@ -73,7 +73,7 @@ namespace TheyWillDescend.Authoring.Editor
             root.style.paddingTop = root.style.paddingBottom = 10;
             var scroll = new ScrollView();
             root.Add(scroll);
-            scroll.Add(new Label("Трава на плато") { style = { fontSize = 17, unityFontStyleAndWeight = FontStyle.Bold } });
+            scroll.Add(new Label("Кисть травы") { style = { fontSize = 17, unityFontStyleAndWeight = FontStyle.Bold } });
             scroll.Add(new HelpBox("ЛКМ — рисовать. Shift + ЛКМ — стирать / понижать.\nAlt — навигация. [ и ] — размер кисти. Escape — выключить.\nCtrl+Z / Ctrl+Y — отменить / вернуть мазок.", HelpBoxMessageType.Info));
             var target = new ObjectField("Трава") { objectType = typeof(PointGrassRenderer), allowSceneObjects = true, value = grass };
             target.RegisterValueChangedCallback(evt => { FinishStroke(); grass = evt.newValue as PointGrassRenderer; Invalidate(); CreateGUI(); });

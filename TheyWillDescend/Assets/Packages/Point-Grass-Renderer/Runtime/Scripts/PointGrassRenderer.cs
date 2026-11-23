@@ -294,8 +294,9 @@ namespace MicahW.PointGrass {
                     if (baseMesh == null) { goto case DistributionSource.MeshFilter; }
                     // Convert the mesh's colours into Vector2s
                     Vector2[] meshAttributes = new Vector2[baseMesh.vertexCount];
-                    if (baseMesh.colors != null && baseMesh.colors.Length == baseMesh.vertexCount && (useDensity || useLength)) {
-                        for (int i = 0; i < meshAttributes.Length; i++) { meshAttributes[i] = new Vector2(baseMesh.colors[i].r, baseMesh.colors[i].g); }
+                    Color[] colors = (useDensity || useLength) ? baseMesh.colors : null;
+                    if (colors != null && colors.Length == meshAttributes.Length) {
+                        for (int i = 0; i < meshAttributes.Length; i++) { meshAttributes[i] = new Vector2(colors[i].r, colors[i].g); }
                     }
                     else { for (int i = 0; i < meshAttributes.Length; i++) { meshAttributes[i] = Vector2.one; } }
                     // Create the mesh data
@@ -309,8 +310,9 @@ namespace MicahW.PointGrass {
                         if (baseMesh != null) {
                             // Convert the mesh's colours into Vector2s
                             Vector2[] filterAttributes = new Vector2[baseMesh.vertexCount];
-                            if (baseMesh.colors != null && baseMesh.colors.Length == baseMesh.vertexCount && (useDensity || useLength)) {
-                                for (int i = 0; i < filterAttributes.Length; i++) { filterAttributes[i] = new Vector2(baseMesh.colors[i].r, baseMesh.colors[i].g); }
+                            Color[] filterColors = (useDensity || useLength) ? baseMesh.colors : null;
+                            if (filterColors != null && filterColors.Length == filterAttributes.Length) {
+                                for (int i = 0; i < filterAttributes.Length; i++) { filterAttributes[i] = new Vector2(filterColors[i].r, filterColors[i].g); }
                             }
                             else { for (int i = 0; i < filterAttributes.Length; i++) { filterAttributes[i] = Vector2.one; } }
                             // Create the mesh data
@@ -365,7 +367,10 @@ namespace MicahW.PointGrass {
         }
         /// <summary>Clears all the buffers and arrays from the renderer</summary>
         private void ClearBuffers() {
-            if (pointBuffer != null) { pointBuffer.Release(); }
+            if (pointBuffer != null) {
+                pointBuffer.Release();
+                pointBuffer = null;
+            }
             if (pointBuffers != null) {
                 for (int i = 0; i < pointBuffers.Length; i++) { pointBuffers[i].Release(); }
                 pointBuffers = null;
