@@ -559,7 +559,7 @@
 		</relationship>
 		<relationship name="modulators">
 			<destination>{a4803482-8a90-4c86-98f2-b9cbd7a687f3}</destination>
-			<destination>{0dfb6dab-07fd-472d-be4b-836b3b86c54a}</destination>
+			<destination>{a1f00a79-eedd-47e5-8a8f-cc8f66d83b11}</destination>
 		</relationship>
 		<relationship name="sounds">
 			<destination>{39adf843-1a02-43fe-b2c8-72df1b045dca}</destination>
@@ -757,7 +757,7 @@
 			<value>1</value>
 		</property>
 		<property name="volume">
-			<value>1.5</value>
+			<value>0.5</value>
 		</property>
 		<property name="polyphony">
 			<value>2</value>
@@ -837,13 +837,13 @@
 			<value>14</value>
 		</property>
 		<property name="polyphony">
-			<value>20</value>
+			<value>7</value>
 		</property>
 		<property name="maximumTimeBetweenSounds">
-			<value>20000</value>
+			<value>500</value>
 		</property>
 		<property name="spawnRate">
-			<value>60</value>
+			<value>86</value>
 		</property>
 		<property name="minimumScatterDistance">
 			<value>0</value>
@@ -964,6 +964,9 @@
 		</relationship>
 	</object>
 	<object class="SingleSound" id="{77ba455c-72b6-448a-9579-99675e45076d}">
+		<property name="triggerConditionMode">
+			<value>1</value>
+		</property>
 		<property name="isAsync">
 			<value>true</value>
 		</property>
@@ -978,6 +981,10 @@
 		</property>
 		<relationship name="automators">
 			<destination>{e1795ad3-b401-447b-a2b1-ee3fa7d59810}</destination>
+		</relationship>
+		<relationship name="triggerConditions">
+			<destination>{da4cac60-c85e-4c7e-b1f7-9bced3935cc9}</destination>
+			<destination>{96f5a7e1-f112-4431-b993-36e3ef9edf2b}</destination>
 		</relationship>
 		<relationship name="audioFile">
 			<destination>{e37a900c-7fa4-432a-8d94-58e1aeec0825}</destination>
@@ -1231,7 +1238,6 @@
 			<destination>{5ddf3e0e-9812-47ed-98bd-bc121723a4f5}</destination>
 			<destination>{3ee6e2b1-a088-4585-ab96-9f3703da4974}</destination>
 			<destination>{5462f77b-646a-4b9a-af3c-227861883310}</destination>
-			<destination>{e884db3f-5db2-4973-a4b2-a191ece5b733}</destination>
 		</relationship>
 	</object>
 	<object class="MixerBusPanner" id="{2de84138-4002-410e-a749-d264e1e86167}">
@@ -1411,12 +1417,12 @@
 			<value>72.5</value>
 		</property>
 	</object>
-	<object class="SeekModulator" id="{0dfb6dab-07fd-472d-be4b-836b3b86c54a}">
+	<object class="SeekModulator" id="{a1f00a79-eedd-47e5-8a8f-cc8f66d83b11}">
 		<property name="nameOfPropertyBeingModulated">
 			<value>pitch</value>
 		</property>
 		<property name="speedAscending">
-			<value>0.099999994039535522</value>
+			<value>0.64999997615814209</value>
 		</property>
 	</object>
 	<object class="SingleSound" id="{39adf843-1a02-43fe-b2c8-72df1b045dca}">
@@ -1655,6 +1661,8 @@
 	<object class="MixerBusEffectChain" id="{346d4e70-7a54-4e9f-8286-5e0a4bd84526}">
 		<relationship name="effects">
 			<destination>{af114d15-c61b-4199-b7e9-d177b1ed7553}</destination>
+			<destination>{03d1f790-ebab-4552-ba0c-e25e3eb387f5}</destination>
+			<destination>{63a6d087-e5d3-416a-ad6a-c246842cd1d0}</destination>
 		</relationship>
 	</object>
 	<object class="MixerBusPanner" id="{ea5d6394-7467-4caa-9b7e-d5c04ba8f58d}" />
@@ -1744,6 +1752,7 @@
 			<destination>{fe104617-133c-46b7-81b6-062a2bf1a701}</destination>
 			<destination>{cb66e830-47c4-475d-8526-645c724b7e93}</destination>
 			<destination>{8060f36b-1c35-4aeb-a5fd-c0b9f60d86af}</destination>
+			<destination>{ad561f6d-c276-4fe1-b5ad-4695abb99705}</destination>
 		</relationship>
 	</object>
 	<object class="MixerBusPanner" id="{203e8dbc-f3ef-43ac-9cd9-6f28ae25eb3c}" />
@@ -1769,6 +1778,28 @@
 		</property>
 		<relationship name="automationCurves">
 			<destination>{b7f74172-33f2-4518-8c39-73bd53f780c3}</destination>
+		</relationship>
+	</object>
+	<object class="ParameterCondition" id="{da4cac60-c85e-4c7e-b1f7-9bced3935cc9}">
+		<property name="minimum">
+			<value>1</value>
+		</property>
+		<property name="maximum">
+			<value>1</value>
+		</property>
+		<relationship name="parameter">
+			<destination>{94f96958-60c8-4c11-b620-0cfb8503930f}</destination>
+		</relationship>
+	</object>
+	<object class="ParameterCondition" id="{96f5a7e1-f112-4431-b993-36e3ef9edf2b}">
+		<property name="minimum">
+			<value>2</value>
+		</property>
+		<property name="maximum">
+			<value>2</value>
+		</property>
+		<relationship name="parameter">
+			<destination>{94f96958-60c8-4c11-b620-0cfb8503930f}</destination>
 		</relationship>
 	</object>
 	<object class="Automator" id="{1edf4013-d9ca-4bcb-8f75-435c72ab9ea3}">
@@ -1911,10 +1942,10 @@
 			<value>54.0684319</value>
 		</property>
 		<property name="frequencyC">
-			<value>585.783386</value>
+			<value>539.192993</value>
 		</property>
 		<property name="frequencyD">
-			<value>1583.61926</value>
+			<value>1685.17639</value>
 		</property>
 		<property name="qualityD">
 			<value>1.85000002</value>
@@ -1923,7 +1954,7 @@
 			<value>4.65517426</value>
 		</property>
 		<property name="gainC">
-			<value>5.6896553</value>
+			<value>7.24137783</value>
 		</property>
 		<property name="gainD">
 			<value>0.517240763</value>
@@ -1936,35 +1967,6 @@
 			<destination>{c9dea54d-492e-4869-936d-7944c05f37ac}</destination>
 			<destination>{d3a15baa-1777-45fd-a150-52a22ea87faf}</destination>
 			<destination>{edfb2f0e-b7d7-4ea1-8f58-a790eb3c8d5f}</destination>
-		</relationship>
-	</object>
-	<object class="MultibandDynamicsEffect" id="{e884db3f-5db2-4973-a4b2-a191ece5b733}">
-		<property name="lowerFrequency">
-			<value>230</value>
-		</property>
-		<property name="modeB">
-			<value>4</value>
-		</property>
-		<property name="thresholdA">
-			<value>-15.4935741</value>
-		</property>
-		<property name="thresholdB">
-			<value>-11</value>
-		</property>
-		<property name="ratioA">
-			<value>8</value>
-		</property>
-		<property name="ratioB">
-			<value>10.5</value>
-		</property>
-		<property name="attackB">
-			<value>0.150000006</value>
-		</property>
-		<property name="releaseB">
-			<value>50</value>
-		</property>
-		<relationship name="sidechains">
-			<destination>{cb66e830-47c4-475d-8526-645c724b7e93}</destination>
 		</relationship>
 	</object>
 	<object class="LFOModulator" id="{8496e836-c590-4804-aa80-55dd9d8dcc63}">
@@ -2323,6 +2325,19 @@
 		</relationship>
 	</object>
 	<object class="MixerBusFader" id="{af114d15-c61b-4199-b7e9-d177b1ed7553}" />
+	<object class="SpectralSidechain" id="{03d1f790-ebab-4552-ba0c-e25e3eb387f5}">
+		<property name="minimumFrequency">
+			<value>20</value>
+		</property>
+		<property name="maximumFrequency">
+			<value>11000</value>
+		</property>
+	</object>
+	<object class="Sidechain" id="{63a6d087-e5d3-416a-ad6a-c246842cd1d0}">
+		<property name="level">
+			<value>-0.5</value>
+		</property>
+	</object>
 	<object class="SingleSound" id="{763de21c-0c1e-46ba-bec3-07755ca4ad9a}">
 		<relationship name="audioFile">
 			<destination>{18cbe2c4-6357-4adc-8896-78f68d8ad342}</destination>
@@ -2496,6 +2511,20 @@
 			<destination>{6a090f98-8ebb-4378-be8c-88d9d0d530bf}</destination>
 		</relationship>
 	</object>
+	<object class="MultibandEqEffect" id="{ad561f6d-c276-4fe1-b5ad-4695abb99705}">
+		<property name="filterTypeA">
+			<value>9</value>
+		</property>
+		<property name="frequencyA">
+			<value>165.518555</value>
+		</property>
+		<property name="qualityA">
+			<value>0.159999996</value>
+		</property>
+		<relationship name="modulators">
+			<destination>{dec010cd-b76b-4506-8538-2db78c2f74b8}</destination>
+		</relationship>
+	</object>
 	<object class="AutomationCurve" id="{70a993de-dfd9-4178-87ed-f27457242870}">
 		<relationship name="parameter">
 			<destination>{2a5e06f2-e505-4f3e-a5a8-c3b54cbe0f9c}</destination>
@@ -2580,7 +2609,7 @@
 			<value>0</value>
 		</property>
 		<property name="value">
-			<value>-45</value>
+			<value>-27.4663849</value>
 		</property>
 	</object>
 	<object class="AutomationPoint" id="{afae68d5-508d-41e4-931d-0bbf120cf6a7}">
@@ -2588,7 +2617,7 @@
 			<value>1</value>
 		</property>
 		<property name="value">
-			<value>-6</value>
+			<value>-7</value>
 		</property>
 	</object>
 	<object class="AutomationPoint" id="{92ee70a0-ff67-4710-9f4c-de991664ca91}">
@@ -2596,7 +2625,7 @@
 			<value>0.90000000000000002</value>
 		</property>
 		<property name="value">
-			<value>-9.5</value>
+			<value>-9</value>
 		</property>
 	</object>
 	<object class="AutomationPoint" id="{a43e3cbf-78f7-431a-b895-dae0f1c1600a}">
@@ -2604,7 +2633,7 @@
 			<value>0.050000000000000003</value>
 		</property>
 		<property name="value">
-			<value>-45</value>
+			<value>-27.4663849</value>
 		</property>
 	</object>
 	<object class="AutomationCurve" id="{9b5166d4-5891-4679-b500-3ed9dd4c9e34}">
@@ -3198,6 +3227,26 @@
 			<value>0.4699999988079071</value>
 		</property>
 	</object>
+	<object class="SpectralSidechainModulator" id="{dec010cd-b76b-4506-8538-2db78c2f74b8}">
+		<property name="nameOfPropertyBeingModulated">
+			<value>gainA</value>
+		</property>
+		<property name="mode">
+			<value>1</value>
+		</property>
+		<property name="attackTime">
+			<value>18</value>
+		</property>
+		<property name="releaseTime">
+			<value>74</value>
+		</property>
+		<property name="minimumThresholdFrequency">
+			<value>20</value>
+		</property>
+		<relationship name="sidechains">
+			<destination>{03d1f790-ebab-4552-ba0c-e25e3eb387f5}</destination>
+		</relationship>
+	</object>
 	<object class="AutomationPoint" id="{6786cf1d-478d-4d96-95e3-f20113ef1f9b}">
 		<property name="position">
 			<value>0.45000000000000001</value>
@@ -3291,7 +3340,7 @@
 			<value>1</value>
 		</property>
 		<property name="value">
-			<value>-180</value>
+			<value>120</value>
 		</property>
 	</object>
 	<object class="AutomationPoint" id="{e85b7df3-e155-4fe2-83c9-ab0768615090}">
@@ -3392,7 +3441,7 @@
 			<value>0</value>
 		</property>
 		<property name="value">
-			<value>-109.999992</value>
+			<value>-110</value>
 		</property>
 	</object>
 	<object class="AutomationPoint" id="{f6fda9ca-14a6-47e3-987c-3c45d21988b0}">
@@ -3408,7 +3457,7 @@
 			<value>0</value>
 		</property>
 		<property name="value">
-			<value>59</value>
+			<value>45.5</value>
 		</property>
 	</object>
 	<object class="AutomationPoint" id="{d8f0ae38-3cb8-4e58-87ab-2d94cd97e44d}">
@@ -3416,7 +3465,7 @@
 			<value>1</value>
 		</property>
 		<property name="value">
-			<value>80</value>
+			<value>66.5</value>
 		</property>
 	</object>
 	<object class="AutomationCurve" id="{43e40e10-4b30-4ee5-a55a-4f9f25b70443}">
@@ -3452,7 +3501,7 @@
 			<value>0</value>
 		</property>
 		<property name="value">
-			<value>-0.965520859</value>
+			<value>3.10344815</value>
 		</property>
 	</object>
 	<object class="AutomationPoint" id="{c45e7b0b-3bde-4f52-a648-d6c0bb370913}">
@@ -3460,7 +3509,7 @@
 			<value>1</value>
 		</property>
 		<property name="value">
-			<value>16.034481</value>
+			<value>20.1034508</value>
 		</property>
 	</object>
 	<object class="AutomationPoint" id="{f9f7ee05-7d3b-43a5-983a-9a523a406e03}">
