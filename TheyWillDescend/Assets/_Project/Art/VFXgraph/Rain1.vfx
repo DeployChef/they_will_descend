@@ -151,9 +151,9 @@ MonoBehaviour:
       m_Type:
         m_SerializableType: System.Single, mscorlib, Version=4.0.0.0, Culture=neutral,
           PublicKeyToken=b77a5c561934e089
-      m_SerializableObject: 24.5
+      m_SerializableObject: 50
     min: 1
-    max: 50
+    max: 500
     enumValues: []
     descendantCount: 0
   - name: RaindropSpeed
@@ -2526,7 +2526,7 @@ MonoBehaviour:
   m_Parent: {fileID: 114350483966674976}
   m_Children: []
   m_UIPosition: {x: 0, y: 0}
-  m_UICollapsed: 1
+  m_UICollapsed: 0
   m_UISuperCollapsed: 0
   m_InputSlots: []
   m_OutputSlots:
@@ -2544,7 +2544,7 @@ MonoBehaviour:
     m_Type:
       m_SerializableType: System.Single, mscorlib, Version=4.0.0.0, Culture=neutral,
         PublicKeyToken=b77a5c561934e089
-    m_SerializableObject: 50
+    m_SerializableObject: 500
   m_IsOutput: 0
   m_EnumValues: []
   m_ValueFilter: 1
@@ -2583,7 +2583,7 @@ MonoBehaviour:
       m_Type:
         m_SerializableType: System.Single, mscorlib, Version=4.0.0.0, Culture=neutral,
           PublicKeyToken=b77a5c561934e089
-      m_SerializableObject: 24.5
+      m_SerializableObject: 50
     m_Space: -1
   m_Property:
     name: o

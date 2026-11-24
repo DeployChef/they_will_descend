@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_Volcano_Lava_Stream
+  m_Shader: {fileID: 4800000, guid: eddd411223e375d44a29389c608d54d8, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _CrustColorMap:
+        m_Texture: {fileID: 2800000, guid: a4b7501a6b8e7724d80c7b2b81553271, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _CrustMask:
+        m_Texture: {fileID: 2800000, guid: bb3ebe271cc5d954db5e619d4aef4d0f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _LavaColorMap:
+        m_Texture: {fileID: 2800000, guid: 7c069d0610a006b44b9e00b1a6a09df3, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _LavaEmissionMap:
+        m_Texture: {fileID: 2800000, guid: 4ad4ca16bd5e2374799fc80e507f281a, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _LavaNormalMap:
+        m_Texture: {fileID: 2800000, guid: ff4816f6b1e41494fa2d90f6ba306187, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _BankWidth: 0.26
+    - _CrossTiles: 0.65
+    - _CrustAmount: 0.5
+    - _CrustSpeed: 0.075
+    - _DownhillHeat: 0.32
+    - _DownstreamTiles: 11
+    - _EmissionStrength: 2.4
+    - _FlowSpeed: 0.14
+    - _NormalStrength: 0.65
+    m_Colors:
+    - _CrustTint: {r: 0.56, g: 0.50999993, b: 0.49, a: 1}
+    - _HeatColor: {r: 1, g: 0.55, b: 0.22, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
