@@ -61075,7 +61075,7 @@ Light:
   serializedVersion: 13
   m_Type: 2
   m_Color: {r: 0.8117647, g: 0.24816974, b: 0, a: 1}
-  m_Intensity: 50000
+  m_Intensity: 8000
   m_Range: 25
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -118508,7 +118508,6 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 462638247}
-  - {fileID: 454661880}
   - {fileID: 690546210}
   - {fileID: 2043204198}
   - {fileID: 901174533}
@@ -120393,12 +120392,12 @@ Transform:
   m_GameObject: {fileID: 454661879}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 80.491, y: 31.25, z: 378.21204}
-  m_LocalScale: {x: 2, y: 2, z: 2}
+  m_LocalPosition: {x: -9.509003, y: 58.014694, z: 3.2120361}
+  m_LocalScale: {x: 2, y: 2.5641026, z: 2}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 198805437}
-  m_Father: {fileID: 428405606}
+  m_Father: {fileID: 872270160}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!199 &454661881
 ParticleSystemRenderer:
@@ -121756,9 +121755,9 @@ ParticleSystem:
       maxGradient:
         serializedVersion: 2
         key0: {r: 0.26415092, g: 0.26415092, b: 0.26415092, a: 1}
-        key1: {r: 0.5566038, g: 0.5566038, b: 0.5566038, a: 1}
-        key2: {r: 0.3584906, g: 0.3584906, b: 0.3584906, a: 0.039215688}
-        key3: {r: 1, g: 1, b: 1, a: 0.1882353}
+        key1: {r: 0.5566038, g: 0.5566038, b: 0.5566038, a: 0.41568628}
+        key2: {r: 0.754717, g: 0.754717, b: 0.754717, a: 0.039215688}
+        key3: {r: 1, g: 1, b: 1, a: 0.039215688}
         key4: {r: 0, g: 0, b: 0, a: 0}
         key5: {r: 0, g: 0, b: 0, a: 0}
         key6: {r: 0, g: 0, b: 0, a: 0}
@@ -121772,7 +121771,7 @@ ParticleSystem:
         ctime6: 0
         ctime7: 0
         atime0: 0
-        atime1: 31997
+        atime1: 32960
         atime2: 65535
         atime3: 65535
         atime4: 0
@@ -245306,7 +245305,7 @@ MonoBehaviour:
   nightProbeIntensity: 0
   useFog: 1
   fogMode: 1
-  nightFogColor: {r: 0, g: 0, b: 0, a: 1}
+  nightFogColor: {r: 0.01882343, g: 0.084905684, b: 0.04886082, a: 1}
   dayFogColor: {r: 0.38714847, g: 0.4673402, b: 0.5660378, a: 1}
   dayFogStartDistance: 50
   dayFogEndDistance: 500.01
@@ -245327,8 +245326,8 @@ MonoBehaviour:
   nightFogTransitionWidth: 200
   nightPlateauFogStrength: 0.2
   nightMenuPlateauFogStrength: 0
-  nightForestFogStrength: 1
-  nightMaximumFogOpacity: 1
+  nightForestFogStrength: 0.8
+  nightMaximumFogOpacity: 0.6
   useSkyboxExposure: 1
   skyboxExposureCurve:
     serializedVersion: 2
@@ -632011,6 +632010,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 7501092308592893013, guid: c3134d2f920f0f44da618bb70b91aa4e, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2020300976}
+    - targetCorrespondingSourceObject: {fileID: 7501092308592893013, guid: c3134d2f920f0f44da618bb70b91aa4e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 454661880}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: c3134d2f920f0f44da618bb70b91aa4e, type: 3}
 --- !u!4 &5414414336361887205 stripped
