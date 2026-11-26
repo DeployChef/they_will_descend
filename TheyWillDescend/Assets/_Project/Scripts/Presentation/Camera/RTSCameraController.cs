@@ -68,6 +68,8 @@ namespace TheyWillDescend.Presentation.Cameras
             ? currentRadius
             : orbitalFollow != null ? orbitalFollow.RadialAxis.Value : minRadius;
 
+        public float NormalizedZoom => Mathf.InverseLerp(minRadius, maxRadius, CurrentZoomRadius);
+
         private void OnValidate()
         {
             if (camera == null) camera = GetComponent<CinemachineCamera>();
@@ -163,8 +165,7 @@ namespace TheyWillDescend.Presentation.Cameras
                 currentRadius = Mathf.Lerp(currentRadius, targetRadius, Time.deltaTime * zoomSmoothness);
                 orbitalFollow.RadialAxis.Value = currentRadius;
 
-                float normalizedZoom = Mathf.InverseLerp(minRadius, maxRadius, currentRadius);
-                float targetAngle = angleCurve.Evaluate(normalizedZoom);
+                float targetAngle = angleCurve.Evaluate(NormalizedZoom);
                 orbitalFollow.VerticalAxis.Value = targetAngle;
             }
         }

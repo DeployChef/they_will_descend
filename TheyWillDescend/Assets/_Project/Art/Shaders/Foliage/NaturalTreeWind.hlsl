@@ -7,6 +7,16 @@
 // All renderers, including shadow-only geometry, use the same root coordinates.
 // No texture reads, bones, per-tree Update or material property blocks required.
 
+#ifndef TWD_WEATHER_WIND_STRENGTH_DEFINED
+#define TWD_WEATHER_WIND_STRENGTH_DEFINED
+float _TwdWeatherWindStrengthOffset;
+#endif
+
+float _TwdTreeWindOverride;
+float4 _TwdTreeWindMotion;
+float4 _TwdTreeWindBend;
+float4 _TwdTreeWindTime;
+
 float3 TWD_TreeRotate(float3 v, float3 axis, float angle)
 {
     float s, c;
@@ -25,10 +35,23 @@ void NaturalTreeWind_float(float3 PositionOS, float3 NormalOS, float3 TangentOS,
     BentNormalOS = NormalOS;
     BentTangentOS = TangentOS;
 #if defined(_TREE_WIND_ENABLED)
+    bool weatherProfile = _TwdTreeWindOverride > 0.5;
+    if (weatherProfile)
+    {
+        Strength = _TwdTreeWindMotion.x;
+        DirectionDegrees = _TwdTreeWindMotion.y;
+        DirectionVariation = _TwdTreeWindMotion.z;
+        GustStrength = _TwdTreeWindMotion.w;
+        TrunkBend = _TwdTreeWindBend.x;
+        BranchSway = _TwdTreeWindBend.y;
+        LeafFlutter = _TwdTreeWindBend.z;
+        PhaseOffset = _TwdTreeWindBend.w;
+    }
     // Missing metadata is safely static; it never guesses a leaf card's hinge.
     if (TreeData.x <= 0.0001 || Strength <= 0.0) return;
     float height = TreeData.x;
-    float strength = clamp(Strength, 0.0, 8.0) * clamp(TreeData.z, 0.0, 2.0);
+    float strength = clamp(Strength * (weatherProfile ? 1.0 : (1.0 + _TwdWeatherWindStrengthOffset)), 0.0, 8.0)
+        * clamp(TreeData.z, 0.0, 2.0);
     float3 originWS = TransformObjectToWorld(float3(0.0, 0.0, 0.0));
     float direction = radians(DirectionDegrees);
     float2 windWS = float2(cos(direction), sin(direction));
@@ -38,8 +61,8 @@ void NaturalTreeWind_float(float3 PositionOS, float3 NormalOS, float3 TangentOS,
     float seed = frac(sin(dot(originWS.xz, float2(12.9898, 78.233))) * 43758.5453);
     float phase = PhaseOffset + seed * 6.2831853;
     float seconds = PreviewTime >= 0.0 ? PreviewTime : TimeSeconds;
-    float t = seconds * max(Speed, 0.0);
-    float slow = t * max(TreeSwaySpeed, 0.0);
+    float t = weatherProfile ? _TwdTreeWindTime.x : seconds * max(Speed, 0.0);
+    float slow = weatherProfile ? _TwdTreeWindTime.y : t * max(TreeSwaySpeed, 0.0);
 
     // Travelling broad gusts plus slower tree response; no common hinge cycle.
     float gust = 0.5 + 0.5 * (0.63 * sin(t * 0.37 - spatial) +
@@ -71,7 +94,7 @@ void NaturalTreeWind_float(float3 PositionOS, float3 NormalOS, float3 TangentOS,
     if (CardHinge.w > 0.5)
     {
         float leafPhase = phase + FoliageData.g * 6.2831853;
-        float leafTime = t * max(LeafFlutterSpeed, 0.0);
+        float leafTime = weatherProfile ? _TwdTreeWindTime.z : t * max(LeafFlutterSpeed, 0.0);
         float flutterWave = 0.66 * sin(leafTime * 1.91 + leafPhase) +
             0.34 * sin(leafTime * 3.07 + leafPhase * 1.61 + 0.4);
         float weight = saturate(FoliageData.r);

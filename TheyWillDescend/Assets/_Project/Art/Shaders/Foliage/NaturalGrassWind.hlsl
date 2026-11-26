@@ -1,6 +1,11 @@
 #ifndef TWD_NATURAL_GRASS_WIND_INCLUDED
 #define TWD_NATURAL_GRASS_WIND_INCLUDED
 
+#ifndef TWD_WEATHER_WIND_STRENGTH_DEFINED
+#define TWD_WEATHER_WIND_STRENGTH_DEFINED
+float _TwdWeatherWindStrengthOffset;
+#endif
+
 #if defined(_WIND_ENABLED)
 float3 TWD_GrassRotate(float3 v, float3 axis, float angle)
 {
@@ -27,7 +32,7 @@ void NaturalGrassWind_float(float3 PositionOS, float3 NormalOS, float3 TangentOS
     BentTangentOS = TangentOS;
 #else
     float rootWeight = saturate(WindData.r);
-    float strength = max(Strength, 0.0);
+    float strength = max(Strength * (1.0 + _TwdWeatherWindStrengthOffset), 0.0);
     float variation = saturate(BladeVariation);
     float t = TimeSeconds * max(Speed, 0.0) + PhaseOffset;
     float direction = radians(DirectionDegrees);

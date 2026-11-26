@@ -19,6 +19,25 @@ namespace TheyWillDescend.Presentation.Environment
         private Vector3 windScroll = new(0.15f, 0f, 0.08f);
 
         private Vector3 _noiseOffset;
+        private float _weatherWindMultiplier = 1f;
+        private WindSettings? _weatherSettings;
+
+        [System.Serializable]
+        public struct WindSettings
+        {
+            [Min(0f)] public float WindScale;
+            public Vector2 NoiseRange;
+            public Vector3 WindDirection;
+            public Vector3 WindScroll;
+        }
+
+        private WindSettings CurrentWind => _weatherSettings ?? new WindSettings
+        {
+            WindScale = windScale,
+            NoiseRange = noiseRange,
+            WindDirection = windDirection * _weatherWindMultiplier,
+            WindScroll = windScroll
+        };
 
 #if UNITY_EDITOR
         private double _previousEditorTime;
@@ -27,7 +46,7 @@ namespace TheyWillDescend.Presentation.Environment
         private void OnEnable()
         {
             _noiseOffset = Vector3.zero;
-            ApplyWind();
+            ApplyWind(CurrentWind);
 
 #if UNITY_EDITOR
             _previousEditorTime = UnityEditor.EditorApplication.timeSinceStartup;
@@ -58,20 +77,35 @@ namespace TheyWillDescend.Presentation.Environment
                 AdvanceWind(Time.deltaTime);
         }
 
+        public void SetWeatherWindMultiplier(float multiplier)
+        {
+            if (!_weatherSettings.HasValue && _weatherWindMultiplier == multiplier)
+                return;
+
+            _weatherSettings = null;
+            _weatherWindMultiplier = multiplier;
+            if (isActiveAndEnabled)
+                ApplyWind(CurrentWind);
+        }
+
+        public void SetWeatherWindSettings(WindSettings settings) => _weatherSettings = settings;
+
         private void AdvanceWind(float deltaTime)
         {
-            _noiseOffset += windScroll * deltaTime;
-            ApplyWind();
+            var settings = CurrentWind;
+            _noiseOffset += settings.WindScroll * deltaTime;
+            ApplyWind(settings);
         }
 
         // Point Grass reads the strength range from the fourth components.
-        private void ApplyWind()
+        private void ApplyWind(WindSettings settings)
         {
+            Vector3 directionAndStrength = settings.WindDirection;
             Shader.SetGlobalVector(WindDirectionId,
-                new Vector4(windDirection.x, windDirection.y, windDirection.z, noiseRange.x));
+                new Vector4(directionAndStrength.x, directionAndStrength.y, directionAndStrength.z, settings.NoiseRange.x));
             Shader.SetGlobalVector(WindOffsetId,
-                new Vector4(_noiseOffset.x, _noiseOffset.y, _noiseOffset.z, noiseRange.y));
-            Shader.SetGlobalFloat(WindScaleId, windScale);
+                new Vector4(_noiseOffset.x, _noiseOffset.y, _noiseOffset.z, settings.NoiseRange.y));
+            Shader.SetGlobalFloat(WindScaleId, settings.WindScale);
         }
     }
 }

@@ -50,7 +50,7 @@ namespace TheyWillDescend.Presentation.Environment
                 cameraTransform.position + cameraTransform.forward * distanceFromCamera,
                 cameraTransform.rotation);
 
-            float worldIntensity = Mathf.Clamp01(worldRain.GetFloat(RainRate) / referenceWorldRainRate);
+            float worldIntensity = Mathf.Max(0f, worldRain.GetFloat(RainRate)) / referenceWorldRainRate;
             float foregroundWeight = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.15f, 0.85f, menuBlend));
             foregroundRain.SetFloat(RainRate, menuSpawnRate * worldIntensity * foregroundWeight);
         }
