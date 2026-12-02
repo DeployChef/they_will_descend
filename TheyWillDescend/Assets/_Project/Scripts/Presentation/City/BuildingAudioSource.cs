@@ -17,6 +17,22 @@ namespace TheyWillDescend.Presentation.City
     }
 
     /// <summary>
+    /// Класс постройки для карточки аудио-ячейки (единый артикулятор): пара
+    /// IF_*_SECTORE + *_DESTINY в Ambience_Town. Auto наследуется от типа здания,
+    /// на префабах ставится явно по GDD (sawmill/copal_mine=Factory, corn_farm/kitchen=Culture,
+    /// shaman_hut=Energy, hut=Village, склад/канал/врата=None).
+    /// </summary>
+    public enum AudioZoneClass
+    {
+        Auto = 0,
+        None = 1,
+        Village = 2,
+        Factory = 3,
+        Culture = 4,
+        Energy = 5,
+    }
+
+    /// <summary>
     /// Компонент на постройку. Сообщает AudioZoneManager о своём типе и активности.
     /// Привязывается к ячейке через AudioZoneManager.AttachSource (его вызывает
     /// BuildingViewBoard при создании постройки), отвязывается сама при выключении
@@ -27,6 +43,10 @@ namespace TheyWillDescend.Presentation.City
     {
         [Header("Building Type")]
         [SerializeField] BuildingAudioSourceType buildingType = BuildingAudioSourceType.House;
+
+        [Header("Zone Class (карточка ячейки)")]
+        [Tooltip("Класс для пары IF_*_SECTORE/*_DESTINY амбиента. Auto: House→Village, Workshop→Factory, Market→Culture, остальные None. На префабах ставить явно по GDD.")]
+        [SerializeField] AudioZoneClass audioClass = AudioZoneClass.Auto;
 
         [Header("Activity")]
         [Tooltip("Вес активности ячейки (Cell_Activity). Множитель суммируется по постройкам ячейки.")]
@@ -47,6 +67,22 @@ namespace TheyWillDescend.Presentation.City
         internal bool CountsForAmbience { get; set; }
 
         public BuildingAudioSourceType BuildingType => buildingType;
+
+        /// <summary>Класс карточки ячейки (Auto развязывается от типа здания).</summary>
+        public AudioZoneClass AudioClass => audioClass == AudioZoneClass.Auto
+            ? ClassFromType(buildingType)
+            : audioClass;
+
+        static AudioZoneClass ClassFromType(BuildingAudioSourceType type)
+        {
+            switch (type)
+            {
+                case BuildingAudioSourceType.House: return AudioZoneClass.Village;
+                case BuildingAudioSourceType.Workshop: return AudioZoneClass.Factory;
+                case BuildingAudioSourceType.Market: return AudioZoneClass.Culture;
+                default: return AudioZoneClass.None;
+            }
+        }
 
         // Ранее здесь был множитель isWorking — флаг не выставлялся из кода
         // (SetWorking никто не вызывал), и на префабе Sawmill он был выключен,

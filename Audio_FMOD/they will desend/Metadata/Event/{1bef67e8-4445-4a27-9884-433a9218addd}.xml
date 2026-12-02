@@ -230,6 +230,8 @@
 		</relationship>
 		<relationship name="parameters">
 			<destination>{5e276c81-4ace-4755-a0af-3abef13b29aa}</destination>
+			<destination>{76012c3b-b7eb-4d3d-8fc5-80c2383dac11}</destination>
+			<destination>{7afda671-70ab-4f09-827e-106f1cf27eb3}</destination>
 		</relationship>
 		<relationship name="event">
 			<destination>{2538c9dc-66db-4d52-86b3-3a0ed647f990}</destination>
@@ -389,7 +391,7 @@
 			<value>volume</value>
 		</property>
 		<property name="speedAscending">
-			<value>0.14999999105930328</value>
+			<value>0.48999997973442078</value>
 		</property>
 	</object>
 	<object class="MixerBusEffectChain" id="{6e7f7bc4-94c7-44cf-a6c3-db4f04ae4de3}">
@@ -414,6 +416,16 @@
 			<destination>{264f8f00-c112-4533-afa7-243d0fb16112}</destination>
 		</relationship>
 	</object>
+	<object class="ParameterProperty" id="{76012c3b-b7eb-4d3d-8fc5-80c2383dac11}">
+		<relationship name="parameter">
+			<destination>{b4c20a79-ff48-49b6-beba-406872cfafc6}</destination>
+		</relationship>
+	</object>
+	<object class="ParameterProperty" id="{7afda671-70ab-4f09-827e-106f1cf27eb3}">
+		<relationship name="parameter">
+			<destination>{8ebe6568-3815-440f-991f-cfbef4900b55}</destination>
+		</relationship>
+	</object>
 	<object class="Automator" id="{440ca7bf-5804-4609-95b8-13d887150f96}">
 		<property name="nameOfPropertyBeingAutomated">
 			<value>volume</value>
@@ -427,7 +439,7 @@
 			<value>volume</value>
 		</property>
 		<property name="speedAscending">
-			<value>0.11999999731779099</value>
+			<value>0.5</value>
 		</property>
 	</object>
 	<object class="MixerBusEffectChain" id="{39d08524-1103-4dec-8ffc-01bb23a7dbf3}">
@@ -465,7 +477,7 @@
 			<value>volume</value>
 		</property>
 		<property name="speedAscending">
-			<value>0.14000000059604645</value>
+			<value>0.5</value>
 		</property>
 	</object>
 	<object class="MixerBusEffectChain" id="{8ec6234c-6542-46d0-a11b-e8fbcbc6342e}">
@@ -503,7 +515,7 @@
 			<value>volume</value>
 		</property>
 		<property name="speedAscending">
-			<value>0.11999999731779099</value>
+			<value>0.5</value>
 		</property>
 	</object>
 	<object class="MixerBusEffectChain" id="{a2065437-6d86-455e-9243-b10536b70fda}">
@@ -582,7 +594,7 @@
 			<value>1</value>
 		</property>
 		<property name="value">
-			<value>0</value>
+			<value>-8</value>
 		</property>
 	</object>
 	<object class="AutomationPoint" id="{cb80149a-14f4-485f-83e6-5874aec5e530}">

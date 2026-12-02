@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using TheyWillDescend.Presentation.Infrastructure;
 using TheyWillDescend.Simulation.Economy;
 using TheyWillDescend.Simulation.Session;
 using TheyWillDescend.Simulation.Time;
@@ -47,6 +48,16 @@ namespace TheyWillDescend.Presentation.GameHud
         Button removeEnergyButton;
         [SerializeField, FormerlySerializedAs("energyStep"), Min(0.001f), Tooltip("Сколько единиц добавляем или снимаем одним нажатием.")]
         float resourceStep = 5f;
+
+        [Header("FMOD Stress")]
+        [SerializeField, Min(0.001f), Tooltip("Шаг кнопок STRESS +/- — глобальный параметр FMOD (амбиент + музыка).")]
+        float stressStep = 20f;
+
+        FMOD.Studio.PARAMETER_ID _stressId;
+        float _stressMin;
+        float _stressMax;
+        bool _stressResolved;
+        bool _stressFound;
 
         UnityAction _setDay;
         UnityAction _setNight;
@@ -116,6 +127,12 @@ namespace TheyWillDescend.Presentation.GameHud
                 BindResourceRow(rows[i], info[i], i == 0);
             }
 
+            // Ряд STRESS — тем же шаблоном: дергает глобальный параметр FMOD.
+            var stressRow = Instantiate(template, parent);
+            stressRow.name = "Cheat_STRESS";
+            stressRow.SetActive(true);
+            BindStressRow(stressRow);
+
             _resourceRowsBuilt = true;
         }
 
@@ -170,6 +187,80 @@ namespace TheyWillDescend.Presentation.GameHud
             UnityAction action = () => ApplyResource(id, delta);
             HudButtons.Bind(button, action);
             _resourceBinds.Add((button, action));
+        }
+
+        /// <summary>
+        /// Ряд STRESS: две кнопки из того же шаблона, дергают глобальный параметр
+        /// FMOD (его читают амбиент и генеративная музыка).
+        /// </summary>
+        void BindStressRow(GameObject row)
+        {
+            var buttons = row.GetComponentsInChildren<Button>(true);
+            if (buttons.Length < 2)
+                return;
+
+            BindStressButton(buttons[0], $"+{stressStep:0} STRESS", stressStep);
+            BindStressButton(buttons[1], $"-{stressStep:0} STRESS", -stressStep);
+        }
+
+        void BindStressButton(Button button, string label, float delta)
+        {
+            button.onClick.RemoveAllListeners();
+            HudButtons.SetLabel(button, label);
+            UnityAction action = () => NudgeStress(delta);
+            HudButtons.Bind(button, action);
+            _resourceBinds.Add((button, action));
+        }
+
+        /// <summary>
+        /// Глобальный параметр — резолв по ID при первом использовании (матч имени
+        /// с Trim, как в WindAmbience), установка с ignoreseekspeed и клампом по
+        /// реальному диапазону из банка.
+        /// </summary>
+        bool ResolveStress()
+        {
+            if (_stressResolved)
+                return _stressFound;
+
+            _stressResolved = true;
+
+            if (!FMODUnity.RuntimeManager.IsInitialized)
+            {
+                _stressResolved = false; // банки ещё не встали — попробуем на следующем клике
+                return false;
+            }
+
+            var listResult = FMODUnity.RuntimeManager.StudioSystem.getParameterDescriptionList(out var descriptions);
+            if (listResult != FMOD.RESULT.OK || descriptions == null)
+                return false;
+
+            for (var i = 0; i < descriptions.Length; i++)
+            {
+                var name = ((string)descriptions[i].name)?.Trim();
+                if (!string.Equals(name, "STRESS", System.StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                _stressId = descriptions[i].id;
+                _stressMin = descriptions[i].minimum;
+                _stressMax = descriptions[i].maximum;
+                _stressFound = true;
+                return true;
+            }
+
+            GameLog.Warning("CheatButtons: глобальный параметр STRESS не найден в банках.");
+            return false;
+        }
+
+        void NudgeStress(float delta)
+        {
+            if (!ResolveStress())
+                return;
+
+            var system = FMODUnity.RuntimeManager.StudioSystem;
+            system.getParameterByID(_stressId, out var current);
+            var target = Mathf.Clamp(current + delta, _stressMin, _stressMax);
+            system.setParameterByID(_stressId, target, true);
+            GameLog.Info($"Cheat: STRESS {current:0} -> {target:0} (диапазон {_stressMin:0}..{_stressMax:0}).");
         }
 
         void TogglePanel()

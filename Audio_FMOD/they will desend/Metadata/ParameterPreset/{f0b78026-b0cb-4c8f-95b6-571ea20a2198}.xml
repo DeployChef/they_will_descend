@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<objects serializationModel="Studio.02.03.00">
+	<object class="ParameterPreset" id="{f0b78026-b0cb-4c8f-95b6-571ea20a2198}">
+		<property name="name">
+			<value>PIPE_METER</value>
+		</property>
+		<relationship name="folder">
+			<destination>{7e6e27e0-8510-42cd-b825-1d49e0868c9c}</destination>
+		</relationship>
+		<relationship name="parameter">
+			<destination>{92992a4c-af3f-420b-9250-dbf655a53b25}</destination>
+		</relationship>
+	</object>
+	<object class="GameParameter" id="{92992a4c-af3f-420b-9250-dbf655a53b25}">
+		<property name="maximum">
+			<value>10</value>
+		</property>
+		<property name="initialValue">
+			<value>0</value>
+		</property>
+		<relationship name="automators">
+			<destination>{92a836ad-e5ba-4fec-8e1f-388d321806ea}</destination>
+		</relationship>
+	</object>
+	<object class="Automator" id="{92a836ad-e5ba-4fec-8e1f-388d321806ea}">
+		<property name="nameOfPropertyBeingAutomated">
+			<value>cursorPosition</value>
+		</property>
+	</object>
+</objects>
