@@ -73,6 +73,9 @@
     "m_Keywords": [
         {
             "m_Id": "74df32dc18344534a9c1c7dea60fe8ab"
+        },
+        {
+            "m_Id": "b38de3597b1b4f3885676d9ee7bb970a"
         }
     ],
     "m_Dropdowns": [],
@@ -3928,6 +3931,9 @@
     "m_Name": "Tree Surface",
     "m_ChildObjectList": [
         {
+            "m_Id": "b38de3597b1b4f3885676d9ee7bb970a"
+        },
+        {
             "m_Id": "08ed71e567bb40e0a98021d7624e88eb"
         },
         {
@@ -5185,6 +5191,34 @@
     "m_KeywordStages": 63,
     "m_Entries": [],
     "m_Value": 1,
+    "m_IsEditable": true
+}
+
+{
+    "m_SGVersion": 1,
+    "m_Type": "UnityEditor.ShaderGraph.ShaderKeyword",
+    "m_ObjectId": "b38de3597b1b4f3885676d9ee7bb970a",
+    "m_Guid": {
+        "m_GuidSerialized": "066fe906-db50-4a14-bf0a-b15abeb50502"
+    },
+    "promotedFromAssetID": "",
+    "promotedFromCategoryName": "",
+    "promotedOrdering": -1,
+    "m_Name": "Disable Direct Specular",
+    "m_DefaultRefNameVersion": 1,
+    "m_RefNameGeneratedByDisplayName": "Disable Direct Specular",
+    "m_DefaultReferenceName": "_DISABLE_DIRECT_SPECULAR",
+    "m_OverrideReferenceName": "_SPECULARHIGHLIGHTS_OFF",
+    "m_GeneratePropertyBlock": true,
+    "m_UseCustomSlotLabel": false,
+    "m_CustomSlotLabel": "",
+    "m_DismissedVersion": 0,
+    "m_KeywordType": 0,
+    "m_KeywordDefinition": 0,
+    "m_KeywordScope": 0,
+    "m_KeywordStages": 2,
+    "m_Entries": [],
+    "m_Value": 0,
     "m_IsEditable": true
 }
 

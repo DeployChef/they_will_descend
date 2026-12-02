@@ -2,6 +2,8 @@ using UnityEngine;
 using Unity.Entities;
 using TheyWillDescend.Simulation.Time;
 using TheyWillDescend.Simulation.Session;
+using TheyWillDescend.Presentation.Cameras;
+using TheyWillDescend.Presentation.Rendering;
 
 namespace TheyWillDescend.Presentation.Environment
 {
@@ -15,10 +17,25 @@ namespace TheyWillDescend.Presentation.Environment
         [Header("Light Setup")]
         [SerializeField] private Light dayLight;
 
+        [Header("Daylight Transition")]
+        [Tooltip("Доля дневного света для неба, фонового освещения и тумана. X: доля суток, 0.5 = 12:00.")]
+        [SerializeField] private AnimationCurve daylightBlendCurve = new(
+            new Keyframe(4.5f / 24f, 0f),
+            new Keyframe(7.75f / 24f, 1f),
+            new Keyframe(16.75f / 24f, 1f),
+            new Keyframe(18.5f / 24f, 0.62f, -5.5f, -5.5f),
+            new Keyframe(21f / 24f, 0.16f, -3.8f, -3.8f),
+            new Keyframe(22.5f / 24f, 0f));
+
         [Header("Day/Night Curve (Intensity)")]
         [SerializeField] private AnimationCurve lightIntensityCurve;
         [SerializeField, Min(0f)] private float dayLightIntensity = 1f;
         [SerializeField, Min(0f)] private float nightLightIntensity = 0f;
+
+        [Header("Plateau Night Lighting")]
+        [SerializeField] private Light plateauNightLight;
+        [Tooltip("Интенсивность подсветки плато при полностью ночном небе.")]
+        [SerializeField, Min(0f)] private float plateauNightLightIntensity;
 
         [Header("Ambient Lighting")]
         [SerializeField] private bool useAmbientLighting = true;
@@ -26,8 +43,16 @@ namespace TheyWillDescend.Presentation.Environment
         [SerializeField] private Color nightAmbientColor = new Color(124f / 255f, 167f / 255f, 250f / 255f, 1f);
 
         [Header("Sun Angle")]
-        [SerializeField] private float minSunAngle = -10f;
-        [SerializeField] private float maxSunAngle = 110f;
+        [Tooltip("Высота солнца в градусах. X: доля суток, 0.5 = 12:00.")]
+        [SerializeField] private AnimationCurve sunElevationCurve = new(
+            new Keyframe(4f / 24f, -10f),
+            new Keyframe(6f / 24f, 12f, 240f, 240f),
+            new Keyframe(9f / 24f, 45f, 230f, 230f),
+            new Keyframe(12f / 24f, 67f),
+            new Keyframe(15f / 24f, 46f, -225f, -225f),
+            new Keyframe(18f / 24f, 14f, -220f, -220f),
+            new Keyframe(20.25f / 24f, -10f));
+        [SerializeField, Range(0f, 360f)] private float noonSunAzimuth = 180f;
 
         [Header("Color Presets")]
         [SerializeField] private Color nightColor = new Color(0.1f, 0.1f, 0.2f, 1f);
@@ -46,19 +71,66 @@ namespace TheyWillDescend.Presentation.Environment
         [SerializeField] private float nightProbeIntensity = 0f;
 
         [Header("Fog")]
+        [Tooltip("Контроллер применяет эти настройки тумана по игровому времени суток.")]
         [SerializeField] private bool useFog = true;
-        [SerializeField] private float nightFogDensity = 0.015f;
-        [SerializeField] private float dayFogDensity = 0.003f;
+        [Tooltip("Linear: дистанции Start/End. Exponential и Exponential Squared: Density.")]
+        [SerializeField] private FogMode fogMode = FogMode.Exponential;
+        [ColorUsage(false)]
         [SerializeField] private Color nightFogColor = new Color(0.05f, 0.05f, 0.12f);
+        [ColorUsage(false)]
         [SerializeField] private Color dayFogColor = new Color(0.6f, 0.75f, 1f);
+
+        [Header("Fog - Linear Distances")]
+        [Tooltip("Только Linear. Дистанция начала дымки от камеры днём, в единицах мира.")]
+        [SerializeField, Min(0f)] private float dayFogStartDistance = 140f;
+        [Tooltip("Только Linear. Дистанция полного перехода в цвет тумана днём.")]
+        [SerializeField, Min(0.01f)] private float dayFogEndDistance = 650f;
+        [Tooltip("Только Linear. Дистанция начала дымки от камеры ночью.")]
+        [SerializeField, Min(0f)] private float nightFogStartDistance = 100f;
+        [Tooltip("Только Linear. Дистанция полного перехода в цвет тумана ночью.")]
+        [SerializeField, Min(0.01f)] private float nightFogEndDistance = 450f;
+
+        [Header("Fog - Exponential Density")]
+        [Tooltip("Только Exponential / Exponential Squared. В Linear не используется.")]
+        [SerializeField, Min(0f)] private float nightFogDensity = 0.015f;
+        [Tooltip("Только Exponential / Exponential Squared. В Linear не используется.")]
+        [SerializeField, Min(0f)] private float dayFogDensity = 0.003f;
+
+        [Header("Fog - World Mask")]
+        [Tooltip("Дымка с маской в мировых XZ. Выключите для сравнения со встроенным туманом Unity.")]
+        [SerializeField] private bool useMaskedFog;
+        [Tooltip("WorldFogRenderFeature на активном URP Renderer. При отсутствии используется встроенный Fog.")]
+        [SerializeField] private WorldFogRenderFeature maskedFogFeature;
+        [Tooltip("Центр плато в мировых координатах X/Z.")]
+        [SerializeField] private Vector2 fogMaskCenterXZ = Vector2.zero;
+
+        [Header("Fog - Day World Mask")]
+        [Tooltip("Радиус области с силой Plateau Fog Strength. Дальше начинается плавный переход.")]
+        [SerializeField, Min(0f)] private float fogClearRadius = 100f;
+        [Tooltip("Ширина перехода от плато к полной силе дымки внешнего леса.")]
+        [SerializeField, Min(0.01f)] private float fogTransitionWidth = 100f;
+        [Tooltip("Множитель дымки внутри радиуса плато в игровой камере. 1 сохраняет прежнюю силу.")]
+        [SerializeField, Range(0f, 1f)] private float plateauFogStrength = 1f;
+        [Tooltip("Множитель над плато в камере меню. Плавно смешивается по переходу камеры.")]
+        [SerializeField, Range(0f, 1f)] private float menuPlateauFogStrength = 0.12f;
+        [Tooltip("Множитель дымки за внешней границей перехода. 1 — обычная дистанционная дымка.")]
+        [SerializeField, Range(0f, 2f)] private float forestFogStrength = 1f;
+        [Tooltip("Максимальная непрозрачность дымки. 1 позволяет полностью скрывать дальние поверхности.")]
+        [SerializeField, Range(0f, 1f)] private float maximumFogOpacity = 0.95f;
+
+        [Header("Fog - Night World Mask")]
+        [SerializeField, Min(0f)] private float nightFogClearRadius = 100f;
+        [SerializeField, Min(0.01f)] private float nightFogTransitionWidth = 100f;
+        [SerializeField, Range(0f, 1f)] private float nightPlateauFogStrength = 1f;
+        [SerializeField, Range(0f, 1f)] private float nightMenuPlateauFogStrength = 0.12f;
+        [SerializeField, Range(0f, 2f)] private float nightForestFogStrength = 1f;
+        [SerializeField, Range(0f, 1f)] private float nightMaximumFogOpacity = 0.95f;
 
         [Header("Skybox")]
         [SerializeField] private bool useSkyboxExposure = true;
         [SerializeField] private AnimationCurve skyboxExposureCurve;
         [SerializeField] private Material daySkyboxMaterial;
         [SerializeField] private Material nightSkyboxMaterial;
-        [Tooltip("Длительность плавного перехода между скайбоксами (в долях суток). 0.05 = ~1.2 часа")]
-        [SerializeField] private float skyboxBlendRange = 0.05f;
         [Tooltip("Множитель яркости дневного скайбокса. 1 = как в исходном материале")]
         [SerializeField, Range(0f, 8f)] private float daySkyboxExposure = 1f;
         [Tooltip("Множитель яркости ночного скайбокса. 1 = как в исходном материале")]
@@ -70,9 +142,7 @@ namespace TheyWillDescend.Presentation.Environment
         private float _dayBaseExposure = 1f;
         private float _nightBaseExposure = 1f;
 
-        private Light _sunRotationLight;
-        private float _sunYaw;
-        private float _sunRoll;
+        private WorldFogRenderFeature _lastMaskedFogFeature;
 
         private void Awake()
         {
@@ -86,7 +156,7 @@ namespace TheyWillDescend.Presentation.Environment
                     new Keyframe(1f, 0f)
                 );
             }
-            
+
             if (skyboxExposureCurve == null || skyboxExposureCurve.keys.Length == 0)
             {
                 skyboxExposureCurve = new AnimationCurve(
@@ -163,6 +233,17 @@ namespace TheyWillDescend.Presentation.Environment
 
         private void OnValidate()
         {
+            dayFogStartDistance = Mathf.Max(0f, dayFogStartDistance);
+            dayFogEndDistance = Mathf.Max(dayFogStartDistance + 0.01f, dayFogEndDistance);
+            nightFogStartDistance = Mathf.Max(0f, nightFogStartDistance);
+            nightFogEndDistance = Mathf.Max(nightFogStartDistance + 0.01f, nightFogEndDistance);
+            dayFogDensity = Mathf.Max(0f, dayFogDensity);
+            nightFogDensity = Mathf.Max(0f, nightFogDensity);
+            fogClearRadius = Mathf.Max(0f, fogClearRadius);
+            fogTransitionWidth = Mathf.Max(0.01f, fogTransitionWidth);
+            nightFogClearRadius = Mathf.Max(0f, nightFogClearRadius);
+            nightFogTransitionWidth = Mathf.Max(0.01f, nightFogTransitionWidth);
+
             // Настройка кривых в редакторе (дублирует Awake)
             if (lightIntensityCurve == null || lightIntensityCurve.keys.Length == 0)
             {
@@ -173,7 +254,7 @@ namespace TheyWillDescend.Presentation.Environment
                     new Keyframe(1f, 0f)
                 );
             }
-            
+
             if (skyboxExposureCurve == null || skyboxExposureCurve.keys.Length == 0)
             {
                 skyboxExposureCurve = new AnimationCurve(
@@ -185,18 +266,10 @@ namespace TheyWillDescend.Presentation.Environment
             }
         }
 
-        private void UpdateSunRotation(float sunAngle)
+        private Quaternion GetSunRotation(float dayProgress, float elevation)
         {
-            if (_sunRotationLight != dayLight)
-            {
-                // Euler-представление меняется около 90°. Не читаем Y/Z из результата прошлого кадра.
-                Vector3 initialAngles = dayLight.transform.localEulerAngles;
-                _sunYaw = initialAngles.y;
-                _sunRoll = initialAngles.z;
-                _sunRotationLight = dayLight;
-            }
-
-            dayLight.transform.localRotation = Quaternion.Euler(sunAngle, _sunYaw, _sunRoll);
+            float azimuth = noonSunAzimuth + (dayProgress - 0.5f) * 360f;
+            return Quaternion.Euler(elevation, azimuth, 0f);
         }
 
         private void LateUpdate()
@@ -211,15 +284,26 @@ namespace TheyWillDescend.Presentation.Environment
 
             // Доля дня: 0 = полночь, 0.25 = утро, 0.5 = полдень, 0.75 = вечер, 1 = полночь
             float dayProgress = Mathf.Repeat(gameTime.ElapsedInDay / gameTime.DayDuration, 1f);
-            float dayness = GetDayness(dayProgress);
+            float dayness = Mathf.Clamp01(daylightBlendCurve.Evaluate(dayProgress));
 
-            // 1. Угол солнца (дуга по небу)
-            float sunAngle = Mathf.Lerp(minSunAngle, maxSunAngle, dayProgress);
-            UpdateSunRotation(sunAngle);
+            // 1. Дуга солнца
+            float sunElevation = sunElevationCurve.Evaluate(dayProgress);
+            dayLight.transform.localRotation = GetSunRotation(dayProgress, sunElevation);
 
             // Кривая задаёт форму дневного света; ночью сохраняется заданный минимум.
-            float lightBlend = dayness * Mathf.Clamp01(lightIntensityCurve.Evaluate(dayProgress));
+            float horizonFade = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 5f, sunElevation));
+            float lightBlend = dayness * horizonFade * Mathf.Clamp01(lightIntensityCurve.Evaluate(dayProgress));
             dayLight.intensity = Mathf.Lerp(nightLightIntensity, dayLightIntensity, lightBlend);
+
+            if (plateauNightLight != null)
+            {
+                float nightLightWeight = Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(0f, 0.32f, dayness));
+                float intensity = plateauNightLightIntensity * nightLightWeight;
+                plateauNightLight.intensity = intensity;
+                bool lightEnabled = intensity > 0f;
+                if (plateauNightLight.enabled != lightEnabled)
+                    plateauNightLight.enabled = lightEnabled;
+            }
 
             if (useAmbientLighting)
             {
@@ -229,7 +313,7 @@ namespace TheyWillDescend.Presentation.Environment
             }
 
             // 3. Цвет солнца
-            Color sunColor = GetSunColor(dayProgress);
+            Color sunColor = GetSunColor(dayProgress, dayness);
             dayLight.color = sunColor;
 
             // 4. Тени: ночью нет, днём полная
@@ -249,40 +333,88 @@ namespace TheyWillDescend.Presentation.Environment
                 }
             }
 
-            // 6. Fog — плотнее ночью, прозрачнее днём
-            RenderSettings.fog = useFog;
-            if (useFog)
-            {
-                float fogDensity = Mathf.Lerp(nightFogDensity, dayFogDensity, dayness);
-                RenderSettings.fogDensity = fogDensity;
-                RenderSettings.fogColor = Color.Lerp(nightFogColor, dayFogColor, dayness);
-            }
+            // 6. Fog — отдельные параметры дня и ночи, общий переход с освещением.
+            ApplyFog(dayness);
 
             // 7. Skybox — плавная смена материала
-            ApplySkyboxMaterial(dayProgress);
+            ApplySkyboxMaterial(dayProgress, dayness);
+        }
+
+        private void ApplyFog(float dayness)
+        {
+            var menuCamera = PauseCameraSwitch.Current;
+            ApplyFogForView(dayness, menuCamera != null ? menuCamera.MenuBlendProgress : 0f);
+        }
+
+        private void ApplyFogForView(float dayness, float menuBlend)
+        {
+            if (_lastMaskedFogFeature != maskedFogFeature)
+            {
+                if (_lastMaskedFogFeature != null) _lastMaskedFogFeature.ClearFog();
+                _lastMaskedFogFeature = maskedFogFeature;
+            }
+            bool masked = useMaskedFog && maskedFogFeature != null && maskedFogFeature.IsReady;
+            // The two paths are exclusive: the screen pass must receive unfogged scene colour.
+            RenderSettings.fog = useFog && !masked;
+            if (!useFog)
+            {
+                if (maskedFogFeature != null) maskedFogFeature.ClearFog();
+                return;
+            }
+
+            RenderSettings.fogMode = fogMode;
+            RenderSettings.fogColor = Color.Lerp(nightFogColor, dayFogColor, dayness);
+
+            float start = Mathf.Max(0f, Mathf.Lerp(nightFogStartDistance, dayFogStartDistance, dayness));
+            float end = Mathf.Max(start + 0.01f, Mathf.Lerp(nightFogEndDistance, dayFogEndDistance, dayness));
+            float density = Mathf.Max(0f, Mathf.Lerp(nightFogDensity, dayFogDensity, dayness));
+            RenderSettings.fogStartDistance = start;
+            RenderSettings.fogEndDistance = end;
+            RenderSettings.fogDensity = density;
+
+            if (masked)
+            {
+                float clearRadius = Mathf.Lerp(nightFogClearRadius, fogClearRadius, dayness);
+                float transitionWidth = Mathf.Lerp(nightFogTransitionWidth, fogTransitionWidth, dayness);
+                float plateauStrength = Mathf.Lerp(nightPlateauFogStrength, plateauFogStrength, dayness);
+                float menuPlateauStrength = Mathf.Lerp(nightMenuPlateauFogStrength, menuPlateauFogStrength, dayness);
+                maskedFogFeature.SetFog(new WorldFogSettings
+                {
+                    Enabled = true,
+                    Color = RenderSettings.fogColor,
+                    Distance = new Vector4(start, end, density, (float)fogMode),
+                    Mask = new Vector4(fogMaskCenterXZ.x, fogMaskCenterXZ.y,
+                        Mathf.Max(0f, clearRadius), Mathf.Max(0.01f, transitionWidth)),
+                    Strength = new Vector4(Mathf.Lerp(plateauStrength, menuPlateauStrength, menuBlend),
+                        Mathf.Lerp(nightForestFogStrength, forestFogStrength, dayness),
+                        Mathf.Lerp(nightMaximumFogOpacity, maximumFogOpacity, dayness), 0f)
+                });
+            }
+            else if (maskedFogFeature != null)
+            {
+                maskedFogFeature.ClearFog();
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (plateauNightLight != null)
+                plateauNightLight.enabled = false;
+
+            if (maskedFogFeature != null) maskedFogFeature.ClearFog();
+            if (_lastMaskedFogFeature != null && _lastMaskedFogFeature != maskedFogFeature)
+                _lastMaskedFogFeature.ClearFog();
+            _lastMaskedFogFeature = null;
         }
 
         // ==================== SKYBOX ====================
-        private float GetDayness(float dayProgress)
-        {
-            float range = Mathf.Clamp(skyboxBlendRange, 0.001f, 0.15f);
-            if (dayProgress < 0.5f)
-                return Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.15f - range, 0.15f + range, dayProgress));
-
-            return Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(0.85f - range, 0.85f + range, dayProgress));
-        }
-
-        void ApplySkyboxMaterial(float dayProgress)
+        void ApplySkyboxMaterial(float dayProgress, float dayness)
         {
             if (daySkyboxMaterial == null && nightSkyboxMaterial == null) return;
 
             // --- Плавный блендинг (если материал-блендер создан) ---
             if (_blendMaterialReady)
             {
-                // dayness: 0 = ночь, 1 = день
-                // Рассвет: плавно 0.15±range, закат: плавно 0.85±range
-                float dayness = GetDayness(dayProgress);
-
                 _blendMaterial.SetFloat("_Blend", dayness);
 
                 // Итоговая экспозура = базовая (из материала) * множитель из Inspector * кривая
@@ -307,9 +439,7 @@ namespace TheyWillDescend.Presentation.Environment
                 RenderSettings.skybox.SetFloat("_Exposure", exposure);
             }
 
-            // Порог для переключения: ночь (0.85-1.0 и 0-0.15) → night, день → day
-            bool isNight = dayProgress >= 0.85f || dayProgress < 0.15f;
-            Material target = isNight ? nightSkyboxMaterial : daySkyboxMaterial;
+            Material target = dayness < 0.5f ? nightSkyboxMaterial : daySkyboxMaterial;
 
             if (RenderSettings.skybox != target && target != null)
             {
@@ -317,22 +447,14 @@ namespace TheyWillDescend.Presentation.Environment
             }
         }
 
-        /// <summary>
-        /// Цвет солнца по фазе дня.
-        /// 0.0-0.15 ночь -> рассвет, 0.15-0.25 рассвет -> утро,
-        /// 0.25-0.75 день, 0.75-0.85 вечер, 0.85-1.0 ночь.
-        /// </summary>
-        private Color GetSunColor(float t)
+        private Color GetSunColor(float dayProgress, float dayness)
         {
-            if (t < 0.15f)
-                return Color.Lerp(nightColor, dawnColor, t / 0.15f);
-            if (t < 0.25f)
-                return Color.Lerp(dawnColor, dayColor, (t - 0.15f) / 0.1f);
-            if (t < 0.75f)
-                return dayColor;
-            if (t < 0.85f)
-                return Color.Lerp(dayColor, duskColor, (t - 0.75f) / 0.1f);
-            return Color.Lerp(duskColor, nightColor, (t - 0.85f) / 0.15f);
+            Color twilightColor = dayProgress < 0.5f ? dawnColor : duskColor;
+            // Свет успевает потеплеть, пока небо ещё сохраняет дневную яркость.
+            float dayColorWeight = dayness * dayness * dayness;
+            Color sunColor = Color.Lerp(twilightColor, dayColor, dayColorWeight);
+            float twilightWeight = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 0.35f, dayness));
+            return Color.Lerp(nightColor, sunColor, twilightWeight);
         }
 
         // Отладочная отрисовка дуги солнца в сцене
@@ -348,9 +470,9 @@ namespace TheyWillDescend.Presentation.Environment
             for (int i = 0; i <= segments; i++)
             {
                 float t = i / (float)segments;
-                float angle = Mathf.Lerp(minSunAngle, maxSunAngle, t);
-                // Рисуем дугу относительно позиции света
-                Vector3 dir = Quaternion.Euler(angle, 0, 0) * Vector3.up;
+                Vector3 dir = GetSunRotation(t, sunElevationCurve.Evaluate(t)) * Vector3.back;
+                if (dayLight.transform.parent != null)
+                    dir = dayLight.transform.parent.TransformDirection(dir);
                 Vector3 pos = dayLight.transform.position + dir * 5f;
 
                 if (i > 0)
