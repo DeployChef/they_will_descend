@@ -9,7 +9,7 @@
 | Сцена | Живёт | Содержимое |
 | --- | --- | --- |
 | **MainMenu** | пока в меню | Main Camera (+ `StudioListener`), Canvas: `PressAnyKeyScreen`, `MainMenuScreen`; `MainMenuFlow`, `MainMenuLifetimeScope` |
-| **Game** | сессия рана | Main Camera (+ `CinemachineBrain`, `StudioListener`), VCam, уровень, свет, HUD, `WorldAudio`, `GameSession`, `GameLifetimeScope` |
+| **Game** | сессия рана | Main Camera (+ `CinemachineBrain`, `StudioListener`), VCam, уровень, свет, HUD, `WorldAudio`, `SimulationHost`, `GameLifetimeScope` |
 
 Сцен Root и Loading нет. Процесс — префаб `AppScope` (корневой scope VContainer), экран загрузки — его дочерний объект.
 
@@ -25,7 +25,7 @@ AppScope (процесс, DontDestroyOnLoad)
   → выход в меню → экран → teardown рана → Single-загрузка MainMenu
 ```
 
-Любая сцена — точка входа: Play на `Game.unity` стартует ран по редакторской настройке запуска (`EditorRunLaunch` на `GameLifetimeScope`).
+Любая сцена — точка входа: Play на `Game.unity` стартует ран по полям `editorSaveId` / `editorDebug` на `GameLifetimeScope`.
 
 Меню **не** содержит игровой мир. Game появляется только по Start.
 
@@ -37,7 +37,7 @@ AppScope (процесс, DontDestroyOnLoad)
 | Сцена | `LifetimeScope` сцены: камера, UI, звук сцены |
 | Ран | ECS DefaultWorld; ран = время жизни сцены Game |
 
-Сцены грузятся только Single-загрузкой через `TransitionService`. Additive поверх контентной сцены — нет.
+Сцены грузятся только Single-загрузкой через `ShellService`. Additive поверх контентной сцены — нет.
 
 Контейнер — только Presentation/Main, не ECS. Объекты сцены получают зависимости внедрением от scope своей сцены, не `Find*`.
 

@@ -4,16 +4,16 @@ using Cysharp.Threading.Tasks;
 using TheyWillDescend.Presentation.Audio;
 using TheyWillDescend.Presentation.Infrastructure;
 using TheyWillDescend.Presentation.ShellUi;
-using TheyWillDescend.Simulation.Session;
+using TheyWillDescend.Presentation.SimBridge;
 using VContainer.Unity;
 
 namespace TheyWillDescend.Presentation.Shell
 {
     /// <summary>
     /// Entry point of the Game scene. Picks the launch (menu → editor setting → Normal), reports the
-    /// world sound banks and the run start as loading work, then turns the clock, game input, pause menu
-    /// and gameplay music on.
-    /// Leaving the scene turns them off before the run is reset.
+    /// world sound banks and <see cref="SimulationHost.Open"/> as loading work, then turns game input,
+    /// the pause menu and gameplay music on. The host owns the run: it builds the session and wipes it
+    /// when this scene dies.
     /// </summary>
     public sealed class GameEntry : IInitializable, IDisposable
     {
@@ -28,74 +28,85 @@ namespace TheyWillDescend.Presentation.Shell
         };
 #endif
 
-        readonly ShellService _shell;
-        readonly TransitionService _transition;
-        readonly LoadingTasks _loading;
-        readonly GameSession _session;
+        readonly AppContext _app;
+        readonly LoadingScreen _screen;
+        readonly SimulationHost _host;
         readonly InputService _input;
         readonly PauseMenuScreen _pause;
         readonly AudioService _audio;
-        readonly EditorRunLaunch _editorLaunch;
 #if UNITY_EDITOR
+        readonly string _editorSaveId;
+        readonly bool _editorDebug;
         readonly float _debugLoadStageSeconds;
 #endif
         readonly CancellationTokenSource _life = new();
-        IDisposable _teardown;
         IDisposable _worldBanks;
         bool _live;
 
         public GameEntry(
-            ShellService shell,
-            TransitionService transition,
-            LoadingTasks loading,
-            GameSession session,
+            AppContext app,
+            LoadingScreen screen,
+            SimulationHost host,
             InputService input,
             PauseMenuScreen pause,
             AudioService audio,
-            EditorRunLaunch editorLaunch,
+            string editorSaveId,
+            bool editorDebug,
             float debugLoadStageSeconds)
         {
-            _shell = shell;
-            _transition = transition;
-            _loading = loading;
-            _session = session;
+            _app = app;
+            _screen = screen;
+            _host = host;
             _input = input;
             _pause = pause;
             _audio = audio;
-            _editorLaunch = editorLaunch;
 #if UNITY_EDITOR
+            _editorSaveId = editorSaveId;
+            _editorDebug = editorDebug;
             _debugLoadStageSeconds = debugLoadStageSeconds;
 #endif
         }
 
         public void Initialize()
         {
-            _teardown = _transition.RegisterTeardown(EndRun);
-
 #if UNITY_EDITOR
             if (_debugLoadStageSeconds > 0.001f)
-            {
-                _loading.Add(DebugLoadStage(0), weight: 1f, label: DebugLoadLabels[0]);
-                return;
-            }
+                _screen.Add(DebugLoadStage(0), weight: 1f, label: DebugLoadLabels[0]);
+            else
 #endif
-            QueueRunWork();
+                QueueRunWork();
+
+            // A menu transition already raised the curtain and will wait. Play on this scene has not.
+            if (!_screen.IsVisible)
+                CoverDirectOpen(_life.Token).Forget();
         }
 
         public void Dispose()
         {
-            _teardown?.Dispose();
-            _teardown = null;
+            Disarm();
             _worldBanks?.Dispose();
             _worldBanks = null;
             _life.Cancel();
             _life.Dispose();
         }
 
+        async UniTaskVoid CoverDirectOpen(CancellationToken ct)
+        {
+            _screen.ShowImmediate();
+            try
+            {
+                await _screen.Wait(ct);
+                await _screen.Hide(ct);
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        }
+
         void QueueRunWork()
         {
-            _loading.Add(AcquireWorldBanks(_life.Token), weight: 1f, label: "Loading sounds...");
-            _loading.Add(BeginRun(PickLaunch(), _life.Token), weight: 3f, label: "Preparing the city...");
+            _screen.Add(AcquireWorldBanks(_life.Token), weight: 1f, label: "Loading sounds...");
+            _screen.Add(BeginRun(PickLaunch(), _life.Token), weight: 3f, label: "Preparing the city...");
         }
 
 #if UNITY_EDITOR
@@ -108,7 +119,7 @@ namespace TheyWillDescend.Presentation.Shell
             var next = index + 1;
             if (next < DebugLoadLabels.Length)
             {
-                _loading.Add(DebugLoadStage(next), weight: 1f, label: DebugLoadLabels[next]);
+                _screen.Add(DebugLoadStage(next), weight: 1f, label: DebugLoadLabels[next]);
                 return;
             }
 
@@ -123,37 +134,30 @@ namespace TheyWillDescend.Presentation.Shell
 
         RunLaunch PickLaunch()
         {
-            if (_shell.TryTakeLaunch(out var taken))
-                return taken;
+            if (_app.CurrentLaunch.HasValue)
+                return _app.CurrentLaunch.Value;
 #if UNITY_EDITOR
-            GameLog.Info($"GameEntry: no launch from the menu — editor setting {_editorLaunch}.");
-            return _editorLaunch.ToLaunch();
+            var launch = string.IsNullOrWhiteSpace(_editorSaveId)
+                ? RunLaunch.New(_editorDebug)
+                : RunLaunch.FromSave(_editorSaveId);
+            GameLog.Info($"GameEntry: no launch from the menu — editor setting {launch}.");
+            return launch;
 #else
-            return RunLaunch.Normal;
+            return RunLaunch.New();
 #endif
         }
 
-        async UniTask BeginRun(RunLaunch launch, CancellationToken ct)
+        UniTask BeginRun(RunLaunch launch, CancellationToken ct)
         {
-            if (!await _session.Begin(launch, ct))
-                throw new InvalidOperationException("The run did not start (see GameSession errors above).");
+            ct.ThrowIfCancellationRequested();
+            if (!_host.Open(launch))
+                throw new InvalidOperationException("The run did not start (see SimulationHost errors above).");
             Arm();
-        }
-
-        async UniTask<bool> EndRun(CancellationToken ct)
-        {
-            var wasLive = _live;
-            Disarm();
-            if (await _session.Shutdown(ct))
-                return true;
-            if (wasLive)
-                Arm();
-            return false;
+            return UniTask.CompletedTask;
         }
 
         void Arm()
         {
-            SimCommands.TryPost(SimClockCommand.InGame(true));
             _input.EnableGame();
             _pause.Use();
             _audio.Music.Set(MusicTheme.Gameplay);
@@ -168,7 +172,6 @@ namespace TheyWillDescend.Presentation.Shell
             _live = false;
             _pause.Release();
             _input.Disable();
-            SimCommands.TryPost(SimClockCommand.InGame(false));
         }
     }
 }
