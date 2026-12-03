@@ -15,23 +15,41 @@ namespace TheyWillDescend.Presentation.Environment
         [SerializeField] private VisualEffect rain;
         [SerializeField] private PointGrassWindController pointGrassWind;
         [SerializeField] private WeatherVegetationWind vegetationWind = new();
+        [SerializeField] private TimeLightController timeLight;
+
+        [Header("Fog")]
+        [SerializeField] private MenuFogHeightController volumetricFog;
+        [SerializeField] private WeatherFogPreset normalFogPreset;
+
+        [Header("Lightning")]
+        [SerializeField] private bool lightningEnabled;
+        [SerializeField] private WeatherLightningFlash lightning = new();
 
         private WeatherState _current;
         private WeatherState _transitionStart;
         private WeatherState _target = ClearWeather;
         private VisualEffect _menuRain;
         private GameplayRainCameraFade _gameplayRainFade;
-        private Vector2 _authoredRainWind;
-        private Vector2 _authoredMenuRainWind;
+        private float _authoredRainWindStrength;
+        private float _authoredMenuRainWindStrength;
         private float _authoredRainFallSpeed;
         private float _authoredMenuRainFallSpeed;
+        private float _windDirectionDegrees;
+        private Vector2 _windDirection;
         private float _duration;
         private float _elapsed;
         private bool _hasRainRate;
+        private WeatherFogPreset _fogPreset;
+        private WeatherFogSettings _fogTransitionStart;
+        private float _fogDuration;
+        private float _fogElapsed;
 
         public float TargetRainRate => _target.RainRate;
         public float TargetWindMultiplier => _target.Wind;
         public bool UsesStrongWindProfile => _target.WindProfile > 0.5f;
+        public bool LightningEnabled => lightningEnabled;
+        public WeatherFogPreset NormalFogPreset => normalFogPreset;
+        public WeatherFogPreset TargetFogPreset => _fogPreset != null ? _fogPreset : normalFogPreset;
 
         private readonly struct WeatherState
         {
@@ -56,6 +74,16 @@ namespace TheyWillDescend.Presentation.Environment
 
         private void Awake()
         {
+            if (timeLight == null)
+            {
+                foreach (var root in gameObject.scene.GetRootGameObjects())
+                {
+                    timeLight = root.GetComponentInChildren<TimeLightController>(true);
+                    if (timeLight != null)
+                        break;
+                }
+            }
+
             _hasRainRate = rain != null && rain.HasFloat(RainRateId);
             if (rain != null)
             {
@@ -64,14 +92,16 @@ namespace TheyWillDescend.Presentation.Environment
                 if (menuVolume != null)
                     _menuRain = menuVolume.GetComponent<VisualEffect>();
             }
-            _authoredRainWind = ReadRainWind(rain);
-            _authoredMenuRainWind = ReadRainWind(_menuRain);
+            _authoredRainWindStrength = ReadRainWindStrength(rain);
+            _authoredMenuRainWindStrength = ReadRainWindStrength(_menuRain);
             _authoredRainFallSpeed = ReadRainFallSpeed(rain);
             _authoredMenuRainFallSpeed = ReadRainFallSpeed(_menuRain);
         }
 
         private void OnEnable()
         {
+            _fogElapsed = _fogDuration;
+            ApplyFog();
             _elapsed = _duration;
             Apply(_target);
             if (_target.RainRate == 0f)
@@ -106,8 +136,43 @@ namespace TheyWillDescend.Presentation.Environment
                 windProfile: strongProfile ? 1f : 0f);
         }
 
+        public void SetLightningEnabled(bool enabled)
+        {
+            lightningEnabled = enabled;
+            if (!enabled)
+                lightning.Stop(timeLight);
+        }
+
+        public void SetFogPreset(WeatherFogPreset preset, float transitionSeconds = 1.5f)
+        {
+            if ((preset != null ? preset : normalFogPreset) == TargetFogPreset)
+                return;
+
+            _fogTransitionStart = EvaluateFog();
+            _fogPreset = preset;
+            _fogDuration = Mathf.Max(0f, transitionSeconds);
+            _fogElapsed = 0f;
+            if (isActiveAndEnabled)
+                ApplyFog();
+        }
+
+        [ContextMenu("Preview Triple Lightning Flash (Play Mode)")]
+        private void PreviewTripleLightningFlash()
+        {
+            if (Application.IsPlaying(gameObject) && isActiveAndEnabled)
+                lightning.PlayBurst(Time.unscaledTime, previewTriple: true);
+        }
+
         private void Update()
         {
+            lightning.Tick(lightningEnabled, Time.unscaledTime, timeLight, transform);
+
+            if (TargetFogPreset != null || _fogElapsed < _fogDuration)
+            {
+                _fogElapsed = Mathf.Min(_fogElapsed + Time.unscaledDeltaTime, _fogDuration);
+                ApplyFog();
+            }
+
             if (_elapsed < _duration)
             {
                 _elapsed = Mathf.Min(_elapsed + Time.unscaledDeltaTime, _duration);
@@ -125,7 +190,35 @@ namespace TheyWillDescend.Presentation.Environment
                 && !HasVisibleParticles(rain) && !HasVisibleParticles(_menuRain))
                 DeactivateRain();
 
-            vegetationWind.Apply(_current.WindProfile, _current.Wind, pointGrassWind, Time.deltaTime);
+            float directionDegrees = vegetationWind.GetWindDirectionDegrees(_current.WindProfile);
+            if (!Mathf.Approximately(_windDirectionDegrees, directionDegrees))
+                ApplyRainMotion(_current, directionDegrees);
+
+            vegetationWind.Apply(_current.WindProfile, _current.Wind, _windDirectionDegrees, _windDirection,
+                pointGrassWind, Time.deltaTime);
+        }
+
+        private WeatherFogSettings EvaluateFog()
+        {
+            var preset = TargetFogPreset;
+            var target = preset != null ? preset.Settings : new WeatherFogSettings(
+                timeLight != null ? timeLight.SceneFog : default,
+                volumetricFog != null ? volumetricFog.SceneFog : default);
+            if (_fogElapsed >= _fogDuration)
+                return target;
+
+            float weight = Mathf.SmoothStep(0f, 1f, _fogElapsed / _fogDuration);
+            return WeatherFogSettings.Lerp(_fogTransitionStart, target, weight);
+        }
+
+        private void ApplyFog()
+        {
+            bool usePreset = TargetFogPreset != null || _fogElapsed < _fogDuration;
+            var settings = usePreset ? EvaluateFog() : default;
+            if (timeLight != null)
+                timeLight.SetWeatherFog(usePreset ? settings.World : null);
+            if (volumetricFog != null)
+                volumetricFog.SetWeatherFog(usePreset ? settings.Volumetric : null);
         }
 
         private void Apply(WeatherState weather)
@@ -136,19 +229,29 @@ namespace TheyWillDescend.Presentation.Environment
             if (_gameplayRainFade != null)
                 _gameplayRainFade.SetHeavyRainBlend(weather.HeavyRainBlend);
 
-            // Scale both axes together when changing fall speed to preserve the authored tilt.
-            float sideways = weather.Wind * weather.FallSpeed * weather.Tilt;
-            ApplyRainMotion(rain, _authoredRainFallSpeed * weather.FallSpeed, _authoredRainWind * sideways);
-            ApplyRainMotion(_menuRain, _authoredMenuRainFallSpeed * weather.FallSpeed, _authoredMenuRainWind * sideways);
+            ApplyRainMotion(weather, vegetationWind.GetWindDirectionDegrees(weather.WindProfile));
             if (_hasRainRate && rain != null && weather.RainRate > 0f && !rain.gameObject.activeSelf)
                 rain.gameObject.SetActive(true);
 
             Shader.SetGlobalFloat(WindStrengthOffsetId, weather.Wind - 1f);
         }
 
-        private static Vector2 ReadRainWind(VisualEffect effect)
+        private void ApplyRainMotion(WeatherState weather, float directionDegrees)
         {
-            return effect != null && effect.HasVector2(RainWindId) ? effect.GetVector2(RainWindId) : Vector2.zero;
+            _windDirectionDegrees = directionDegrees;
+            float radians = directionDegrees * Mathf.Deg2Rad;
+            _windDirection = new Vector2(Mathf.Cos(radians), Mathf.Sin(radians));
+
+            // Both graphs use world X/Z. Their authored vectors provide each layer's reference strength.
+            Vector2 sideways = _windDirection * (weather.Wind * weather.FallSpeed * weather.Tilt);
+            ApplyRainMotion(rain, _authoredRainFallSpeed * weather.FallSpeed, sideways * _authoredRainWindStrength);
+            ApplyRainMotion(_menuRain, _authoredMenuRainFallSpeed * weather.FallSpeed,
+                sideways * _authoredMenuRainWindStrength);
+        }
+
+        private static float ReadRainWindStrength(VisualEffect effect)
+        {
+            return effect != null && effect.HasVector2(RainWindId) ? effect.GetVector2(RainWindId).magnitude : 0f;
         }
 
         private static float ReadRainFallSpeed(VisualEffect effect)
@@ -180,11 +283,21 @@ namespace TheyWillDescend.Presentation.Environment
 
         private void OnDisable()
         {
+            lightning.Stop(timeLight);
+            if (timeLight != null)
+                timeLight.SetWeatherFog(null);
+            if (volumetricFog != null)
+                volumetricFog.SetWeatherFog(null);
             Apply(ClearWeather);
             vegetationWind.Reset();
             if (pointGrassWind != null)
                 pointGrassWind.SetWeatherWindMultiplier(1f);
             DeactivateRain();
+        }
+
+        private void OnDestroy()
+        {
+            lightning.ReleaseLight();
         }
     }
 }

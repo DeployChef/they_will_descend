@@ -48,7 +48,8 @@ namespace TheyWillDescend.Presentation.Environment
             public bool Enabled;
             [Range(0f, 8f)] public float WindStrength;
             [Min(0f)] public float WindSpeed;
-            [Range(0f, 360f)] public float WindDirection;
+            [Range(0f, 360f), Tooltip("Shared world wind heading for trees, point grass and rain. 0 is +X, 90 is +Z.")]
+            public float WindDirection;
             [Range(0f, 120f)] public float DirectionVariation;
             [Range(0f, 1f)] public float GustStrength;
             [Min(0f)] public float TreeSwaySpeed;
@@ -61,7 +62,11 @@ namespace TheyWillDescend.Presentation.Environment
             public float WindPreviewTime;
         }
 
-        public void Apply(float blend, float fallbackMultiplier, PointGrassWindController grass, float deltaTime)
+        public float GetWindDirectionDegrees(float blend) =>
+            Mathf.LerpAngle(normalTreeWind.WindDirection, strongTreeWind.WindDirection, blend);
+
+        public void Apply(float blend, float fallbackMultiplier, float directionDegrees, Vector2 direction,
+            PointGrassWindController grass, float deltaTime)
         {
             if (_treeOverrideActive != useTreeWindProfiles)
             {
@@ -69,7 +74,7 @@ namespace TheyWillDescend.Presentation.Environment
                 Shader.SetGlobalFloat(TreeOverrideId, _treeOverrideActive ? 1f : 0f);
             }
             if (_treeOverrideActive)
-                ApplyTreeWind(blend, deltaTime);
+                ApplyTreeWind(blend, directionDegrees, deltaTime);
 
             if (grass == null)
                 return;
@@ -80,8 +85,10 @@ namespace TheyWillDescend.Presentation.Environment
                 {
                     WindScale = Mathf.Lerp(normalGrassWind.WindScale, strongGrassWind.WindScale, blend),
                     NoiseRange = Vector2.Lerp(normalGrassWind.NoiseRange, strongGrassWind.NoiseRange, blend),
-                    WindDirection = Vector3.Lerp(normalGrassWind.WindDirection, strongGrassWind.WindDirection, blend),
-                    WindScroll = Vector3.Lerp(normalGrassWind.WindScroll, strongGrassWind.WindScroll, blend)
+                    WindDirection = AlignHorizontalWind(
+                        Vector3.Lerp(normalGrassWind.WindDirection, strongGrassWind.WindDirection, blend), direction),
+                    WindScroll = AlignHorizontalWind(
+                        Vector3.Lerp(normalGrassWind.WindScroll, strongGrassWind.WindScroll, blend), direction)
                 });
             }
             else
@@ -90,7 +97,13 @@ namespace TheyWillDescend.Presentation.Environment
             }
         }
 
-        private void ApplyTreeWind(float blend, float deltaTime)
+        private static Vector3 AlignHorizontalWind(Vector3 authored, Vector2 direction)
+        {
+            float strength = new Vector2(authored.x, authored.z).magnitude;
+            return new Vector3(direction.x * strength, authored.y, direction.y * strength);
+        }
+
+        private void ApplyTreeWind(float blend, float directionDegrees, float deltaTime)
         {
             var normal = normalTreeWind;
             var strong = strongTreeWind;
@@ -103,7 +116,7 @@ namespace TheyWillDescend.Presentation.Environment
 
             Shader.SetGlobalVector(TreeMotionId, new Vector4(
                 Mathf.Lerp(normal.Enabled ? normal.WindStrength : 0f, strong.Enabled ? strong.WindStrength : 0f, blend),
-                Mathf.LerpAngle(normal.WindDirection, strong.WindDirection, blend),
+                directionDegrees,
                 Mathf.Lerp(normal.DirectionVariation, strong.DirectionVariation, blend),
                 Mathf.Lerp(normal.GustStrength, strong.GustStrength, blend)));
             Shader.SetGlobalVector(TreeBendId, new Vector4(

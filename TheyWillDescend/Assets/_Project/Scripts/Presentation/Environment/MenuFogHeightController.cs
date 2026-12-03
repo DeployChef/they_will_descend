@@ -62,6 +62,27 @@ namespace TheyWillDescend.Presentation.Environment
         private bool _hasBinding;
         private float _gameplayVisibility;
         private bool _visibilityInitialized;
+        private VolumetricFogProfile? _weatherFog;
+
+        internal VolumetricFogProfile SceneFog => new()
+        {
+            Density = baseDensity,
+            GameplayHeight = gameplayFogHeight,
+            MenuHeight = menuFogHeight,
+            FullFogZoomRadius = fullFogZoomRadius,
+            FogOffZoomRadius = fogOffZoomRadius,
+            ZoomFadeInTime = zoomFadeInTime,
+            ZoomFadeOutTime = zoomFadeOutTime,
+            UsePlateauMask = usePlateauMask,
+            PlateauCenter = plateauCenterXZ,
+            PlateauStartRadius = plateauStartRadius,
+            PlateauEndRadius = plateauEndRadius,
+            GameplayPlateauStrength = gameplayPlateauStrength,
+            MenuPlateauStrength = menuPlateauStrength,
+            OutsidePlateauStrength = outsidePlateauStrength
+        };
+
+        internal void SetWeatherFog(VolumetricFogProfile? settings) => _weatherFog = settings;
 
         private void OnEnable()
         {
@@ -135,7 +156,7 @@ namespace TheyWillDescend.Presentation.Environment
             }
 
             if (_hasBinding && _boundVolume != null)
-                ApplyFogForView(cameraController != null ? cameraController.CurrentZoomRadius : fullFogZoomRadius,
+                ApplyFogForView(cameraController != null ? cameraController.CurrentZoomRadius : (_weatherFog ?? SceneFog).FullFogZoomRadius,
                     pauseCamera != null ? pauseCamera.MenuBlendProgress : 0f, Time.unscaledDeltaTime);
         }
 
@@ -144,10 +165,19 @@ namespace TheyWillDescend.Presentation.Environment
             if (!_hasBinding || _boundVolume == null)
                 return;
 
-            ApplyHeightForView(menuBlend);
-            float end = Mathf.Max(fullFogZoomRadius + .01f, fogOffZoomRadius);
+            var profile = _weatherFog ?? SceneFog;
+            float height = Mathf.Lerp(Mathf.Max(1f, profile.GameplayHeight),
+                Mathf.Max(1f, profile.MenuHeight), Mathf.Clamp01(menuBlend));
+            // The package uploads this field in its regular material update.
+            if (!Mathf.Approximately(_lastAppliedHeight, height))
+            {
+                _heightField.SetValue(_boundVolume, height);
+                _lastAppliedHeight = height;
+            }
+
+            float end = Mathf.Max(profile.FullFogZoomRadius + .01f, profile.FogOffZoomRadius);
             float closeWeight = 1f - Mathf.SmoothStep(0f, 1f,
-                Mathf.InverseLerp(fullFogZoomRadius, end, zoomRadius));
+                Mathf.InverseLerp(profile.FullFogZoomRadius, end, zoomRadius));
             if (!_visibilityInitialized)
             {
                 _gameplayVisibility = closeWeight;
@@ -157,12 +187,12 @@ namespace TheyWillDescend.Presentation.Environment
             // RTS zoom crosses the visibility band in a fraction of a second.
             // Rate-limit its contribution independently of camera speed and frame rate;
             // keep the menu's own Cinemachine blend unchanged.
-            float fadeTime = closeWeight > _gameplayVisibility ? zoomFadeInTime : zoomFadeOutTime;
+            float fadeTime = closeWeight > _gameplayVisibility ? profile.ZoomFadeInTime : profile.ZoomFadeOutTime;
             _gameplayVisibility = fadeTime <= 0f ? closeWeight : Mathf.MoveTowards(
                 _gameplayVisibility, closeWeight, Mathf.Max(0f, deltaTime) / fadeTime);
             float gameplayVisibility = Mathf.SmoothStep(0f, 1f, _gameplayVisibility);
             float visibility = Mathf.Lerp(gameplayVisibility, 1f, Mathf.Clamp01(menuBlend));
-            float fullDensity = Mathf.Clamp(baseDensity, 0f, .3f);
+            float fullDensity = Mathf.Clamp(profile.Density, 0f, .3f);
             bool showFog = _originalEnabled && visibility > .0001f && fullDensity > 0f;
             float density = showFog ? fullDensity * visibility : 0f;
             if (!Mathf.Approximately(_lastAppliedDensity, density))
@@ -176,25 +206,25 @@ namespace TheyWillDescend.Presentation.Environment
             if (_boundVolume.enabled != showFog)
                 _boundVolume.enabled = showFog;
             if (showFog)
-                ApplyPlateauMask(menuBlend);
+                ApplyPlateauMask(profile, menuBlend);
         }
 
-        private void ApplyPlateauMask(float menuBlend)
+        private void ApplyPlateauMask(VolumetricFogProfile profile, float menuBlend)
         {
             if (_volumeMaterials == null || _updateMaterial == null)
                 return;
 
-            if (!usePlateauMask || plateauFogShader == null || !plateauFogShader.isSupported)
+            if (!profile.UsePlateauMask || plateauFogShader == null || !plateauFogShader.isSupported)
             {
                 RestoreFogShader();
                 return;
             }
 
-            float start = Mathf.Max(0f, plateauStartRadius);
-            float end = Mathf.Max(start + .01f, plateauEndRadius);
-            float inside = Mathf.Lerp(gameplayPlateauStrength, menuPlateauStrength, Mathf.Clamp01(menuBlend));
-            var mask = new Vector4(plateauCenterXZ.x, plateauCenterXZ.y, start, end);
-            var strengths = new Vector4(inside, outsidePlateauStrength, 0f, 0f);
+            float start = Mathf.Max(0f, profile.PlateauStartRadius);
+            float end = Mathf.Max(start + .01f, profile.PlateauEndRadius);
+            float inside = Mathf.Lerp(profile.GameplayPlateauStrength, profile.MenuPlateauStrength, Mathf.Clamp01(menuBlend));
+            var mask = new Vector4(profile.PlateauCenter.x, profile.PlateauCenter.y, start, end);
+            var strengths = new Vector4(inside, profile.OutsidePlateauStrength, 0f, 0f);
             bool shaderChanged = false;
             foreach (var material in _volumeMaterials)
             {
@@ -235,22 +265,6 @@ namespace TheyWillDescend.Presentation.Environment
             float cullMode = material.GetFloat(CullModeId);
             material.shader = shader;
             material.SetFloat(CullModeId, cullMode);
-        }
-
-        private void ApplyHeightForView(float menuBlend)
-        {
-            if (!_hasBinding || _boundVolume == null)
-                return;
-
-            float height = Mathf.Lerp(Mathf.Max(1f, gameplayFogHeight),
-                Mathf.Max(1f, menuFogHeight), Mathf.Clamp01(menuBlend));
-            // Only box/write while the value actually changes. No terrain/noise rebuild:
-            // the package uploads this field to its material in its normal frame update.
-            if (!Mathf.Approximately(_lastAppliedHeight, height))
-            {
-                _heightField.SetValue(_boundVolume, height);
-                _lastAppliedHeight = height;
-            }
         }
 
         private void OnDisable()

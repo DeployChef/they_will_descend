@@ -138,11 +138,43 @@ namespace TheyWillDescend.Presentation.Environment
 
         // Материал-блендер (создаётся в Awake, если оба скайбокса — кубемапы)
         private Material _blendMaterial;
-        private bool _blendMaterialReady;
+        private Material _previousSkybox;
+        private Material _daySkyboxInstance;
+        private Material _nightSkyboxInstance;
+        private Material _activeSkyboxInstance;
         private float _dayBaseExposure = 1f;
         private float _nightBaseExposure = 1f;
+        private float _dayExposure;
+        private float _nightExposure;
+        private float _activeExposure;
+        private float _lightningSkyExposure;
 
         private WorldFogRenderFeature _lastMaskedFogFeature;
+        private WorldFogProfile? _weatherFog;
+
+        internal WorldFogProfile SceneFog => new()
+        {
+            Enabled = useFog,
+            UseWorldMask = useMaskedFog,
+            Mode = fogMode,
+            MaskCenter = fogMaskCenterXZ,
+            Day = new WorldFogLayer
+            {
+                Color = dayFogColor, StartDistance = dayFogStartDistance, EndDistance = dayFogEndDistance,
+                Density = dayFogDensity, ClearRadius = fogClearRadius, TransitionWidth = fogTransitionWidth,
+                GameplayPlateauStrength = plateauFogStrength, MenuPlateauStrength = menuPlateauFogStrength,
+                ForestStrength = forestFogStrength, MaximumOpacity = maximumFogOpacity
+            },
+            Night = new WorldFogLayer
+            {
+                Color = nightFogColor, StartDistance = nightFogStartDistance, EndDistance = nightFogEndDistance,
+                Density = nightFogDensity, ClearRadius = nightFogClearRadius, TransitionWidth = nightFogTransitionWidth,
+                GameplayPlateauStrength = nightPlateauFogStrength, MenuPlateauStrength = nightMenuPlateauFogStrength,
+                ForestStrength = nightForestFogStrength, MaximumOpacity = nightMaximumFogOpacity
+            }
+        };
+
+        internal void SetWeatherFog(WorldFogProfile? settings) => _weatherFog = settings;
 
         private void Awake()
         {
@@ -167,7 +199,15 @@ namespace TheyWillDescend.Presentation.Environment
                 );
             }
 
+            _previousSkybox = RenderSettings.skybox;
             SetupBlendMaterial();
+            if (_blendMaterial == null)
+            {
+                if (daySkyboxMaterial != null)
+                    _daySkyboxInstance = new Material(daySkyboxMaterial);
+                if (nightSkyboxMaterial != null)
+                    _nightSkyboxInstance = new Material(nightSkyboxMaterial);
+            }
         }
 
         /// <summary>
@@ -209,8 +249,9 @@ namespace TheyWillDescend.Presentation.Environment
             CopySkyboxProperty(nightSkyboxMaterial, daySkyboxMaterial, "_Exposure",
                 m => _nightBaseExposure = m.GetFloat("_Exposure"));
 
+            _dayExposure = _blendMaterial.GetFloat("_Exposure1");
+            _nightExposure = _blendMaterial.GetFloat("_Exposure2");
             RenderSettings.skybox = _blendMaterial;
-            _blendMaterialReady = true;
             Debug.Log("[TimeLightController] Плавный блендинг скайбоксов включён.");
         }
 
@@ -348,46 +389,43 @@ namespace TheyWillDescend.Presentation.Environment
 
         private void ApplyFogForView(float dayness, float menuBlend)
         {
+            var profile = _weatherFog ?? SceneFog;
             if (_lastMaskedFogFeature != maskedFogFeature)
             {
                 if (_lastMaskedFogFeature != null) _lastMaskedFogFeature.ClearFog();
                 _lastMaskedFogFeature = maskedFogFeature;
             }
-            bool masked = useMaskedFog && maskedFogFeature != null && maskedFogFeature.IsReady;
+            bool masked = profile.UseWorldMask && maskedFogFeature != null && maskedFogFeature.IsReady;
             // The two paths are exclusive: the screen pass must receive unfogged scene colour.
-            RenderSettings.fog = useFog && !masked;
-            if (!useFog)
+            RenderSettings.fog = profile.Enabled && !masked;
+            if (!profile.Enabled)
             {
                 if (maskedFogFeature != null) maskedFogFeature.ClearFog();
                 return;
             }
 
-            RenderSettings.fogMode = fogMode;
-            RenderSettings.fogColor = Color.Lerp(nightFogColor, dayFogColor, dayness);
+            var layer = WorldFogLayer.Lerp(profile.Night, profile.Day, dayness);
+            RenderSettings.fogMode = profile.Mode;
+            RenderSettings.fogColor = layer.Color;
 
-            float start = Mathf.Max(0f, Mathf.Lerp(nightFogStartDistance, dayFogStartDistance, dayness));
-            float end = Mathf.Max(start + 0.01f, Mathf.Lerp(nightFogEndDistance, dayFogEndDistance, dayness));
-            float density = Mathf.Max(0f, Mathf.Lerp(nightFogDensity, dayFogDensity, dayness));
+            float start = Mathf.Max(0f, layer.StartDistance);
+            float end = Mathf.Max(start + 0.01f, layer.EndDistance);
+            float density = Mathf.Max(0f, layer.Density);
             RenderSettings.fogStartDistance = start;
             RenderSettings.fogEndDistance = end;
             RenderSettings.fogDensity = density;
 
             if (masked)
             {
-                float clearRadius = Mathf.Lerp(nightFogClearRadius, fogClearRadius, dayness);
-                float transitionWidth = Mathf.Lerp(nightFogTransitionWidth, fogTransitionWidth, dayness);
-                float plateauStrength = Mathf.Lerp(nightPlateauFogStrength, plateauFogStrength, dayness);
-                float menuPlateauStrength = Mathf.Lerp(nightMenuPlateauFogStrength, menuPlateauFogStrength, dayness);
                 maskedFogFeature.SetFog(new WorldFogSettings
                 {
                     Enabled = true,
                     Color = RenderSettings.fogColor,
-                    Distance = new Vector4(start, end, density, (float)fogMode),
-                    Mask = new Vector4(fogMaskCenterXZ.x, fogMaskCenterXZ.y,
-                        Mathf.Max(0f, clearRadius), Mathf.Max(0.01f, transitionWidth)),
-                    Strength = new Vector4(Mathf.Lerp(plateauStrength, menuPlateauStrength, menuBlend),
-                        Mathf.Lerp(nightForestFogStrength, forestFogStrength, dayness),
-                        Mathf.Lerp(nightMaximumFogOpacity, maximumFogOpacity, dayness), 0f)
+                    Distance = new Vector4(start, end, density, (float)profile.Mode),
+                    Mask = new Vector4(profile.MaskCenter.x, profile.MaskCenter.y,
+                        Mathf.Max(0f, layer.ClearRadius), Mathf.Max(0.01f, layer.TransitionWidth)),
+                    Strength = new Vector4(Mathf.Lerp(layer.GameplayPlateauStrength, layer.MenuPlateauStrength, menuBlend),
+                        layer.ForestStrength, layer.MaximumOpacity, 0f)
                 });
             }
             else if (maskedFogFeature != null)
@@ -398,6 +436,7 @@ namespace TheyWillDescend.Presentation.Environment
 
         private void OnDisable()
         {
+            SetLightningSkyExposure(0f);
             if (plateauNightLight != null)
                 plateauNightLight.enabled = false;
 
@@ -407,43 +446,65 @@ namespace TheyWillDescend.Presentation.Environment
             _lastMaskedFogFeature = null;
         }
 
+        private void OnDestroy()
+        {
+            Material skybox = RenderSettings.skybox;
+            if (skybox != null && (skybox == _blendMaterial || skybox == _daySkyboxInstance || skybox == _nightSkyboxInstance))
+                RenderSettings.skybox = _previousSkybox;
+
+            Destroy(_blendMaterial);
+            Destroy(_daySkyboxInstance);
+            Destroy(_nightSkyboxInstance);
+        }
+
         // ==================== SKYBOX ====================
         void ApplySkyboxMaterial(float dayProgress, float dayness)
         {
-            if (daySkyboxMaterial == null && nightSkyboxMaterial == null) return;
-
-            // --- Плавный блендинг (если материал-блендер создан) ---
-            if (_blendMaterialReady)
+            if (_blendMaterial != null)
             {
                 _blendMaterial.SetFloat("_Blend", dayness);
-
-                // Итоговая экспозура = базовая (из материала) * множитель из Inspector * кривая
+                _dayExposure = _dayBaseExposure * daySkyboxExposure;
                 if (useSkyboxExposure)
-                {
-                    _blendMaterial.SetFloat("_Exposure1", _dayBaseExposure * daySkyboxExposure * skyboxExposureCurve.Evaluate(dayProgress));
-                    _blendMaterial.SetFloat("_Exposure2", _nightBaseExposure * nightSkyboxExposure);
-                }
-                else
-                {
-                    _blendMaterial.SetFloat("_Exposure1", _dayBaseExposure * daySkyboxExposure);
-                    _blendMaterial.SetFloat("_Exposure2", _nightBaseExposure * nightSkyboxExposure);
-                }
+                    _dayExposure *= skyboxExposureCurve.Evaluate(dayProgress);
+                _nightExposure = _nightBaseExposure * nightSkyboxExposure;
+                ApplySkyboxExposure();
                 return;
             }
 
-            // --- Fallback: резкое переключение (скайбоксы не кубемапы) ---
-            // Применяем exposure к активному материалу
-            if (useSkyboxExposure && RenderSettings.skybox != null)
+            bool useNight = _nightSkyboxInstance != null && (dayness < 0.5f || _daySkyboxInstance == null);
+            _activeSkyboxInstance = useNight ? _nightSkyboxInstance : _daySkyboxInstance;
+            if (_activeSkyboxInstance == null)
+                return;
+
+            Material source = useNight ? nightSkyboxMaterial : daySkyboxMaterial;
+            if (source != null && source.HasProperty("_Exposure"))
             {
-                float exposure = skyboxExposureCurve.Evaluate(dayProgress);
-                RenderSettings.skybox.SetFloat("_Exposure", exposure);
+                _activeExposure = useSkyboxExposure ? skyboxExposureCurve.Evaluate(dayProgress) : source.GetFloat("_Exposure");
+                ApplySkyboxExposure();
             }
+            if (RenderSettings.skybox != _activeSkyboxInstance)
+                RenderSettings.skybox = _activeSkyboxInstance;
+        }
 
-            Material target = dayness < 0.5f ? nightSkyboxMaterial : daySkyboxMaterial;
+        internal void SetLightningSkyExposure(float boost)
+        {
+            if (Mathf.Approximately(_lightningSkyExposure, boost))
+                return;
 
-            if (RenderSettings.skybox != target && target != null)
+            _lightningSkyExposure = boost;
+            ApplySkyboxExposure();
+        }
+
+        private void ApplySkyboxExposure()
+        {
+            if (_blendMaterial != null)
             {
-                RenderSettings.skybox = target;
+                _blendMaterial.SetFloat("_Exposure1", _dayExposure + _lightningSkyExposure);
+                _blendMaterial.SetFloat("_Exposure2", _nightExposure + _lightningSkyExposure);
+            }
+            else if (_activeSkyboxInstance != null && _activeSkyboxInstance.HasProperty("_Exposure"))
+            {
+                _activeSkyboxInstance.SetFloat("_Exposure", _activeExposure + _lightningSkyExposure);
             }
         }
 

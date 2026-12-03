@@ -49,10 +49,10 @@ MonoBehaviour:
     collapsed: 0
   uiBounds:
     serializedVersion: 2
-    x: 580
+    x: -506
     y: -1433
-    width: 1758
-    height: 2789
+    width: 2509
+    height: 2898
 --- !u!114 &114350483966674976
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -63,7 +63,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7d4c867f6b72b714dbb5fd1780afe208, type: 3}
-  m_Name: Rain1
+  m_Name: RainForeground
   m_EditorClassIdentifier: 
   m_UIIgnoredErrors: []
   m_Parent: {fileID: 0}
@@ -227,7 +227,7 @@ VisualEffectResource:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: Rain1
+  m_Name: RainForeground
   m_Graph: {fileID: 114350483966674976}
   m_Infos:
     m_RendererSettings:
@@ -446,7 +446,7 @@ MonoBehaviour:
   - {fileID: 8926484042661614662}
   - {fileID: 8926484042661614681}
   dataType: 0
-  capacity: 2048
+  capacity: 5000
   stripCapacity: 1
   particlePerStripCount: 32
   needsComputeBounds: 0
@@ -2039,7 +2039,7 @@ MonoBehaviour:
   - {fileID: 8926484042661614892}
   m_ExposedName: RaindropSpeed
   m_Exposed: 1
-  m_Order: 1
+  m_Order: 0
   m_Category: MainRain
   m_Min:
     m_Type:
@@ -2122,7 +2122,7 @@ MonoBehaviour:
   - {fileID: 8926484042661614894}
   m_ExposedName: MainDropSprite
   m_Exposed: 1
-  m_Order: 2
+  m_Order: 1
   m_Category: MainRain
   m_Min:
     m_Type:
@@ -2305,7 +2305,7 @@ MonoBehaviour:
   - {fileID: 8926484042661614902}
   m_ExposedName: RainDropSize
   m_Exposed: 1
-  m_Order: 3
+  m_Order: 2
   m_Category: MainRain
   m_Min:
     m_Type:
@@ -2755,7 +2755,7 @@ MonoBehaviour:
   - {fileID: 8926484042661614937}
   m_ExposedName: RainLifeTime
   m_Exposed: 1
-  m_Order: 4
+  m_Order: 3
   m_Category: MainRain
   m_Min:
     m_Type:
@@ -2841,7 +2841,7 @@ MonoBehaviour:
   - {fileID: 8926484042661614945}
   m_ExposedName: RainGradient
   m_Exposed: 1
-  m_Order: 5
+  m_Order: 4
   m_Category: MainRain
   m_Min:
     m_Type:
@@ -3457,7 +3457,7 @@ MonoBehaviour:
   - {fileID: 8926484042661615261}
   m_ExposedName: RainRate
   m_Exposed: 1
-  m_Order: 10
+  m_Order: 5
   m_Category: MainRain
   m_Min:
     m_Type:
@@ -4076,7 +4076,7 @@ MonoBehaviour:
   - {fileID: 8926484042661615281}
   m_ExposedName: RainWind
   m_Exposed: 1
-  m_Order: 11
+  m_Order: 6
   m_Category: MainRain
   m_Min:
     m_Type:

@@ -12,6 +12,10 @@ namespace TheyWillDescend.Presentation.GameHud
         [SerializeField] private Button heavyRain;
         [SerializeField] private Button normalWind;
         [SerializeField] private Button strongWind;
+        [SerializeField] private Button lightningOff;
+        [SerializeField] private Button lightningOn;
+        [SerializeField] private Button normalFog;
+        [SerializeField] private Button denseFog;
         [Header("Light Rain")]
         [SerializeField, Min(0f)] private float lightRainRate = 1500f;
         [SerializeField, Min(0.01f)] private float lightRainFallSpeedMultiplier = 0.8f;
@@ -22,6 +26,9 @@ namespace TheyWillDescend.Presentation.GameHud
         [SerializeField, Min(0f)] private float heavyRainTiltMultiplier = 1f;
         [Header("Wind")]
         [SerializeField, Min(1f)] private float strongWindMultiplier = 2f;
+        [Header("Fog")]
+        [SerializeField] private WeatherFogPreset denseFogPreset;
+        [SerializeField, Min(0f)] private float fogTransitionSeconds = 1.5f;
         [Header("Appearance")]
         [SerializeField] private Color normalColor = new(0.14f, 0.21f, 0.22f, 1f);
         [SerializeField] private Color selectedColor = new(0.31f, 0.45f, 0.38f, 1f);
@@ -33,6 +40,10 @@ namespace TheyWillDescend.Presentation.GameHud
             HudButtons.Bind(heavyRain, SetHeavyRain);
             HudButtons.Bind(normalWind, SetNormalWind);
             HudButtons.Bind(strongWind, SetStrongWind);
+            HudButtons.Bind(lightningOff, DisableLightning);
+            HudButtons.Bind(lightningOn, EnableLightning);
+            HudButtons.Bind(normalFog, SetNormalFog);
+            HudButtons.Bind(denseFog, SetDenseFog);
             RefreshSelection();
         }
 
@@ -43,6 +54,10 @@ namespace TheyWillDescend.Presentation.GameHud
             HudButtons.Unbind(heavyRain, SetHeavyRain);
             HudButtons.Unbind(normalWind, SetNormalWind);
             HudButtons.Unbind(strongWind, SetStrongWind);
+            HudButtons.Unbind(lightningOff, DisableLightning);
+            HudButtons.Unbind(lightningOn, EnableLightning);
+            HudButtons.Unbind(normalFog, SetNormalFog);
+            HudButtons.Unbind(denseFog, SetDenseFog);
         }
 
         private void SetClear() => SetRain(0f, 1f, 1f);
@@ -50,6 +65,28 @@ namespace TheyWillDescend.Presentation.GameHud
         private void SetHeavyRain() => SetRain(heavyRainRate, heavyRainFallSpeedMultiplier, heavyRainTiltMultiplier, 1f);
         private void SetNormalWind() => SetWind(1f, false);
         private void SetStrongWind() => SetWind(strongWindMultiplier, true);
+        private void DisableLightning() => SetLightning(false);
+        private void EnableLightning() => SetLightning(true);
+        private void SetNormalFog() => SetFog(null);
+        private void SetDenseFog() => SetFog(denseFogPreset);
+
+        private void SetLightning(bool enabled)
+        {
+            if (weather == null)
+                return;
+
+            weather.SetLightningEnabled(enabled);
+            RefreshSelection();
+        }
+
+        private void SetFog(WeatherFogPreset preset)
+        {
+            if (weather == null)
+                return;
+
+            weather.SetFogPreset(preset, fogTransitionSeconds);
+            RefreshSelection();
+        }
 
         private void SetRain(float rate, float fallSpeedMultiplier, float tiltMultiplier, float? heavyRainBlend = null)
         {
@@ -74,14 +111,19 @@ namespace TheyWillDescend.Presentation.GameHud
             ShowSelection(heavyRain, Mathf.Approximately(rainRate, heavyRainRate));
             ShowSelection(normalWind, weather != null && !strongProfile);
             ShowSelection(strongWind, strongProfile);
+            ShowSelection(lightningOff, weather != null && !weather.LightningEnabled);
+            ShowSelection(lightningOn, weather != null && weather.LightningEnabled);
+            ShowSelection(normalFog, weather != null && weather.TargetFogPreset == weather.NormalFogPreset);
+            ShowSelection(denseFog, weather != null && denseFogPreset != null && weather.TargetFogPreset == denseFogPreset,
+                denseFogPreset != null);
         }
 
-        private void ShowSelection(Button button, bool selected)
+        private void ShowSelection(Button button, bool selected, bool available = true)
         {
             if (button == null)
                 return;
 
-            button.interactable = weather != null;
+            button.interactable = weather != null && available;
             if (button.image != null)
                 button.image.color = selected ? selectedColor : normalColor;
         }

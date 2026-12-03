@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 003e20c94b0cb5f488702fa85b342538, type: 3}
+  m_Name: Fog_Normal
+  m_EditorClassIdentifier: TheyWillDescend.Presentation::TheyWillDescend.Presentation.Environment.WeatherFogPreset
+  worldFog:
+    Enabled: 1
+    UseWorldMask: 1
+    Mode: 1
+    MaskCenter: {x: 0, y: 0}
+    Day:
+      Color: {r: 0.38714847, g: 0.4673402, b: 0.5660378, a: 1}
+      StartDistance: 50
+      EndDistance: 500.01
+      Density: 0.0015
+      ClearRadius: 150
+      TransitionWidth: 200
+      GameplayPlateauStrength: 0.2
+      MenuPlateauStrength: 0
+      ForestStrength: 1.29
+      MaximumOpacity: 0.26
+    Night:
+      Color: {r: 0.01882343, g: 0.084905684, b: 0.04886082, a: 1}
+      StartDistance: 0
+      EndDistance: 51.01
+      Density: 0.01
+      ClearRadius: 82.7
+      TransitionWidth: 200
+      GameplayPlateauStrength: 0.2
+      MenuPlateauStrength: 0
+      ForestStrength: 0.8
+      MaximumOpacity: 0.6
+  volumetricFog:
+    Density: 0.006
+    GameplayHeight: 17
+    MenuHeight: 100
+    FullFogZoomRadius: 8.4
+    FogOffZoomRadius: 10
+    ZoomFadeInTime: 0
+    ZoomFadeOutTime: 0
+    UsePlateauMask: 1
+    PlateauCenter: {x: 0, y: 0}
+    PlateauStartRadius: 140
+    PlateauEndRadius: 220
+    GameplayPlateauStrength: 0
+    MenuPlateauStrength: 0
+    OutsidePlateauStrength: 1
