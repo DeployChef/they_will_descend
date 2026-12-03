@@ -137,6 +137,18 @@
         },
         {
             "m_Id": "d68e0cf23685465ca4552dddb2fa583e"
+        },
+        {
+            "m_Id": "1139edc6f1104fb2a0965f99bf3d72bf"
+        },
+        {
+            "m_Id": "5a39bad819ba42a4803f8195155d1d1e"
+        },
+        {
+            "m_Id": "0f480b82a1ed4986a004d566eb2ba27e"
+        },
+        {
+            "m_Id": "97fc6725000b4dd295ce84faea1d19d6"
         }
     ],
     "m_Keywords": [],
@@ -156,6 +168,9 @@
         },
         {
             "m_Id": "4655d9b3bfd842f593ad909c08f7a02e"
+        },
+        {
+            "m_Id": "17f38c6ae2074212900f12e662437485"
         }
     ],
     "m_Nodes": [
@@ -617,6 +632,24 @@
         },
         {
             "m_Id": "74dc10d047ef4f5c8fe248b3e45c7501"
+        },
+        {
+            "m_Id": "3bfcd843470345c0883ec2e7fb3b44ad"
+        },
+        {
+            "m_Id": "a2783162863d498695c7d8e7d71e5417"
+        },
+        {
+            "m_Id": "111cb6a234c1433f918d0f00fe4cd333"
+        },
+        {
+            "m_Id": "93e6097e2dbf46a49f52efd1f4166c99"
+        },
+        {
+            "m_Id": "07a0e9a10c2d4c9e826df49a12f18df7"
+        },
+        {
+            "m_Id": "78ac7daf0d3d47e6af8424d0385fd57e"
         }
     ],
     "m_GroupDatas": [
@@ -1039,7 +1072,7 @@
         {
             "m_OutputSlot": {
                 "m_Node": {
-                    "m_Id": "3a5d9fa6dcbd43f8b3e5664311923f9d"
+                    "m_Id": "07a0e9a10c2d4c9e826df49a12f18df7"
                 },
                 "m_SlotId": 2
             },
@@ -3055,7 +3088,7 @@
         {
             "m_OutputSlot": {
                 "m_Node": {
-                    "m_Id": "3a5d9fa6dcbd43f8b3e5664311923f9d"
+                    "m_Id": "07a0e9a10c2d4c9e826df49a12f18df7"
                 },
                 "m_SlotId": 2
             },
@@ -3148,6 +3181,104 @@
                     "m_Id": "ecc3695003e047d3811525b0f5ce362b"
                 },
                 "m_SlotId": 16
+            }
+        },
+        {
+            "m_OutputSlot": {
+                "m_Node": {
+                    "m_Id": "3bfcd843470345c0883ec2e7fb3b44ad"
+                },
+                "m_SlotId": 0
+            },
+            "m_InputSlot": {
+                "m_Node": {
+                    "m_Id": "ecc3695003e047d3811525b0f5ce362b"
+                },
+                "m_SlotId": 17
+            }
+        },
+        {
+            "m_OutputSlot": {
+                "m_Node": {
+                    "m_Id": "a2783162863d498695c7d8e7d71e5417"
+                },
+                "m_SlotId": 0
+            },
+            "m_InputSlot": {
+                "m_Node": {
+                    "m_Id": "ecc3695003e047d3811525b0f5ce362b"
+                },
+                "m_SlotId": 18
+            }
+        },
+        {
+            "m_OutputSlot": {
+                "m_Node": {
+                    "m_Id": "111cb6a234c1433f918d0f00fe4cd333"
+                },
+                "m_SlotId": 0
+            },
+            "m_InputSlot": {
+                "m_Node": {
+                    "m_Id": "ecc3695003e047d3811525b0f5ce362b"
+                },
+                "m_SlotId": 19
+            }
+        },
+        {
+            "m_OutputSlot": {
+                "m_Node": {
+                    "m_Id": "3a5d9fa6dcbd43f8b3e5664311923f9d"
+                },
+                "m_SlotId": 2
+            },
+            "m_InputSlot": {
+                "m_Node": {
+                    "m_Id": "07a0e9a10c2d4c9e826df49a12f18df7"
+                },
+                "m_SlotId": 0
+            }
+        },
+        {
+            "m_OutputSlot": {
+                "m_Node": {
+                    "m_Id": "ecc3695003e047d3811525b0f5ce362b"
+                },
+                "m_SlotId": 20
+            },
+            "m_InputSlot": {
+                "m_Node": {
+                    "m_Id": "93e6097e2dbf46a49f52efd1f4166c99"
+                },
+                "m_SlotId": 0
+            }
+        },
+        {
+            "m_OutputSlot": {
+                "m_Node": {
+                    "m_Id": "93e6097e2dbf46a49f52efd1f4166c99"
+                },
+                "m_SlotId": 1
+            },
+            "m_InputSlot": {
+                "m_Node": {
+                    "m_Id": "07a0e9a10c2d4c9e826df49a12f18df7"
+                },
+                "m_SlotId": 1
+            }
+        },
+        {
+            "m_OutputSlot": {
+                "m_Node": {
+                    "m_Id": "78ac7daf0d3d47e6af8424d0385fd57e"
+                },
+                "m_SlotId": 0
+            },
+            "m_InputSlot": {
+                "m_Node": {
+                    "m_Id": "ecc3695003e047d3811525b0f5ce362b"
+                },
+                "m_SlotId": 21
             }
         }
     ],
@@ -20506,7 +20637,7 @@
             "x": 245,
             "y": -374,
             "width": 235,
-            "height": 470
+            "height": 576
         }
     },
     "m_Slots": [
@@ -20553,6 +20684,18 @@
             "m_Id": "9802f1d99ca944478766159c230a9e3a"
         },
         {
+            "m_Id": "f1de5e06ec1a413e97c3b3d83d36bdb9"
+        },
+        {
+            "m_Id": "c833d5c530ad4e1fb85444d307c3dd33"
+        },
+        {
+            "m_Id": "e4dd65216b1f4a5781a93e83dc79aec3"
+        },
+        {
+            "m_Id": "ae2346f34add4266a03d4c8e27fffb7b"
+        },
+        {
             "m_Id": "c95e77ca4ec44010abd498d26c3430f5"
         },
         {
@@ -20560,6 +20703,9 @@
         },
         {
             "m_Id": "55077cdc88a84644af9ea1e4f3a62e18"
+        },
+        {
+            "m_Id": "b82fc33f00374e65a6d4feac4f260a21"
         }
     ],
     "synonyms": [
@@ -22014,6 +22160,709 @@
     "m_SlotType": 0,
     "m_Hidden": false,
     "m_ShaderOutputName": "WetPatchSeed",
+    "m_StageCapability": 2,
+    "m_Value": 0,
+    "m_DefaultValue": 0,
+    "m_Labels": []
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.CategoryData",
+    "m_ObjectId": "17f38c6ae2074212900f12e662437485",
+    "m_Name": "Rain Ripples",
+    "m_ChildObjectList": [
+        {
+            "m_Id": "1139edc6f1104fb2a0965f99bf3d72bf"
+        },
+        {
+            "m_Id": "97fc6725000b4dd295ce84faea1d19d6"
+        },
+        {
+            "m_Id": "5a39bad819ba42a4803f8195155d1d1e"
+        },
+        {
+            "m_Id": "0f480b82a1ed4986a004d566eb2ba27e"
+        }
+    ]
+}
+
+{
+    "m_SGVersion": 1,
+    "m_Type": "UnityEditor.ShaderGraph.Internal.Vector1ShaderProperty",
+    "m_ObjectId": "1139edc6f1104fb2a0965f99bf3d72bf",
+    "m_Guid": {
+        "m_GuidSerialized": "81857555-364c-4cd2-a69f-fee5ff5382ec"
+    },
+    "promotedFromAssetID": "",
+    "promotedFromCategoryName": "",
+    "promotedOrdering": -1,
+    "m_Name": "Rain Ripple Strength",
+    "m_DefaultRefNameVersion": 1,
+    "m_RefNameGeneratedByDisplayName": "Rain Ripple Strength",
+    "m_DefaultReferenceName": "_RainRippleStrength",
+    "m_OverrideReferenceName": "_RainRippleStrength",
+    "m_GeneratePropertyBlock": true,
+    "m_UseCustomSlotLabel": false,
+    "m_CustomSlotLabel": "",
+    "m_DismissedVersion": 0,
+    "m_Precision": 0,
+    "overrideHLSLDeclaration": false,
+    "hlslDeclarationOverride": 0,
+    "m_Hidden": false,
+    "m_PerRendererData": false,
+    "m_customAttributes": [],
+    "m_Value": 0.84,
+    "m_FloatType": 1,
+    "m_LiteralFloatMode": false,
+    "m_RangeValues": {
+        "x": 0,
+        "y": 1.5
+    },
+    "m_SliderType": 0,
+    "m_SliderPower": 3,
+    "m_EnumType": 0,
+    "m_CSharpEnumString": "",
+    "m_EnumNames": [
+        "Default"
+    ],
+    "m_EnumValues": [
+        0
+    ]
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector1MaterialSlot",
+    "m_ObjectId": "f459837d044e48739d21a705cf277fd1",
+    "m_Id": 0,
+    "m_DisplayName": "Rain Ripple Strength",
+    "m_SlotType": 1,
+    "m_Hidden": false,
+    "m_ShaderOutputName": "Out",
+    "m_StageCapability": 3,
+    "m_Value": 0,
+    "m_DefaultValue": 0,
+    "m_Labels": [],
+    "m_LiteralMode": false
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.PropertyNode",
+    "m_ObjectId": "3bfcd843470345c0883ec2e7fb3b44ad",
+    "m_Group": {
+        "m_Id": "ad1c6d32d6054cd6afcfe2e3a0066009"
+    },
+    "m_Name": "Property",
+    "m_DrawState": {
+        "m_Expanded": true,
+        "m_Position": {
+            "serializedVersion": "2",
+            "x": 12,
+            "y": 178,
+            "width": 185,
+            "height": 34
+        }
+    },
+    "m_Slots": [
+        {
+            "m_Id": "f459837d044e48739d21a705cf277fd1"
+        }
+    ],
+    "synonyms": [],
+    "m_Precision": 0,
+    "m_PreviewExpanded": false,
+    "m_DismissedVersion": 0,
+    "m_PreviewMode": 0,
+    "m_CustomColors": {
+        "m_SerializableColors": []
+    },
+    "m_Property": {
+        "m_Id": "1139edc6f1104fb2a0965f99bf3d72bf"
+    }
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector1MaterialSlot",
+    "m_ObjectId": "f1de5e06ec1a413e97c3b3d83d36bdb9",
+    "m_Id": 17,
+    "m_DisplayName": "RainRippleStrength",
+    "m_SlotType": 0,
+    "m_Hidden": false,
+    "m_ShaderOutputName": "RainRippleStrength",
+    "m_StageCapability": 2,
+    "m_Value": 0,
+    "m_DefaultValue": 0,
+    "m_Labels": []
+}
+
+{
+    "m_SGVersion": 1,
+    "m_Type": "UnityEditor.ShaderGraph.Internal.Vector1ShaderProperty",
+    "m_ObjectId": "5a39bad819ba42a4803f8195155d1d1e",
+    "m_Guid": {
+        "m_GuidSerialized": "d5cb37fe-09d0-42c0-b70a-939a2bbaebb2"
+    },
+    "promotedFromAssetID": "",
+    "promotedFromCategoryName": "",
+    "promotedOrdering": -1,
+    "m_Name": "Rain Ripple Max Size",
+    "m_DefaultRefNameVersion": 1,
+    "m_RefNameGeneratedByDisplayName": "Rain Ripple Max Size",
+    "m_DefaultReferenceName": "_RainRippleSize",
+    "m_OverrideReferenceName": "_RainRippleSize",
+    "m_GeneratePropertyBlock": true,
+    "m_UseCustomSlotLabel": false,
+    "m_CustomSlotLabel": "",
+    "m_DismissedVersion": 0,
+    "m_Precision": 0,
+    "overrideHLSLDeclaration": false,
+    "hlslDeclarationOverride": 0,
+    "m_Hidden": false,
+    "m_PerRendererData": false,
+    "m_customAttributes": [],
+    "m_Value": 2.45,
+    "m_FloatType": 1,
+    "m_LiteralFloatMode": false,
+    "m_RangeValues": {
+        "x": 0.4,
+        "y": 4
+    },
+    "m_SliderType": 0,
+    "m_SliderPower": 3,
+    "m_EnumType": 0,
+    "m_CSharpEnumString": "",
+    "m_EnumNames": [
+        "Default"
+    ],
+    "m_EnumValues": [
+        0
+    ]
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector1MaterialSlot",
+    "m_ObjectId": "9893f1678eff43d5be0837bf75ae8219",
+    "m_Id": 0,
+    "m_DisplayName": "Rain Ripple Max Size",
+    "m_SlotType": 1,
+    "m_Hidden": false,
+    "m_ShaderOutputName": "Out",
+    "m_StageCapability": 3,
+    "m_Value": 0,
+    "m_DefaultValue": 0,
+    "m_Labels": [],
+    "m_LiteralMode": false
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.PropertyNode",
+    "m_ObjectId": "a2783162863d498695c7d8e7d71e5417",
+    "m_Group": {
+        "m_Id": "ad1c6d32d6054cd6afcfe2e3a0066009"
+    },
+    "m_Name": "Property",
+    "m_DrawState": {
+        "m_Expanded": true,
+        "m_Position": {
+            "serializedVersion": "2",
+            "x": 12,
+            "y": 286,
+            "width": 185,
+            "height": 34
+        }
+    },
+    "m_Slots": [
+        {
+            "m_Id": "9893f1678eff43d5be0837bf75ae8219"
+        }
+    ],
+    "synonyms": [],
+    "m_Precision": 0,
+    "m_PreviewExpanded": false,
+    "m_DismissedVersion": 0,
+    "m_PreviewMode": 0,
+    "m_CustomColors": {
+        "m_SerializableColors": []
+    },
+    "m_Property": {
+        "m_Id": "5a39bad819ba42a4803f8195155d1d1e"
+    }
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector1MaterialSlot",
+    "m_ObjectId": "e4dd65216b1f4a5781a93e83dc79aec3",
+    "m_Id": 18,
+    "m_DisplayName": "RainRippleMaxSize",
+    "m_SlotType": 0,
+    "m_Hidden": false,
+    "m_ShaderOutputName": "RainRippleMaxSize",
+    "m_StageCapability": 2,
+    "m_Value": 0,
+    "m_DefaultValue": 0,
+    "m_Labels": []
+}
+
+{
+    "m_SGVersion": 1,
+    "m_Type": "UnityEditor.ShaderGraph.Internal.Vector1ShaderProperty",
+    "m_ObjectId": "0f480b82a1ed4986a004d566eb2ba27e",
+    "m_Guid": {
+        "m_GuidSerialized": "7b93e620-b80e-4604-96be-8b24e8daa07f"
+    },
+    "promotedFromAssetID": "",
+    "promotedFromCategoryName": "",
+    "promotedOrdering": -1,
+    "m_Name": "Rain Ripple Density",
+    "m_DefaultRefNameVersion": 1,
+    "m_RefNameGeneratedByDisplayName": "Rain Ripple Density",
+    "m_DefaultReferenceName": "_RainRippleDensity",
+    "m_OverrideReferenceName": "_RainRippleDensity",
+    "m_GeneratePropertyBlock": true,
+    "m_UseCustomSlotLabel": false,
+    "m_CustomSlotLabel": "",
+    "m_DismissedVersion": 0,
+    "m_Precision": 0,
+    "overrideHLSLDeclaration": false,
+    "hlslDeclarationOverride": 0,
+    "m_Hidden": false,
+    "m_PerRendererData": false,
+    "m_customAttributes": [],
+    "m_Value": 0.65,
+    "m_FloatType": 1,
+    "m_LiteralFloatMode": false,
+    "m_RangeValues": {
+        "x": 0,
+        "y": 1
+    },
+    "m_SliderType": 0,
+    "m_SliderPower": 3,
+    "m_EnumType": 0,
+    "m_CSharpEnumString": "",
+    "m_EnumNames": [
+        "Default"
+    ],
+    "m_EnumValues": [
+        0
+    ]
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector1MaterialSlot",
+    "m_ObjectId": "409dc33e6abe432ebcbd80aa1b2ff530",
+    "m_Id": 0,
+    "m_DisplayName": "Rain Ripple Density",
+    "m_SlotType": 1,
+    "m_Hidden": false,
+    "m_ShaderOutputName": "Out",
+    "m_StageCapability": 3,
+    "m_Value": 0,
+    "m_DefaultValue": 0,
+    "m_Labels": [],
+    "m_LiteralMode": false
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.PropertyNode",
+    "m_ObjectId": "111cb6a234c1433f918d0f00fe4cd333",
+    "m_Group": {
+        "m_Id": "ad1c6d32d6054cd6afcfe2e3a0066009"
+    },
+    "m_Name": "Property",
+    "m_DrawState": {
+        "m_Expanded": true,
+        "m_Position": {
+            "serializedVersion": "2",
+            "x": 12,
+            "y": 340,
+            "width": 185,
+            "height": 34
+        }
+    },
+    "m_Slots": [
+        {
+            "m_Id": "409dc33e6abe432ebcbd80aa1b2ff530"
+        }
+    ],
+    "synonyms": [],
+    "m_Precision": 0,
+    "m_PreviewExpanded": false,
+    "m_DismissedVersion": 0,
+    "m_PreviewMode": 0,
+    "m_CustomColors": {
+        "m_SerializableColors": []
+    },
+    "m_Property": {
+        "m_Id": "0f480b82a1ed4986a004d566eb2ba27e"
+    }
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector1MaterialSlot",
+    "m_ObjectId": "ae2346f34add4266a03d4c8e27fffb7b",
+    "m_Id": 19,
+    "m_DisplayName": "RainRippleDensity",
+    "m_SlotType": 0,
+    "m_Hidden": false,
+    "m_ShaderOutputName": "RainRippleDensity",
+    "m_StageCapability": 2,
+    "m_Value": 0,
+    "m_DefaultValue": 0,
+    "m_Labels": []
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot",
+    "m_ObjectId": "b82fc33f00374e65a6d4feac4f260a21",
+    "m_Id": 20,
+    "m_DisplayName": "RippleNormalWS",
+    "m_SlotType": 1,
+    "m_Hidden": false,
+    "m_ShaderOutputName": "RippleNormalWS",
+    "m_StageCapability": 2,
+    "m_Value": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 0
+    },
+    "m_DefaultValue": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 0
+    },
+    "m_Labels": []
+}
+
+{
+    "m_SGVersion": 2,
+    "m_Type": "UnityEditor.ShaderGraph.TransformNode",
+    "m_ObjectId": "93e6097e2dbf46a49f52efd1f4166c99",
+    "m_Group": {
+        "m_Id": "ad1c6d32d6054cd6afcfe2e3a0066009"
+    },
+    "m_Name": "Transform",
+    "m_DrawState": {
+        "m_Expanded": true,
+        "m_Position": {
+            "serializedVersion": "2",
+            "x": 512,
+            "y": 160,
+            "width": 197,
+            "height": 110
+        }
+    },
+    "m_Slots": [
+        {
+            "m_Id": "6f76469c36e448c4b6430116b3327dbf"
+        },
+        {
+            "m_Id": "180121df20d849ccac76657c7d64b5d7"
+        }
+    ],
+    "synonyms": [
+        "world",
+        "tangent",
+        "object",
+        "view",
+        "screen",
+        "convert"
+    ],
+    "m_Precision": 0,
+    "m_PreviewExpanded": false,
+    "m_DismissedVersion": 0,
+    "m_PreviewMode": 0,
+    "m_CustomColors": {
+        "m_SerializableColors": []
+    },
+    "m_Conversion": {
+        "from": 2,
+        "to": 3
+    },
+    "m_ConversionType": 1,
+    "m_Normalize": false
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot",
+    "m_ObjectId": "6f76469c36e448c4b6430116b3327dbf",
+    "m_Id": 0,
+    "m_DisplayName": "In",
+    "m_SlotType": 0,
+    "m_Hidden": false,
+    "m_ShaderOutputName": "In",
+    "m_StageCapability": 3,
+    "m_Value": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+    },
+    "m_DefaultValue": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+    },
+    "m_Labels": []
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot",
+    "m_ObjectId": "180121df20d849ccac76657c7d64b5d7",
+    "m_Id": 1,
+    "m_DisplayName": "Out",
+    "m_SlotType": 1,
+    "m_Hidden": false,
+    "m_ShaderOutputName": "Out",
+    "m_StageCapability": 3,
+    "m_Value": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+    },
+    "m_DefaultValue": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+    },
+    "m_Labels": []
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.AddNode",
+    "m_ObjectId": "07a0e9a10c2d4c9e826df49a12f18df7",
+    "m_Group": {
+        "m_Id": "ad1c6d32d6054cd6afcfe2e3a0066009"
+    },
+    "m_Name": "Add",
+    "m_DrawState": {
+        "m_Expanded": true,
+        "m_Position": {
+            "serializedVersion": "2",
+            "x": 742,
+            "y": 174,
+            "width": 128,
+            "height": 95
+        }
+    },
+    "m_Slots": [
+        {
+            "m_Id": "d310e3ca552b46cea5c80d6e9a47856a"
+        },
+        {
+            "m_Id": "398db234247344f280feca3b6cca512f"
+        },
+        {
+            "m_Id": "ab34a5b7c14941ed981e87f12010e019"
+        }
+    ],
+    "synonyms": [
+        "addition",
+        "sum",
+        "plus"
+    ],
+    "m_Precision": 0,
+    "m_PreviewExpanded": false,
+    "m_DismissedVersion": 0,
+    "m_PreviewMode": 0,
+    "m_CustomColors": {
+        "m_SerializableColors": []
+    }
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.DynamicVectorMaterialSlot",
+    "m_ObjectId": "d310e3ca552b46cea5c80d6e9a47856a",
+    "m_Id": 0,
+    "m_DisplayName": "A",
+    "m_SlotType": 0,
+    "m_Hidden": false,
+    "m_ShaderOutputName": "A",
+    "m_StageCapability": 3,
+    "m_Value": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 0
+    },
+    "m_DefaultValue": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 0
+    },
+    "m_LiteralMode": false
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.DynamicVectorMaterialSlot",
+    "m_ObjectId": "398db234247344f280feca3b6cca512f",
+    "m_Id": 1,
+    "m_DisplayName": "B",
+    "m_SlotType": 0,
+    "m_Hidden": false,
+    "m_ShaderOutputName": "B",
+    "m_StageCapability": 3,
+    "m_Value": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 0
+    },
+    "m_DefaultValue": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 0
+    },
+    "m_LiteralMode": false
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.DynamicVectorMaterialSlot",
+    "m_ObjectId": "ab34a5b7c14941ed981e87f12010e019",
+    "m_Id": 2,
+    "m_DisplayName": "Out",
+    "m_SlotType": 1,
+    "m_Hidden": false,
+    "m_ShaderOutputName": "Out",
+    "m_StageCapability": 3,
+    "m_Value": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 0
+    },
+    "m_DefaultValue": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 0
+    },
+    "m_LiteralMode": false
+}
+
+{
+    "m_SGVersion": 1,
+    "m_Type": "UnityEditor.ShaderGraph.Internal.Vector1ShaderProperty",
+    "m_ObjectId": "97fc6725000b4dd295ce84faea1d19d6",
+    "m_Guid": {
+        "m_GuidSerialized": "f3383203-acbe-4721-adff-0a0c33b82d97"
+    },
+    "promotedFromAssetID": "",
+    "promotedFromCategoryName": "",
+    "promotedOrdering": -1,
+    "m_Name": "Rain Ripple Min Size",
+    "m_DefaultRefNameVersion": 1,
+    "m_RefNameGeneratedByDisplayName": "Rain Ripple Min Size",
+    "m_DefaultReferenceName": "_RainRippleMinSize",
+    "m_OverrideReferenceName": "_RainRippleMinSize",
+    "m_GeneratePropertyBlock": true,
+    "m_UseCustomSlotLabel": false,
+    "m_CustomSlotLabel": "",
+    "m_DismissedVersion": 0,
+    "m_Precision": 0,
+    "overrideHLSLDeclaration": false,
+    "hlslDeclarationOverride": 0,
+    "m_Hidden": false,
+    "m_PerRendererData": false,
+    "m_customAttributes": [],
+    "m_Value": 1.1,
+    "m_FloatType": 1,
+    "m_LiteralFloatMode": false,
+    "m_RangeValues": {
+        "x": 0.4,
+        "y": 4
+    },
+    "m_SliderType": 0,
+    "m_SliderPower": 3,
+    "m_EnumType": 0,
+    "m_CSharpEnumString": "",
+    "m_EnumNames": [
+        "Default"
+    ],
+    "m_EnumValues": [
+        0
+    ]
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector1MaterialSlot",
+    "m_ObjectId": "e712e3b26ffc4c95bc6b9c72c6f1bbdc",
+    "m_Id": 0,
+    "m_DisplayName": "Rain Ripple Min Size",
+    "m_SlotType": 1,
+    "m_Hidden": false,
+    "m_ShaderOutputName": "Out",
+    "m_StageCapability": 3,
+    "m_Value": 0,
+    "m_DefaultValue": 0,
+    "m_Labels": [],
+    "m_LiteralMode": false
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.PropertyNode",
+    "m_ObjectId": "78ac7daf0d3d47e6af8424d0385fd57e",
+    "m_Group": {
+        "m_Id": "ad1c6d32d6054cd6afcfe2e3a0066009"
+    },
+    "m_Name": "Property",
+    "m_DrawState": {
+        "m_Expanded": true,
+        "m_Position": {
+            "serializedVersion": "2",
+            "x": 12,
+            "y": 232,
+            "width": 185,
+            "height": 34
+        }
+    },
+    "m_Slots": [
+        {
+            "m_Id": "e712e3b26ffc4c95bc6b9c72c6f1bbdc"
+        }
+    ],
+    "synonyms": [],
+    "m_Precision": 0,
+    "m_PreviewExpanded": false,
+    "m_DismissedVersion": 0,
+    "m_PreviewMode": 0,
+    "m_CustomColors": {
+        "m_SerializableColors": []
+    },
+    "m_Property": {
+        "m_Id": "97fc6725000b4dd295ce84faea1d19d6"
+    }
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector1MaterialSlot",
+    "m_ObjectId": "c833d5c530ad4e1fb85444d307c3dd33",
+    "m_Id": 21,
+    "m_DisplayName": "RainRippleMinSize",
+    "m_SlotType": 0,
+    "m_Hidden": false,
+    "m_ShaderOutputName": "RainRippleMinSize",
     "m_StageCapability": 2,
     "m_Value": 0,
     "m_DefaultValue": 0,

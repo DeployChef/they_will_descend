@@ -8,6 +8,7 @@
 #endif
 
 float _TwdPlateauWetness;
+float4 _TwdPlateauRainRipples;
 
 float PlateauWetnessHash(float2 cell)
 {
@@ -26,11 +27,63 @@ float PlateauWetnessNoise(float2 position)
     return lerp(lower, upper, blend.y);
 }
 
+float3 PlateauRainRippleLayer(float2 grid, float time, float density, float antialias, float minSizeRatio)
+{
+    float2 cell = floor(grid);
+    float clock = time + PlateauWetnessHash(cell + float2(9.7, 23.8));
+    float age = frac(clock);
+    float2 drop = cell + floor(clock) * float2(13.13, 7.61);
+    float selection = PlateauWetnessHash(drop + float2(31.5, 4.1));
+    float active = smoothstep(selection - 0.045, selection + 0.045, density);
+    float life = smoothstep(0.0, 0.14, age) * (1.0 - smoothstep(0.40, 1.0, age));
+    float2 center = lerp(0.35, 0.65, float2(PlateauWetnessHash(drop),
+        PlateauWetnessHash(drop + float2(6.7, 14.2))));
+    float2 offset = frac(grid) - center;
+    float distance = length(offset);
+    float sizeRatio = lerp(minSizeRatio, 1.0, PlateauWetnessHash(drop + float2(17.3, 29.4)));
+    float radius = lerp(0.028, 0.30, age) * sizeRatio;
+    float lineWidth = lerp(0.45, 1.0, sizeRatio);
+    float edge = distance - radius;
+    float crest = 1.0 - smoothstep(antialias, 0.024 * lineWidth + antialias, abs(edge));
+    float trough = 1.0 - smoothstep(antialias, 0.03 * lineWidth + antialias, abs(edge + 0.043 * sizeRatio));
+    float wave = (crest - trough * 0.62) * active * life;
+    return float3(offset / max(distance, 0.001) * wave, wave);
+}
+
+float3 PlateauRainRipples(float2 positionXZ, float waterMask, float minDiameter, float maxDiameter,
+    float density, float strength)
+{
+#if defined(SHADER_STAGE_FRAGMENT)
+    float rain = saturate(_TwdPlateauRainRipples.x);
+    [branch] if (rain <= 0.0 || density <= 0.0 || strength <= 0.0)
+        return 0.0;
+
+    float largestDiameter = max(max(minDiameter, maxDiameter), 0.1);
+    float smallestDiameter = max(min(minDiameter, maxDiameter), 0.1);
+    float minSizeRatio = smallestDiameter / largestDiameter;
+    float gridSize = largestDiameter / 0.60;
+    float2 grid = positionXZ / gridSize;
+    float antialias = clamp(max(length(ddx(grid)), length(ddy(grid))) * 0.55, 0.004, 0.048);
+    [branch] if (waterMask <= 0.005)
+        return 0.0;
+
+    float chance = saturate(density * lerp(0.27, 1.0, rain));
+    float time = _TwdPlateauRainRipples.y;
+    float3 ripples = PlateauRainRippleLayer(grid, time * 1.25, chance, antialias, minSizeRatio);
+    ripples += PlateauRainRippleLayer(grid + float2(33.17, 61.39), time * 1.53,
+        chance * 0.75, antialias, minSizeRatio) * 0.75;
+    return ripples * waterMask * strength * smoothstep(0.0, 0.16, rain);
+#else
+    return 0.0;
+#endif
+}
+
 void PlateauWetness_float(float3 DryColor, float DrySmoothness, float SoilMask, float3 PositionWS,
     float Darkening, float WetSmoothness, float WetSpecularStrength,
     float DampSmoothness, float WetPatchSize, float PuddleCoverage, float DampSpecularStrength,
     float LightRainPuddleSize, float LightRainPuddleAmount, float WetPatchSeed,
-    out float3 Color, out float Smoothness, out float3 Specular)
+    float RainRippleStrength, float RainRippleMinSize, float RainRippleMaxSize, float RainRippleDensity,
+    out float3 Color, out float Smoothness, out float3 Specular, out float3 RippleNormalWS)
 {
     float wetness = saturate(_TwdPlateauWetness);
     float soil = saturate(SoilMask);
@@ -79,6 +132,14 @@ void PlateauWetness_float(float3 DryColor, float DrySmoothness, float SoilMask, 
     dampSpecular *= lerp(1.0, 0.46, saturate(shallowWater * 2.5) * shallowWaterWeight);
     float reflectivity = 0.04 * lerp(dampSpecular, saturate(WetSpecularStrength), puddle);
     Specular = float3(reflectivity, reflectivity, reflectivity);
+
+    float saturatedFilm = smoothstep(0.64, 0.90, dampGloss) * smoothstep(0.58, 0.91, wetness);
+    float waterMask = max(max(puddle, shallowWater * shallowWaterWeight), saturatedFilm) * smoothstep(0.25, 0.72, soil);
+    float rippleWater = smoothstep(0.12, 0.72, waterMask);
+    float3 ripples = PlateauRainRipples(PositionWS.xz, rippleWater, RainRippleMinSize, RainRippleMaxSize,
+        RainRippleDensity, RainRippleStrength);
+    RippleNormalWS = float3(ripples.x, 0.0, ripples.y) * 0.15;
+    Color *= 1.0 + clamp(ripples.z, -0.75, 0.75) * 0.28;
 }
 
 #if defined(TWD_PLATEAU_DIRECT_LIGHTING)

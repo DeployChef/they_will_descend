@@ -146,7 +146,7 @@ Material:
     - _Cull: 2
     - _Cutoff: 0.5
     - _DampSmoothness: 1
-    - _DampSpecularStrength: 1
+    - _DampSpecularStrength: 0.1
     - _DetailAlbedoMapScale: 1
     - _DetailNormalMapScale: 1
     - _DirtTiling: 0.03
@@ -156,6 +156,8 @@ Material:
     - _GlossMapScale: 0
     - _Glossiness: 0
     - _GlossyReflections: 0
+    - _LightRainPuddleAmount: 0.43
+    - _LightRainPuddleSize: 0.33
     - _Metallic: 0
     - _Noise_Scale: 0.1
     - _NormalStrength: 0.5
@@ -169,9 +171,13 @@ Material:
     - _OverlayStrength: 1
     - _OverlayTiling: 0.03
     - _Parallax: 0.005
-    - _PuddleCoverage: 0
+    - _PuddleCoverage: 0.497
     - _QueueControl: 0
     - _QueueOffset: 0
+    - _RainRippleDensity: 0.5
+    - _RainRippleMinSize: 0.4
+    - _RainRippleSize: 1
+    - _RainRippleStrength: 0.6
     - _ReceiveShadows: 1
     - _RockTiling: 0.05
     - _Smooth1: 0
@@ -188,11 +194,12 @@ Material:
     - _Surface: 0
     - _VariationPatchSize: 28
     - _VariationStrength: 0.35
-    - _WetDarkening: 0.321
-    - _WetHighlightLimit: 0.32
-    - _WetPatchSize: 22.1
-    - _WetSmoothness: 1
-    - _WetSpecularStrength: 1
+    - _WetDarkening: 0.2
+    - _WetHighlightLimit: 0.1
+    - _WetPatchSeed: 31.57
+    - _WetPatchSize: 19.6
+    - _WetSmoothness: 0
+    - _WetSpecularStrength: 0
     - _WorkflowMode: 1
     - _XRMotionVectorsPass: 1
     - _ZWrite: 1
