@@ -25,6 +25,9 @@ namespace TheyWillDescend.Presentation.Environment
         [SerializeField] private bool lightningEnabled;
         [SerializeField] private WeatherLightningFlash lightning = new();
 
+        [Header("Plateau Surface")]
+        [SerializeField] private WeatherSurfaceWetness plateauWetness = new();
+
         private WeatherState _current;
         private WeatherState _transitionStart;
         private WeatherState _target = ClearWeather;
@@ -100,6 +103,7 @@ namespace TheyWillDescend.Presentation.Environment
 
         private void OnEnable()
         {
+            plateauWetness.Reset();
             _fogElapsed = _fogDuration;
             ApplyFog();
             _elapsed = _duration;
@@ -185,6 +189,8 @@ namespace TheyWillDescend.Presentation.Environment
                     Mathf.Lerp(_transitionStart.WindProfile, _target.WindProfile, weight),
                     Mathf.Lerp(_transitionStart.HeavyRainBlend, _target.HeavyRainBlend, weight)));
             }
+
+            plateauWetness.Tick(_current.RainRate, Time.unscaledDeltaTime);
 
             if (_target.RainRate == 0f && _current.RainRate == 0f && _hasRainRate && rain != null && rain.gameObject.activeSelf
                 && !HasVisibleParticles(rain) && !HasVisibleParticles(_menuRain))
@@ -284,6 +290,7 @@ namespace TheyWillDescend.Presentation.Environment
         private void OnDisable()
         {
             lightning.Stop(timeLight);
+            plateauWetness.Reset();
             if (timeLight != null)
                 timeLight.SetWeatherFog(null);
             if (volumetricFog != null)

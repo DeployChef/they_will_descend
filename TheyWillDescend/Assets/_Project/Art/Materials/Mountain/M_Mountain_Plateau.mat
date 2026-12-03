@@ -145,6 +145,8 @@ Material:
     - _ColorMultiplierMin: 0.471
     - _Cull: 2
     - _Cutoff: 0.5
+    - _DampSmoothness: 1
+    - _DampSpecularStrength: 1
     - _DetailAlbedoMapScale: 1
     - _DetailNormalMapScale: 1
     - _DirtTiling: 0.03
@@ -167,6 +169,7 @@ Material:
     - _OverlayStrength: 1
     - _OverlayTiling: 0.03
     - _Parallax: 0.005
+    - _PuddleCoverage: 0
     - _QueueControl: 0
     - _QueueOffset: 0
     - _ReceiveShadows: 1
@@ -185,6 +188,11 @@ Material:
     - _Surface: 0
     - _VariationPatchSize: 28
     - _VariationStrength: 0.35
+    - _WetDarkening: 0.321
+    - _WetHighlightLimit: 0.32
+    - _WetPatchSize: 22.1
+    - _WetSmoothness: 1
+    - _WetSpecularStrength: 1
     - _WorkflowMode: 1
     - _XRMotionVectorsPass: 1
     - _ZWrite: 1
