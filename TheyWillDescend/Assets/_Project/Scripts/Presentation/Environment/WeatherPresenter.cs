@@ -42,6 +42,7 @@ namespace TheyWillDescend.Presentation.Environment
         private float _duration;
         private float _elapsed;
         private bool _hasRainRate;
+        private bool _initialized;
         private WeatherFogPreset _fogPreset;
         private WeatherFogSettings _fogTransitionStart;
         private float _fogDuration;
@@ -99,10 +100,15 @@ namespace TheyWillDescend.Presentation.Environment
             _authoredMenuRainWindStrength = ReadRainWindStrength(_menuRain);
             _authoredRainFallSpeed = ReadRainFallSpeed(rain);
             _authoredMenuRainFallSpeed = ReadRainFallSpeed(_menuRain);
+            _initialized = true;
         }
 
         private void OnEnable()
         {
+            // Editor reloads can call lifecycle callbacks before Awake has cached the authored VFX values.
+            if (!_initialized)
+                return;
+
             plateauWetness.Reset();
             _fogElapsed = _fogDuration;
             ApplyFog();
@@ -116,10 +122,11 @@ namespace TheyWillDescend.Presentation.Environment
             float rainFallSpeedMultiplier = 1f, float rainTiltMultiplier = 1f, float? windProfile = null,
             float? heavyRainBlend = null)
         {
-            var next = new WeatherState(Mathf.Max(0f, rainRate), Mathf.Max(0f, windMultiplier),
+            rainRate = Mathf.Max(0f, rainRate);
+            var next = new WeatherState(rainRate, Mathf.Max(0f, windMultiplier),
                 Mathf.Max(0.01f, rainFallSpeedMultiplier), Mathf.Max(0f, rainTiltMultiplier),
                 Mathf.Clamp01(windProfile ?? _target.WindProfile),
-                Mathf.Clamp01(heavyRainBlend ?? _target.HeavyRainBlend));
+                rainRate > 0f ? Mathf.Clamp01(heavyRainBlend ?? _target.HeavyRainBlend) : 0f);
             if (next.RainRate == _target.RainRate && next.Wind == _target.Wind
                 && next.FallSpeed == _target.FallSpeed && next.Tilt == _target.Tilt
                 && next.WindProfile == _target.WindProfile && next.HeavyRainBlend == _target.HeavyRainBlend)
@@ -234,6 +241,8 @@ namespace TheyWillDescend.Presentation.Environment
                 rain.SetFloat(RainRateId, weather.RainRate);
             if (_gameplayRainFade != null)
                 _gameplayRainFade.SetHeavyRainBlend(weather.HeavyRainBlend);
+            if (timeLight != null)
+                timeLight.SetHeavyRainLightingBlend(weather.HeavyRainBlend);
 
             ApplyRainMotion(weather, vegetationWind.GetWindDirectionDegrees(weather.WindProfile));
             if (_hasRainRate && rain != null && weather.RainRate > 0f && !rain.gameObject.activeSelf)
@@ -289,6 +298,9 @@ namespace TheyWillDescend.Presentation.Environment
 
         private void OnDisable()
         {
+            if (!_initialized)
+                return;
+
             lightning.Stop(timeLight);
             plateauWetness.Reset();
             if (timeLight != null)

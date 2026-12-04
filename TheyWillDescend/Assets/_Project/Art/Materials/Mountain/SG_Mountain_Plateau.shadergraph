@@ -4,6 +4,9 @@
     "m_ObjectId": "fff51199c73243bdb5f53e0878ebb55a",
     "m_Properties": [
         {
+            "m_Id": "eb4ccf11f54a4808b3c3746b31db60d8"
+        },
+        {
             "m_Id": "a565260406b34abea8c2c25628721b9d"
         },
         {
@@ -151,7 +154,11 @@
             "m_Id": "97fc6725000b4dd295ce84faea1d19d6"
         }
     ],
-    "m_Keywords": [],
+    "m_Keywords": [
+        {
+            "m_Id": "197645b1794048dcbabc38294acb8f4e"
+        }
+    ],
     "m_Dropdowns": [],
     "m_CategoryData": [
         {
@@ -174,6 +181,9 @@
         }
     ],
     "m_Nodes": [
+        {
+            "m_Id": "4cf4c60c1ca1433abc8ba5b1632f9558"
+        },
         {
             "m_Id": "0cc083e4c05b40018974bbf6ed307416"
         },
@@ -677,6 +687,20 @@
     ],
     "m_StickyNoteDatas": [],
     "m_Edges": [
+        {
+            "m_OutputSlot": {
+                "m_Node": {
+                    "m_Id": "4cf4c60c1ca1433abc8ba5b1632f9558"
+                },
+                "m_SlotId": 0
+            },
+            "m_InputSlot": {
+                "m_Node": {
+                    "m_Id": "ecc3695003e047d3811525b0f5ce362b"
+                },
+                "m_SlotId": 22
+            }
+        },
         {
             "m_OutputSlot": {
                 "m_Node": {
@@ -20384,6 +20408,12 @@
     "m_Name": "Wet Surface",
     "m_ChildObjectList": [
         {
+            "m_Id": "197645b1794048dcbabc38294acb8f4e"
+        },
+        {
+            "m_Id": "eb4ccf11f54a4808b3c3746b31db60d8"
+        },
+        {
             "m_Id": "df8693f2662744edbba1fd0086b9e2ba"
         },
         {
@@ -20694,6 +20724,9 @@
         },
         {
             "m_Id": "ae2346f34add4266a03d4c8e27fffb7b"
+        },
+        {
+            "m_Id": "f17bb25eee934774849fa924ffbb5db1"
         },
         {
             "m_Id": "c95e77ca4ec44010abd498d26c3430f5"
@@ -22867,5 +22900,131 @@
     "m_Value": 0,
     "m_DefaultValue": 0,
     "m_Labels": []
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Internal.Texture2DArrayShaderProperty",
+    "m_ObjectId": "eb4ccf11f54a4808b3c3746b31db60d8",
+    "m_Guid": {
+        "m_GuidSerialized": "37d9287f-de46-4601-8cfe-82928948de78"
+    },
+    "promotedFromAssetID": "",
+    "promotedFromCategoryName": "",
+    "promotedOrdering": -1,
+    "m_Name": "Rain Ripple Field",
+    "m_DefaultRefNameVersion": 1,
+    "m_RefNameGeneratedByDisplayName": "Rain Ripple Field",
+    "m_DefaultReferenceName": "_RainRippleField",
+    "m_OverrideReferenceName": "_RainRippleField",
+    "m_GeneratePropertyBlock": true,
+    "m_UseCustomSlotLabel": false,
+    "m_CustomSlotLabel": "",
+    "m_DismissedVersion": 0,
+    "m_Precision": 0,
+    "overrideHLSLDeclaration": false,
+    "hlslDeclarationOverride": 0,
+    "m_Hidden": false,
+    "m_PerRendererData": false,
+    "m_customAttributes": [],
+    "m_Value": {
+        "m_SerializedTexture": "{\"textureArray\":{\"fileID\":18700000,\"guid\":\"1ea3e75489705a745b1349175c3f1805\",\"type\":3}}",
+        "m_Guid": ""
+    },
+    "m_Modifiable": true
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.PropertyNode",
+    "m_ObjectId": "4cf4c60c1ca1433abc8ba5b1632f9558",
+    "m_Group": {
+        "m_Id": "ad1c6d32d6054cd6afcfe2e3a0066009"
+    },
+    "m_Name": "Property",
+    "m_DrawState": {
+        "m_Expanded": true,
+        "m_Position": {
+            "serializedVersion": "2",
+            "x": 12,
+            "y": 514,
+            "width": 185,
+            "height": 34
+        }
+    },
+    "m_Slots": [
+        {
+            "m_Id": "305cb36201d84b6d80a0c1dbbd6517b0"
+        }
+    ],
+    "synonyms": [],
+    "m_Precision": 0,
+    "m_PreviewExpanded": false,
+    "m_DismissedVersion": 0,
+    "m_PreviewMode": 0,
+    "m_CustomColors": {
+        "m_SerializableColors": []
+    },
+    "m_Property": {
+        "m_Id": "eb4ccf11f54a4808b3c3746b31db60d8"
+    }
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Texture2DArrayMaterialSlot",
+    "m_ObjectId": "305cb36201d84b6d80a0c1dbbd6517b0",
+    "m_Id": 0,
+    "m_DisplayName": "Rain Ripple Field",
+    "m_SlotType": 1,
+    "m_Hidden": false,
+    "m_ShaderOutputName": "Out",
+    "m_StageCapability": 3,
+    "m_BareResource": false
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Texture2DArrayInputMaterialSlot",
+    "m_ObjectId": "f17bb25eee934774849fa924ffbb5db1",
+    "m_Id": 22,
+    "m_DisplayName": "RainRippleField",
+    "m_SlotType": 0,
+    "m_Hidden": false,
+    "m_ShaderOutputName": "RainRippleField",
+    "m_StageCapability": 2,
+    "m_BareResource": false,
+    "m_TextureArray": {
+        "m_SerializedTexture": "",
+        "m_Guid": ""
+    }
+}
+
+{
+    "m_SGVersion": 1,
+    "m_Type": "UnityEditor.ShaderGraph.ShaderKeyword",
+    "m_ObjectId": "197645b1794048dcbabc38294acb8f4e",
+    "m_Guid": {
+        "m_GuidSerialized": "37ece5c8-1c9a-4bdb-b4c4-dbadbae4fe63"
+    },
+    "promotedFromAssetID": "",
+    "promotedFromCategoryName": "",
+    "promotedOrdering": -1,
+    "m_Name": "Baked Rain Ripple Field",
+    "m_DefaultRefNameVersion": 1,
+    "m_RefNameGeneratedByDisplayName": "Baked Rain Ripple Field",
+    "m_DefaultReferenceName": "_BAKED_RAIN_RIPPLE_FIELD",
+    "m_OverrideReferenceName": "_BAKED_RAIN_RIPPLE_FIELD",
+    "m_GeneratePropertyBlock": true,
+    "m_UseCustomSlotLabel": false,
+    "m_CustomSlotLabel": "",
+    "m_DismissedVersion": 0,
+    "m_KeywordType": 0,
+    "m_KeywordDefinition": 0,
+    "m_KeywordScope": 0,
+    "m_KeywordStages": 2,
+    "m_Entries": [],
+    "m_Value": 0,
+    "m_IsEditable": true
 }
 

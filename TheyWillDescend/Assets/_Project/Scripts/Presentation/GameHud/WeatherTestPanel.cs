@@ -60,7 +60,7 @@ namespace TheyWillDescend.Presentation.GameHud
             HudButtons.Unbind(denseFog, SetDenseFog);
         }
 
-        private void SetClear() => SetRain(0f, 1f, 1f);
+        private void SetClear() => SetRain(0f, 1f, 1f, 0f);
         private void SetLightRain() => SetRain(lightRainRate, lightRainFallSpeedMultiplier, lightRainTiltMultiplier, 0f);
         private void SetHeavyRain() => SetRain(heavyRainRate, heavyRainFallSpeedMultiplier, heavyRainTiltMultiplier, 1f);
         private void SetNormalWind() => SetWind(1f, false);
@@ -88,7 +88,7 @@ namespace TheyWillDescend.Presentation.GameHud
             RefreshSelection();
         }
 
-        private void SetRain(float rate, float fallSpeedMultiplier, float tiltMultiplier, float? heavyRainBlend = null)
+        private void SetRain(float rate, float fallSpeedMultiplier, float tiltMultiplier, float heavyRainBlend)
         {
             weather.SetWeather(rate, weather.TargetWindMultiplier,
                 rainFallSpeedMultiplier: fallSpeedMultiplier, rainTiltMultiplier: tiltMultiplier,

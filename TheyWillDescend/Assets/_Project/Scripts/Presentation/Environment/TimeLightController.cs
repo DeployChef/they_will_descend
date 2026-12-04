@@ -42,6 +42,13 @@ namespace TheyWillDescend.Presentation.Environment
         [SerializeField] private Color dayAmbientColor = Color.white;
         [SerializeField] private Color nightAmbientColor = new Color(124f / 255f, 167f / 255f, 250f / 255f, 1f);
 
+        [Header("Heavy Rain Lighting")]
+        [SerializeField, Range(0f, 1f)] private float heavyRainDirectionalMultiplier = 0.42f;
+        [SerializeField, Range(0f, 1f)] private float heavyRainNightLightMultiplier = 0.55f;
+        [SerializeField, Min(0f)] private float heavyRainAmbientMultiplier = 1.12f;
+        [SerializeField] private Color heavyRainDayAmbientTint = new(0.90f, 0.94f, 1f, 1f);
+        [SerializeField, Range(0f, 1f)] private float heavyRainShadowMultiplier = 0.72f;
+
         [Header("Sun Angle")]
         [Tooltip("Высота солнца в градусах. X: доля суток, 0.5 = 12:00.")]
         [SerializeField] private AnimationCurve sunElevationCurve = new(
@@ -151,6 +158,7 @@ namespace TheyWillDescend.Presentation.Environment
 
         private WorldFogRenderFeature _lastMaskedFogFeature;
         private WorldFogProfile? _weatherFog;
+        private float _heavyRainLightingBlend;
 
         internal WorldFogProfile SceneFog => new()
         {
@@ -175,6 +183,8 @@ namespace TheyWillDescend.Presentation.Environment
         };
 
         internal void SetWeatherFog(WorldFogProfile? settings) => _weatherFog = settings;
+
+        internal void SetHeavyRainLightingBlend(float blend) => _heavyRainLightingBlend = Mathf.Clamp01(blend);
 
         private void Awake()
         {
@@ -334,12 +344,14 @@ namespace TheyWillDescend.Presentation.Environment
             // Кривая задаёт форму дневного света; ночью сохраняется заданный минимум.
             float horizonFade = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 5f, sunElevation));
             float lightBlend = dayness * horizonFade * Mathf.Clamp01(lightIntensityCurve.Evaluate(dayProgress));
-            dayLight.intensity = Mathf.Lerp(nightLightIntensity, dayLightIntensity, lightBlend);
+            float directionalMultiplier = Mathf.Lerp(1f, heavyRainDirectionalMultiplier, _heavyRainLightingBlend);
+            dayLight.intensity = Mathf.Lerp(nightLightIntensity, dayLightIntensity, lightBlend) * directionalMultiplier;
 
             if (plateauNightLight != null)
             {
                 float nightLightWeight = Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(0f, 0.32f, dayness));
-                float intensity = plateauNightLightIntensity * nightLightWeight;
+                float nightLightMultiplier = Mathf.Lerp(1f, heavyRainNightLightMultiplier, _heavyRainLightingBlend);
+                float intensity = plateauNightLightIntensity * nightLightWeight * nightLightMultiplier;
                 plateauNightLight.intensity = intensity;
                 bool lightEnabled = intensity > 0f;
                 if (plateauNightLight.enabled != lightEnabled)
@@ -350,7 +362,11 @@ namespace TheyWillDescend.Presentation.Environment
             {
                 // Фоновый свет независим от яркости солнца и видимого скайбокса.
                 RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-                RenderSettings.ambientLight = Color.Lerp(nightAmbientColor, dayAmbientColor, dayness);
+                Color ambient = Color.Lerp(nightAmbientColor, dayAmbientColor, dayness);
+                Color overcastTint = Color.Lerp(Color.white, heavyRainDayAmbientTint, dayness);
+                Color overcastAmbient = ambient * overcastTint * heavyRainAmbientMultiplier;
+                overcastAmbient.a = ambient.a;
+                RenderSettings.ambientLight = Color.Lerp(ambient, overcastAmbient, _heavyRainLightingBlend);
             }
 
             // 3. Цвет солнца
@@ -361,7 +377,7 @@ namespace TheyWillDescend.Presentation.Environment
             float shadowIntensity = useShadows
                 ? Mathf.SmoothStep(minShadowIntensity, maxShadowIntensity, lightBlend)
                 : 0f;
-            dayLight.shadowStrength = shadowIntensity;
+            dayLight.shadowStrength = shadowIntensity * Mathf.Lerp(1f, heavyRainShadowMultiplier, _heavyRainLightingBlend);
 
             // 5. Reflection Probe — меняем intensity по времени суток
             if (useReflectionProbeIntensity)

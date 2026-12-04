@@ -101,6 +101,10 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _RainRippleField:
+        m_Texture: {fileID: 18700000, guid: 1ea3e75489705a745b1349175c3f1805, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _RockNormal:
         m_Texture: {fileID: 2800000, guid: 41c998594808a2d42aaef13e90f8b2ea, type: 3}
         m_Scale: {x: 1, y: 1}
@@ -134,6 +138,7 @@ Material:
     - _AddPrecomputedVelocity: 0
     - _AlphaClip: 0
     - _AlphaToMask: 0
+    - _BAKED_RAIN_RIPPLE_FIELD: 0
     - _Blend: 0
     - _BlendModePreserveSpecular: 1
     - _BlendNoiseScale: 0.129
@@ -145,8 +150,8 @@ Material:
     - _ColorMultiplierMin: 0.471
     - _Cull: 2
     - _Cutoff: 0.5
-    - _DampSmoothness: 1
-    - _DampSpecularStrength: 0.1
+    - _DampSmoothness: 0.738
+    - _DampSpecularStrength: 0.011
     - _DetailAlbedoMapScale: 1
     - _DetailNormalMapScale: 1
     - _DirtTiling: 0.03
@@ -156,11 +161,11 @@ Material:
     - _GlossMapScale: 0
     - _Glossiness: 0
     - _GlossyReflections: 0
-    - _LightRainPuddleAmount: 0.43
-    - _LightRainPuddleSize: 0.33
+    - _LightRainPuddleAmount: 0.893
+    - _LightRainPuddleSize: 1
     - _Metallic: 0
     - _Noise_Scale: 0.1
-    - _NormalStrength: 0.5
+    - _NormalStrength: 0.3
     - _OcclusionStrength: 1
     - _OverlayCoverage: 0.55
     - _OverlayOffsetX: -70
@@ -171,13 +176,13 @@ Material:
     - _OverlayStrength: 1
     - _OverlayTiling: 0.03
     - _Parallax: 0.005
-    - _PuddleCoverage: 0.497
+    - _PuddleCoverage: 1
     - _QueueControl: 0
     - _QueueOffset: 0
-    - _RainRippleDensity: 0.5
-    - _RainRippleMinSize: 0.4
+    - _RainRippleDensity: 0.4
+    - _RainRippleMinSize: 0.5
     - _RainRippleSize: 1
-    - _RainRippleStrength: 0.6
+    - _RainRippleStrength: 0.8
     - _ReceiveShadows: 1
     - _RockTiling: 0.05
     - _Smooth1: 0
@@ -194,12 +199,12 @@ Material:
     - _Surface: 0
     - _VariationPatchSize: 28
     - _VariationStrength: 0.35
-    - _WetDarkening: 0.2
-    - _WetHighlightLimit: 0.1
-    - _WetPatchSeed: 31.57
-    - _WetPatchSize: 19.6
-    - _WetSmoothness: 0
-    - _WetSpecularStrength: 0
+    - _WetDarkening: 0.3
+    - _WetHighlightLimit: 0
+    - _WetPatchSeed: 11178
+    - _WetPatchSize: 34
+    - _WetSmoothness: 0.77
+    - _WetSpecularStrength: 0.05
     - _WorkflowMode: 1
     - _XRMotionVectorsPass: 1
     - _ZWrite: 1

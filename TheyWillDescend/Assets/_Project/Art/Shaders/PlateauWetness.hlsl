@@ -51,14 +51,32 @@ float3 PlateauRainRippleLayer(float2 grid, float time, float density, float anti
 }
 
 float3 PlateauRainRipples(float2 positionXZ, float waterMask, float minDiameter, float maxDiameter,
-    float density, float strength)
+    float density, float strength, UnityTexture2DArray field)
 {
-#if defined(SHADER_STAGE_FRAGMENT)
+#if defined(SHADER_STAGE_FRAGMENT) && (!defined(SHADERPASS) || \
+    (SHADERPASS != SHADERPASS_DEPTHNORMALS && SHADERPASS != SHADERPASS_DEPTHNORMALSONLY))
     float rain = saturate(_TwdPlateauRainRipples.x);
     [branch] if (rain <= 0.0 || density <= 0.0 || strength <= 0.0)
         return 0.0;
 
     float largestDiameter = max(max(minDiameter, maxDiameter), 0.1);
+    float chance = saturate(density * lerp(0.27, 1.0, rain));
+    float time = _TwdPlateauRainRipples.y;
+#if defined(_BAKED_RAIN_RIPPLE_FIELD)
+    // The flipbook contains eight cells per tile and 64 frames per four-second loop.
+    float2 uv = positionXZ * (0.60 / (8.0 * largestDiameter));
+    float2 dx = ddx(uv);
+    float2 dy = ddy(uv);
+    [branch] if (waterMask <= 0.005)
+        return 0.0;
+
+    float frame = floor(frac(time * 0.25) * 64.0);
+    float4 wave = SAMPLE_TEXTURE2D_ARRAY_GRAD(field.tex, field.samplerstate, uv, frame, dx, dy);
+
+    // RGB encodes signed X/Z slopes and wave height. Alpha selects the active rings by density.
+    float weight = smoothstep(wave.a - 0.045, wave.a + 0.045, chance);
+    float3 ripples = (wave.rgb * 255.0 - 128.0) * (weight * (1.75 / 127.0));
+#else
     float smallestDiameter = max(min(minDiameter, maxDiameter), 0.1);
     float minSizeRatio = smallestDiameter / largestDiameter;
     float gridSize = largestDiameter / 0.60;
@@ -67,11 +85,10 @@ float3 PlateauRainRipples(float2 positionXZ, float waterMask, float minDiameter,
     [branch] if (waterMask <= 0.005)
         return 0.0;
 
-    float chance = saturate(density * lerp(0.27, 1.0, rain));
-    float time = _TwdPlateauRainRipples.y;
     float3 ripples = PlateauRainRippleLayer(grid, time * 1.25, chance, antialias, minSizeRatio);
     ripples += PlateauRainRippleLayer(grid + float2(33.17, 61.39), time * 1.53,
         chance * 0.75, antialias, minSizeRatio) * 0.75;
+#endif
     return ripples * waterMask * strength * smoothstep(0.0, 0.16, rain);
 #else
     return 0.0;
@@ -83,6 +100,7 @@ void PlateauWetness_float(float3 DryColor, float DrySmoothness, float SoilMask, 
     float DampSmoothness, float WetPatchSize, float PuddleCoverage, float DampSpecularStrength,
     float LightRainPuddleSize, float LightRainPuddleAmount, float WetPatchSeed,
     float RainRippleStrength, float RainRippleMinSize, float RainRippleMaxSize, float RainRippleDensity,
+    UnityTexture2DArray RainRippleField,
     out float3 Color, out float Smoothness, out float3 Specular, out float3 RippleNormalWS)
 {
     float wetness = saturate(_TwdPlateauWetness);
@@ -94,12 +112,13 @@ void PlateauWetness_float(float3 DryColor, float DrySmoothness, float SoilMask, 
     float wetField = lerp(broadPatches, finePatches, 0.24);
 
     float patch = smoothstep(0.26, 0.69, wetField);
-    float moistureRetention = lerp(0.28, 1.0, soil) * lerp(0.20, 1.0, patch);
+    float soilMoisture = lerp(0.28, 1.0, soil);
+    float moistureRetention = soilMoisture * lerp(0.20, 1.0, patch);
     float damp = wetness * moistureRetention;
 
     float coverage = saturate(PuddleCoverage);
     float threshold = lerp(0.92, 0.44, coverage);
-    float puddleField = lerp(wetField, finePatches, 0.55);
+    float puddleField = lerp(broadPatches, finePatches, 0.32);
     float puddle = smoothstep(threshold - 0.055, threshold + 0.085, puddleField)
         * smoothstep(0.62, 0.94, wetness) * smoothstep(0.38, 0.80, soil) * saturate(coverage * 4.0);
 
@@ -115,8 +134,11 @@ void PlateauWetness_float(float3 DryColor, float DrySmoothness, float SoilMask, 
         * smoothstep(0.0, 0.12, lightRainAmount) * smoothstep(0.0, 0.12, lightRainSize);
     float shallowWaterWeight = 1.0 - smoothstep(0.48, 0.92, wetness);
     float shallowDarkening = shallowWater * shallowWaterWeight;
-    float colorWetness = lerp(damp, 1.0, max(puddle * 0.2, shallowDarkening * 0.7));
-    Color = DryColor * (1.0 - colorWetness * saturate(Darkening));
+    // Saturated ground stays dark between puddles. Keep their mask for local contrast and gloss.
+    float groundColorWetness = lerp(damp, wetness * soilMoisture, smoothstep(0.50, 0.95, wetness));
+    float colorWetness = lerp(groundColorWetness, 1.0, max(puddle * 0.2, shallowDarkening * 0.7));
+    float wetDarkening = saturate(Darkening);
+    Color = DryColor * (1.0 - colorWetness * wetDarkening) * (1.0 - puddle * wetDarkening * 0.85);
 
     // Soil darkens first. A reflective film forms in wetter patches as saturation rises.
     float filmStart = lerp(0.76, 0.49, wetField);
@@ -137,7 +159,7 @@ void PlateauWetness_float(float3 DryColor, float DrySmoothness, float SoilMask, 
     float waterMask = max(max(puddle, shallowWater * shallowWaterWeight), saturatedFilm) * smoothstep(0.25, 0.72, soil);
     float rippleWater = smoothstep(0.12, 0.72, waterMask);
     float3 ripples = PlateauRainRipples(PositionWS.xz, rippleWater, RainRippleMinSize, RainRippleMaxSize,
-        RainRippleDensity, RainRippleStrength);
+        RainRippleDensity, RainRippleStrength, RainRippleField);
     RippleNormalWS = float3(ripples.x, 0.0, ripples.y) * 0.15;
     Color *= 1.0 + clamp(ripples.z, -0.75, 0.75) * 0.28;
 }
