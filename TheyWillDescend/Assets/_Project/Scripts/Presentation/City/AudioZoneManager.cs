@@ -48,6 +48,14 @@ namespace TheyWillDescend.Presentation.City
 
         AudioService _audio;
 
+        // ===== Макро-зоны (тотальный слой полного зума) =====
+
+        /// <summary>Сетка макро-зон: 3×3 квадрата поверх всей карты.</summary>
+        const int MacroGrid = 3;
+
+        /// <summary>Макро-зоны. Создаются лениво при первом полном зуме, живут до Dispose.</summary>
+        private AudioMacroZone[] _macroZones;
+
         public AudioZoneSettings Settings => settings;
         public AudioVisibilityChecker VisibilityChecker => visibilityChecker;
 
@@ -99,6 +107,9 @@ namespace TheyWillDescend.Presentation.City
             }
 
             UpdateVisibilityBatch();
+
+            // Тотальный слой: полный зум глушит ячейки (выше) и оживляет зоны.
+            UpdateMacroZones();
         }
 
         /// <summary>
@@ -241,6 +252,9 @@ namespace TheyWillDescend.Presentation.City
             _cells.Clear();
             _nextCellId = 0;
             _topologyDirty = true;
+
+            // Макро-зоны сидят на тех же банках — их инстансы тоже глушим до выгрузки.
+            DisposeMacroZones();
         }
 
 #if UNITY_EDITOR
@@ -331,6 +345,101 @@ namespace TheyWillDescend.Presentation.City
             }
         }
 
+        // ===== Макро-зоны (тотальный слой полного зума) =====
+
+        /// <summary>
+        /// Тотальный слой города: при полном зуме локальные ячейки молчат
+        /// (их заглушил конус выше), вместо них звучат девять макро-зон —
+        /// фиксированные квадраты 3×3 поверх всей карты, агрегирующие карточки
+        /// своих ячеек. Обычный зум — зоны мертвы, город отдают ячейки, слои
+        /// не дублируются. Карточки зон пересчитываются каждый тик (агрегация
+        /// дешёвая), но в FMOD уходят только изменившиеся оси — кэш в UpdateRTPC.
+        /// </summary>
+        private void UpdateMacroZones()
+        {
+            var fullyZoomed = _rtsController != null && _rtsController.IsFullyZoomedOut;
+
+            if (!fullyZoomed)
+            {
+                // Полный зум кончился — зоны глушим, сетку держим (позиции стабильны).
+                if (_macroZones != null)
+                {
+                    for (var i = 0; i < _macroZones.Length; i++)
+                        _macroZones[i]?.Deactivate();
+                }
+                return;
+            }
+
+            if (_macroZones == null)
+                CreateMacroZones();
+            if (_macroZones == null)
+                return;
+
+            var cam = visibilityChecker != null ? visibilityChecker.Camera : Camera.main;
+            var camPos = cam != null ? cam.transform.position : Vector3.zero;
+
+            for (var i = 0; i < _macroZones.Length; i++)
+            {
+                var zone = _macroZones[i];
+                zone.Aggregate(_cells);
+
+                if (zone.HasBuildings)
+                {
+                    zone.Activate();
+                    zone.UpdateDistanceRtpc(camPos, settings.DistanceRtpcName, settings.DistanceRtpcRange);
+                }
+                else
+                {
+                    zone.Deactivate();
+                }
+            }
+        }
+
+        /// <summary>
+        /// Строит сетку 3×3: квадраты со стороной 2×MaxMapRadius/3 вокруг
+        /// MapCenter. Создаётся один раз при первом полном зуме — позиции зон
+        /// стабильны всю сессию, меняется только состав.
+        /// </summary>
+        private void CreateMacroZones()
+        {
+            if (_rtsController == null)
+                return;
+
+            var center = _rtsController.MapCenter;
+            var radius = _rtsController.MaxMapRadius;
+            var side = radius * 2f / MacroGrid;
+
+            _macroZones = new AudioMacroZone[MacroGrid * MacroGrid];
+            var id = 0;
+            for (var iz = 0; iz < MacroGrid; iz++)
+            {
+                for (var ix = 0; ix < MacroGrid; ix++)
+                {
+                    var min = new Vector2(center.x - radius + ix * side, center.z - radius + iz * side);
+                    _macroZones[id] = new AudioMacroZone(id, new Rect(min, new Vector2(side, side)), settings);
+                    id++;
+                }
+            }
+
+            if (settings.LogZoneActivity)
+                GameLog.Info($"AudioZoneManager: macro grid {MacroGrid}x{MacroGrid} built: center {center}, radius {radius:F0} m, side {side:F1} m.");
+        }
+
+        /// <summary>
+        /// Уничтожает макро-зоны вместе с инстансами. Используется выходом из
+        /// сцены и hot reload'ом банков — инстансы зон сидят на тех же банках.
+        /// </summary>
+        private void DisposeMacroZones()
+        {
+            if (_macroZones == null)
+                return;
+
+            for (var i = 0; i < _macroZones.Length; i++)
+                _macroZones[i]?.Dispose();
+
+            _macroZones = null;
+        }
+
         void OnDestroy() => ClearCells();
 
 #if UNITY_EDITOR
@@ -378,6 +487,12 @@ namespace TheyWillDescend.Presentation.City
             for (var i = 0; i < _cells.Count; i++)
             {
                 _cells[i]?.OnDrawGizmos(settings);
+            }
+
+            if (_macroZones != null)
+            {
+                for (var i = 0; i < _macroZones.Length; i++)
+                    _macroZones[i]?.OnDrawGizmos(settings);
             }
         }
     }

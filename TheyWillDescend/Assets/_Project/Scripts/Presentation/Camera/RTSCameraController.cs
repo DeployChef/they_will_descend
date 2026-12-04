@@ -63,6 +63,12 @@ namespace TheyWillDescend.Presentation.Cameras
         /// </summary>
         public Vector3 Velocity => currentVelocity;
 
+        /// <summary>Центр карты (кратера): аудио строит по нему сетку макро-зон 3×3.</summary>
+        public Vector3 MapCenter => mapCenter;
+
+        /// <summary>Радиус карты (м): половина стороны сетки макро-зон аудио.</summary>
+        public float MaxMapRadius => maxMapRadius > 0f ? maxMapRadius : 1f;
+
         private void OnValidate()
         {
             if (camera == null) camera = GetComponent<CinemachineCamera>();
