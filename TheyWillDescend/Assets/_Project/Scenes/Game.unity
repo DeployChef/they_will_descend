@@ -182672,6 +182672,10 @@ MonoBehaviour:
       m_RotationOrder: 4
     wettingSeconds: 9
     dryingSeconds: 32
+  plateauAshDeposit:
+    accumulationSeconds: 25
+    washOffSeconds: 32
+    fullWashOffRainRate: 15000
 --- !u!4 &634599010
 Transform:
   m_ObjectHideFlags: 0

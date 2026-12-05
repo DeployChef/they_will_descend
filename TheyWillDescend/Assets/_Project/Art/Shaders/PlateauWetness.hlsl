@@ -9,6 +9,7 @@
 
 float _TwdPlateauWetness;
 float4 _TwdPlateauRainRipples;
+float _TwdPlateauAshDeposit;
 
 float PlateauWetnessHash(float2 cell)
 {
@@ -25,6 +26,33 @@ float PlateauWetnessNoise(float2 position)
     float lower = lerp(PlateauWetnessHash(cell), PlateauWetnessHash(cell + float2(1.0, 0.0)), blend.x);
     float upper = lerp(PlateauWetnessHash(cell + float2(0.0, 1.0)), PlateauWetnessHash(cell + 1.0), blend.x);
     return lerp(lower, upper, blend.y);
+}
+
+void ApplyPlateauAshDeposit(inout float3 color, inout float smoothness, float2 positionXZ,
+    float surfaceUp, float soil, float exposedGround, float3 tint, float coverage, float patchSize,
+    float seed, float opacity, UnityTexture2D pattern)
+{
+    float deposit = saturate(_TwdPlateauAshDeposit);
+    [branch] if (deposit <= 0.0 || coverage <= 0.0 || opacity <= 0.0)
+        return;
+
+    float slopeWeight = smoothstep(0.55, 0.90, surfaceUp);
+    float soilWeight = lerp(0.25, 1.0, soil);
+    float2 seedOffset = frac(round(seed) * float2(0.13787, 0.17923));
+    float2 rotated = mul(float2x2(0.875, -0.484, 0.484, 0.875), positionXZ);
+    float2 uv = rotated / (8.0 * max(patchSize, 0.1)) + seedOffset;
+    // Red is the warped patch outline. Green breaks up the edges and the interior.
+    float2 field = SAMPLE_TEXTURE2D(pattern.tex, pattern.samplerstate, uv).rg;
+    float outline = field.x + (field.y - 0.5) * 0.14;
+    float threshold = lerp(1.065, 0.16, deposit * saturate(coverage));
+    float patches = smoothstep(threshold - 0.030, threshold + 0.036, outline);
+    float thickness = lerp(0.50, 1.0, field.y);
+    float weight = patches * thickness * slopeWeight * soilWeight * exposedGround
+        * smoothstep(0.0, 0.20, deposit) * saturate(opacity);
+
+    float3 ashColor = tint * lerp(0.78, 1.16, field.y);
+    color = lerp(color, lerp(ashColor, color, 0.33), weight);
+    smoothness = lerp(smoothness, min(smoothness, 0.10), weight);
 }
 
 float3 PlateauRainRippleLayer(float2 grid, float time, float density, float antialias, float minSizeRatio)
@@ -100,7 +128,8 @@ void PlateauWetness_float(float3 DryColor, float DrySmoothness, float SoilMask, 
     float DampSmoothness, float WetPatchSize, float PuddleCoverage, float DampSpecularStrength,
     float LightRainPuddleSize, float LightRainPuddleAmount, float WetPatchSeed,
     float RainRippleStrength, float RainRippleMinSize, float RainRippleMaxSize, float RainRippleDensity,
-    UnityTexture2DArray RainRippleField,
+    UnityTexture2DArray RainRippleField, float3 AshTint, float AshCoverage, float AshPatchSize, float AshSeed,
+    float3 GeometryNormalWS, float AshOpacity, UnityTexture2D AshPattern,
     out float3 Color, out float Smoothness, out float3 Specular, out float3 RippleNormalWS)
 {
     float wetness = saturate(_TwdPlateauWetness);
@@ -138,6 +167,9 @@ void PlateauWetness_float(float3 DryColor, float DrySmoothness, float SoilMask, 
     float groundColorWetness = lerp(damp, wetness * soilMoisture, smoothstep(0.50, 0.95, wetness));
     float colorWetness = lerp(groundColorWetness, 1.0, max(puddle * 0.2, shallowDarkening * 0.7));
     float wetDarkening = saturate(Darkening);
+    float exposedGround = (1.0 - saturate(max(puddle, shallowWater))) * lerp(1.0, 0.62, wetness);
+    ApplyPlateauAshDeposit(DryColor, DrySmoothness, PositionWS.xz, GeometryNormalWS.y, soil,
+        exposedGround, AshTint, AshCoverage, AshPatchSize, AshSeed, AshOpacity, AshPattern);
     Color = DryColor * (1.0 - colorWetness * wetDarkening) * (1.0 - puddle * wetDarkening * 0.85);
 
     // Soil darkens first. A reflective film forms in wetter patches as saturation rises.

@@ -101,6 +101,10 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _PlateauWetnessCustomFunction_ecc3695003e047d3811525b0f5ce362b_AshPattern_29_Texture2D:
+        m_Texture: {fileID: 2800000, guid: 11dad2d063dc468d9faf7e589c0a8851, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _RainRippleField:
         m_Texture: {fileID: 18700000, guid: 1ea3e75489705a745b1349175c3f1805, type: 3}
         m_Scale: {x: 1, y: 1}
@@ -138,6 +142,10 @@ Material:
     - _AddPrecomputedVelocity: 0
     - _AlphaClip: 0
     - _AlphaToMask: 0
+    - _AshDepositCoverage: 0.615
+    - _AshDepositOpacity: 0.081
+    - _AshDepositPatchSize: 70.3
+    - _AshDepositSeed: 27304
     - _BAKED_RAIN_RIPPLE_FIELD: 0
     - _Blend: 0
     - _BlendModePreserveSpecular: 1
@@ -209,6 +217,7 @@ Material:
     - _XRMotionVectorsPass: 1
     - _ZWrite: 1
     m_Colors:
+    - _AshDepositTint: {r: 0.5754717, g: 0.5754717, b: 0.5754717, a: 1}
     - _BaseColor: {r: 0.41509432, g: 0.41509432, b: 0.41509432, a: 1}
     - _Color: {r: 0.4150943, g: 0.4150943, b: 0.4150943, a: 1}
     - _DirtTint: {r: 0.83137256, g: 0.83137256, b: 0.83137256, a: 1}

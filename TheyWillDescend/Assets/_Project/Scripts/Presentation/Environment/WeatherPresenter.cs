@@ -34,6 +34,7 @@ namespace TheyWillDescend.Presentation.Environment
 
         [Header("Plateau Surface")]
         [SerializeField] private WeatherSurfaceWetness plateauWetness = new();
+        [SerializeField] private WeatherSurfaceAshDeposit plateauAshDeposit = new();
 
         private WeatherState _current;
         private WeatherState _transitionStart;
@@ -121,6 +122,7 @@ namespace TheyWillDescend.Presentation.Environment
                 return;
 
             plateauWetness.Reset();
+            plateauAshDeposit.Reset();
             _fogElapsed = _fogDuration;
             _elapsed = _duration;
             Apply(_target);
@@ -221,6 +223,7 @@ namespace TheyWillDescend.Presentation.Environment
             _fogElapsed = Mathf.Min(_fogElapsed + Time.unscaledDeltaTime, _fogDuration);
             ApplyFog();
             plateauWetness.Tick(_current.RainRate, Time.unscaledDeltaTime);
+            plateauAshDeposit.Tick(_current.AshIntensity, _current.RainRate, Time.unscaledDeltaTime);
 
             if (_target.RainRate == 0f && _current.RainRate == 0f && _hasRainRate && rain != null && rain.gameObject.activeSelf
                 && !HasVisibleParticles(rain) && !HasVisibleParticles(_menuRain))
@@ -340,6 +343,7 @@ namespace TheyWillDescend.Presentation.Environment
 
             lightning.Stop(timeLight);
             plateauWetness.Reset();
+            plateauAshDeposit.Reset();
             if (timeLight != null)
                 timeLight.SetWeatherFog(null);
             if (volumetricFog != null)
