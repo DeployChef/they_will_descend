@@ -206,6 +206,8 @@ namespace TheyWillDescend.Presentation.Environment
 
         internal void SetWeatherFog(WorldFogProfile? settings) => _weatherFog = settings;
 
+        internal float FogDayness { get; private set; } = 1f;
+
         internal void SetWeatherLighting(float heavyRainBlend, float ashfallBlend)
         {
             _heavyRainLightingBlend = Mathf.Clamp01(heavyRainBlend);
@@ -452,6 +454,7 @@ namespace TheyWillDescend.Presentation.Environment
 
         private void ApplyFogForView(float dayness, float menuBlend)
         {
+            FogDayness = dayness;
             var profile = _weatherFog ?? SceneFog;
             if (_lastMaskedFogFeature != maskedFogFeature)
             {

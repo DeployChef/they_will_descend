@@ -16,18 +16,58 @@ namespace TheyWillDescend.Presentation.Environment
     {
         public readonly WorldFogProfile World;
         public readonly VolumetricFogProfile Volumetric;
+        public readonly VolumetricFogTint VolumetricTint;
 
-        public WeatherFogSettings(WorldFogProfile world, VolumetricFogProfile volumetric)
+        public WeatherFogSettings(WorldFogProfile world, VolumetricFogProfile volumetric,
+            VolumetricFogTint volumetricTint = default)
         {
             World = world;
             Volumetric = volumetric;
+            VolumetricTint = volumetricTint;
         }
+
+        public WeatherFogSettings WithWorldFogTint(float weight) =>
+            new(World, Volumetric, new VolumetricFogTint(World, weight));
 
         public static WeatherFogSettings Lerp(WeatherFogSettings from, WeatherFogSettings to, float weight)
         {
+            if (weight <= 0f) return from;
+            if (weight >= 1f) return to;
+
+            // A dense fog contributes more of the visible color during a transition.
+            float fromDensity = Mathf.Clamp(from.Volumetric.Density, 0f, .3f) * (1f - weight);
+            float toDensity = Mathf.Clamp(to.Volumetric.Density, 0f, .3f) * weight;
+            float totalDensity = fromDensity + toDensity;
+            float tintWeight = totalDensity > 0f ? toDensity / totalDensity : weight;
             return new WeatherFogSettings(WorldFogProfile.Lerp(from.World, to.World, weight),
-                VolumetricFogProfile.Lerp(from.Volumetric, to.Volumetric, weight));
+                VolumetricFogProfile.Lerp(from.Volumetric, to.Volumetric, weight),
+                VolumetricFogTint.Lerp(from.VolumetricTint, to.VolumetricTint, tintWeight));
         }
+    }
+
+    internal readonly struct VolumetricFogTint
+    {
+        // Premultiplied by Weight so untinted profiles blend from the volume's own color.
+        private readonly Color _day;
+        private readonly Color _night;
+        public readonly float Weight;
+
+        public VolumetricFogTint(WorldFogProfile world, float weight)
+            : this(world.Day.Color * weight, world.Night.Color * weight, weight) { }
+
+        private VolumetricFogTint(Color day, Color night, float weight)
+        {
+            _day = day;
+            _night = night;
+            Weight = weight;
+        }
+
+        public Color Apply(Color baseColor, float dayness) =>
+            baseColor * (1f - Weight) + Color.Lerp(_night, _day, dayness);
+
+        public static VolumetricFogTint Lerp(VolumetricFogTint from, VolumetricFogTint to, float weight) =>
+            new(Color.Lerp(from._day, to._day, weight), Color.Lerp(from._night, to._night, weight),
+                Mathf.Lerp(from.Weight, to.Weight, weight));
     }
 
     [Serializable]

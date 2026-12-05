@@ -25,6 +25,9 @@ namespace TheyWillDescend.Presentation.Environment
         [SerializeField] private WeatherFogPreset normalFogPreset;
         [SerializeField] private WeatherFogPreset ashfallFogPreset;
 
+        [Header("Ashfall transition")]
+        [SerializeField, Min(0f)] private float ashfallTransitionSeconds = 4f;
+
         [Header("Post-processing")]
         [SerializeField] private Volume ashfallPostProcessingVolume;
 
@@ -131,23 +134,24 @@ namespace TheyWillDescend.Presentation.Environment
                 DeactivateRain();
         }
 
-        public void SetWeather(float rainRate, float windMultiplier, float transitionSeconds = 0.8f,
+        public void SetWeather(float rainRate, float windMultiplier, float? transitionSeconds = null,
             float rainFallSpeedMultiplier = 1f, float rainTiltMultiplier = 1f, float? windProfile = null,
             float? heavyRainBlend = null)
         {
             rainRate = Mathf.Max(0f, rainRate);
+            bool clearingAsh = _target.AshIntensity > 0f || _current.AshIntensity > 0f;
             SetTarget(new WeatherState(rainRate, Mathf.Max(0f, windMultiplier),
                 Mathf.Max(0.01f, rainFallSpeedMultiplier), Mathf.Max(0f, rainTiltMultiplier),
                 Mathf.Clamp01(windProfile ?? _target.WindProfile),
                 rainRate > 0f ? Mathf.Clamp01(heavyRainBlend ?? _target.HeavyRainBlend) : 0f, 0f),
-                transitionSeconds);
+                transitionSeconds ?? (clearingAsh ? ashfallTransitionSeconds : 0.8f));
         }
 
-        public void SetAshfall(float transitionSeconds = 0.8f)
+        public void SetAshfall(float? transitionSeconds = null)
         {
             if (ashfall != null)
                 SetTarget(new WeatherState(0f, _target.Wind, 1f, 1f, _target.WindProfile, 0f, 1f),
-                    transitionSeconds);
+                    transitionSeconds ?? ashfallTransitionSeconds);
         }
 
         private void SetTarget(WeatherState next, float transitionSeconds)
@@ -171,8 +175,10 @@ namespace TheyWillDescend.Presentation.Environment
 
         public void SetWindMultiplier(float windMultiplier, bool strongProfile = false)
         {
+            float ashTransitionRemaining = _current.AshIntensity != _target.AshIntensity ? _duration - _elapsed : 0f;
             SetTarget(new WeatherState(_target.RainRate, Mathf.Max(0f, windMultiplier), _target.FallSpeed,
-                _target.Tilt, strongProfile ? 1f : 0f, _target.HeavyRainBlend, _target.AshIntensity), 0.8f);
+                _target.Tilt, strongProfile ? 1f : 0f, _target.HeavyRainBlend, _target.AshIntensity),
+                Mathf.Max(0.8f, ashTransitionRemaining));
         }
 
         public void SetLightningEnabled(bool enabled)
@@ -246,8 +252,10 @@ namespace TheyWillDescend.Presentation.Environment
             var target = preset != null ? preset.Settings : new WeatherFogSettings(
                 timeLight != null ? timeLight.SceneFog : default,
                 volumetricFog != null ? volumetricFog.SceneFog : default);
-            if (ashfallFogPreset != null && preset == normalFogPreset && _current.AshIntensity > 0f)
-                target = WeatherFogSettings.Lerp(target, ashfallFogPreset.Settings, _current.AshIntensity);
+            if (ashfallFogPreset != null && _current.AshIntensity > 0f)
+                target = preset == normalFogPreset
+                    ? WeatherFogSettings.Lerp(target, ashfallFogPreset.Settings.WithWorldFogTint(1f), _current.AshIntensity)
+                    : target.WithWorldFogTint(_current.AshIntensity);
 
             if (_fogElapsed >= _fogDuration)
                 return target;
@@ -258,13 +266,13 @@ namespace TheyWillDescend.Presentation.Environment
 
         private void ApplyFog()
         {
-            float ashFogTint = ashfallFogPreset != null ? _current.AshIntensity : 0f;
-            bool usePreset = TargetFogPreset != null || _fogElapsed < _fogDuration || ashFogTint > 0f;
+            bool usePreset = TargetFogPreset != null || _fogElapsed < _fogDuration
+                || (ashfallFogPreset != null && _current.AshIntensity > 0f);
             var settings = usePreset ? EvaluateFog() : default;
             if (timeLight != null)
                 timeLight.SetWeatherFog(usePreset ? settings.World : null);
             if (volumetricFog != null)
-                volumetricFog.SetWeatherFog(usePreset ? settings.Volumetric : null, ashFogTint);
+                volumetricFog.SetWeatherFog(usePreset ? settings.Volumetric : null, settings.VolumetricTint, timeLight);
         }
 
         private void Apply(WeatherState weather)

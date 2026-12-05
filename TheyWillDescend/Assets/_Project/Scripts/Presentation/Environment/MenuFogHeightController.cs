@@ -6,6 +6,7 @@ namespace TheyWillDescend.Presentation.Environment
 {
     /// <summary>Shows volumetric fog during play in close gameplay and the pause menu.</summary>
     [ExecuteAlways]
+    [DefaultExecutionOrder(100)]
     [DisallowMultipleComponent]
     public sealed class MenuFogHeightController : MonoBehaviour
     {
@@ -69,7 +70,8 @@ namespace TheyWillDescend.Presentation.Environment
         private float _gameplayVisibility;
         private bool _visibilityInitialized;
         private VolumetricFogProfile? _weatherFog;
-        private float _worldFogTintWeight;
+        private VolumetricFogTint _weatherFogTint;
+        private TimeLightController _timeLight;
 
         internal VolumetricFogProfile SceneFog => new()
         {
@@ -89,10 +91,12 @@ namespace TheyWillDescend.Presentation.Environment
             OutsidePlateauStrength = outsidePlateauStrength
         };
 
-        internal void SetWeatherFog(VolumetricFogProfile? settings, float worldFogTintWeight = 0f)
+        internal void SetWeatherFog(VolumetricFogProfile? settings, VolumetricFogTint tint = default,
+            TimeLightController timeLight = null)
         {
             _weatherFog = settings;
-            _worldFogTintWeight = worldFogTintWeight;
+            _weatherFogTint = tint;
+            _timeLight = timeLight;
         }
 
         private void OnEnable()
@@ -222,7 +226,7 @@ namespace TheyWillDescend.Presentation.Environment
                 _lastAppliedDensity = density;
             }
 
-            ApplyWorldFogTint(_worldFogTintWeight);
+            ApplyWeatherFogTint(_weatherFogTint);
 
             // No active volume means the package skips enqueuing its raymarch pass.
             // Re-enable only on a visibility transition, after setting height/density.
@@ -232,15 +236,15 @@ namespace TheyWillDescend.Presentation.Environment
                 ApplyPlateauMask(profile, menuBlend);
         }
 
-        private void ApplyWorldFogTint(float weight)
+        private void ApplyWeatherFogTint(VolumetricFogTint tint)
         {
-            if (_fogColorField == null || (weight == 0f && _lastFogColor == _originalFogColor
+            if (_fogColorField == null || (tint.Weight == 0f && _lastFogColor == _originalFogColor
                                           && _lastAmbientColor == _originalAmbientColor))
                 return;
 
-            Color worldFogColor = RenderSettings.fogColor;
-            Color fog = Color.Lerp(_originalFogColor, worldFogColor, weight);
-            Color ambient = Color.Lerp(_originalAmbientColor, worldFogColor, weight);
+            float dayness = _timeLight != null ? _timeLight.FogDayness : 1f;
+            Color fog = tint.Apply(_originalFogColor, dayness);
+            Color ambient = tint.Apply(_originalAmbientColor, dayness);
             if (fog != _lastFogColor)
             {
                 _fogColorField.SetValue(_boundVolume, fog);
@@ -317,7 +321,7 @@ namespace TheyWillDescend.Presentation.Environment
             {
                 _heightField.SetValue(_boundVolume, _originalHeight);
                 _densityField.SetValue(_boundVolume, _originalDensity);
-                ApplyWorldFogTint(0f);
+                ApplyWeatherFogTint(default);
                 RestoreFogShader();
                 _boundVolume.enabled = Application.IsPlaying(gameObject) && _originalEnabled;
             }
