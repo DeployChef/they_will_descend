@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.VFX;
 
 namespace TheyWillDescend.Presentation.Environment
@@ -10,9 +11,11 @@ namespace TheyWillDescend.Presentation.Environment
         private static readonly int RainWindId = Shader.PropertyToID("RainWind");
         private static readonly int RaindropSpeedId = Shader.PropertyToID("RaindropSpeed");
         private static readonly int WindStrengthOffsetId = Shader.PropertyToID("_TwdWeatherWindStrengthOffset");
-        private static readonly WeatherState ClearWeather = new(0f, 1f, 1f, 1f, 0f, 0f);
+        private static readonly WeatherState ClearWeather = new(0f, 1f, 1f, 1f, 0f, 0f, 0f);
 
         [SerializeField] private VisualEffect rain;
+        [SerializeField] private WeatherAshfall ashfall;
+        [SerializeField] private VolcanoAshfall volcanoAshfall;
         [SerializeField] private PointGrassWindController pointGrassWind;
         [SerializeField] private WeatherVegetationWind vegetationWind = new();
         [SerializeField] private TimeLightController timeLight;
@@ -20,6 +23,10 @@ namespace TheyWillDescend.Presentation.Environment
         [Header("Fog")]
         [SerializeField] private MenuFogHeightController volumetricFog;
         [SerializeField] private WeatherFogPreset normalFogPreset;
+        [SerializeField] private WeatherFogPreset ashfallFogPreset;
+
+        [Header("Post-processing")]
+        [SerializeField] private Volume ashfallPostProcessingVolume;
 
         [Header("Lightning")]
         [SerializeField] private bool lightningEnabled;
@@ -49,6 +56,8 @@ namespace TheyWillDescend.Presentation.Environment
         private float _fogElapsed;
 
         public float TargetRainRate => _target.RainRate;
+        public bool AshfallSelected => _target.AshIntensity > 0f;
+        public bool HasAshfall => ashfall != null;
         public float TargetWindMultiplier => _target.Wind;
         public bool UsesStrongWindProfile => _target.WindProfile > 0.5f;
         public bool LightningEnabled => lightningEnabled;
@@ -63,9 +72,10 @@ namespace TheyWillDescend.Presentation.Environment
             public readonly float Tilt;
             public readonly float WindProfile;
             public readonly float HeavyRainBlend;
+            public readonly float AshIntensity;
 
             public WeatherState(float rainRate, float wind, float fallSpeed, float tilt, float windProfile,
-                float heavyRainBlend)
+                float heavyRainBlend, float ashIntensity)
             {
                 RainRate = rainRate;
                 Wind = wind;
@@ -73,6 +83,7 @@ namespace TheyWillDescend.Presentation.Environment
                 Tilt = tilt;
                 WindProfile = windProfile;
                 HeavyRainBlend = heavyRainBlend;
+                AshIntensity = ashIntensity;
             }
         }
 
@@ -111,9 +122,9 @@ namespace TheyWillDescend.Presentation.Environment
 
             plateauWetness.Reset();
             _fogElapsed = _fogDuration;
-            ApplyFog();
             _elapsed = _duration;
             Apply(_target);
+            ApplyFog();
             if (_target.RainRate == 0f)
                 DeactivateRain();
         }
@@ -123,13 +134,26 @@ namespace TheyWillDescend.Presentation.Environment
             float? heavyRainBlend = null)
         {
             rainRate = Mathf.Max(0f, rainRate);
-            var next = new WeatherState(rainRate, Mathf.Max(0f, windMultiplier),
+            SetTarget(new WeatherState(rainRate, Mathf.Max(0f, windMultiplier),
                 Mathf.Max(0.01f, rainFallSpeedMultiplier), Mathf.Max(0f, rainTiltMultiplier),
                 Mathf.Clamp01(windProfile ?? _target.WindProfile),
-                rainRate > 0f ? Mathf.Clamp01(heavyRainBlend ?? _target.HeavyRainBlend) : 0f);
+                rainRate > 0f ? Mathf.Clamp01(heavyRainBlend ?? _target.HeavyRainBlend) : 0f, 0f),
+                transitionSeconds);
+        }
+
+        public void SetAshfall(float transitionSeconds = 0.8f)
+        {
+            if (ashfall != null)
+                SetTarget(new WeatherState(0f, _target.Wind, 1f, 1f, _target.WindProfile, 0f, 1f),
+                    transitionSeconds);
+        }
+
+        private void SetTarget(WeatherState next, float transitionSeconds)
+        {
             if (next.RainRate == _target.RainRate && next.Wind == _target.Wind
                 && next.FallSpeed == _target.FallSpeed && next.Tilt == _target.Tilt
-                && next.WindProfile == _target.WindProfile && next.HeavyRainBlend == _target.HeavyRainBlend)
+                && next.WindProfile == _target.WindProfile && next.HeavyRainBlend == _target.HeavyRainBlend
+                && next.AshIntensity == _target.AshIntensity)
                 return;
 
             _transitionStart = _current;
@@ -137,14 +161,16 @@ namespace TheyWillDescend.Presentation.Environment
             _duration = Mathf.Max(0f, transitionSeconds);
             _elapsed = 0f;
             if (isActiveAndEnabled && _duration == 0f)
+            {
                 Apply(_target);
+                ApplyFog();
+            }
         }
 
         public void SetWindMultiplier(float windMultiplier, bool strongProfile = false)
         {
-            SetWeather(_target.RainRate, windMultiplier,
-                rainFallSpeedMultiplier: _target.FallSpeed, rainTiltMultiplier: _target.Tilt,
-                windProfile: strongProfile ? 1f : 0f);
+            SetTarget(new WeatherState(_target.RainRate, Mathf.Max(0f, windMultiplier), _target.FallSpeed,
+                _target.Tilt, strongProfile ? 1f : 0f, _target.HeavyRainBlend, _target.AshIntensity), 0.8f);
         }
 
         public void SetLightningEnabled(bool enabled)
@@ -178,12 +204,6 @@ namespace TheyWillDescend.Presentation.Environment
         {
             lightning.Tick(lightningEnabled, Time.unscaledTime, timeLight, transform);
 
-            if (TargetFogPreset != null || _fogElapsed < _fogDuration)
-            {
-                _fogElapsed = Mathf.Min(_fogElapsed + Time.unscaledDeltaTime, _fogDuration);
-                ApplyFog();
-            }
-
             if (_elapsed < _duration)
             {
                 _elapsed = Mathf.Min(_elapsed + Time.unscaledDeltaTime, _duration);
@@ -194,18 +214,24 @@ namespace TheyWillDescend.Presentation.Environment
                     Mathf.Lerp(_transitionStart.FallSpeed, _target.FallSpeed, weight),
                     Mathf.Lerp(_transitionStart.Tilt, _target.Tilt, weight),
                     Mathf.Lerp(_transitionStart.WindProfile, _target.WindProfile, weight),
-                    Mathf.Lerp(_transitionStart.HeavyRainBlend, _target.HeavyRainBlend, weight)));
+                    Mathf.Lerp(_transitionStart.HeavyRainBlend, _target.HeavyRainBlend, weight),
+                    Mathf.Lerp(_transitionStart.AshIntensity, _target.AshIntensity, weight)));
             }
 
+            _fogElapsed = Mathf.Min(_fogElapsed + Time.unscaledDeltaTime, _fogDuration);
+            ApplyFog();
             plateauWetness.Tick(_current.RainRate, Time.unscaledDeltaTime);
 
             if (_target.RainRate == 0f && _current.RainRate == 0f && _hasRainRate && rain != null && rain.gameObject.activeSelf
                 && !HasVisibleParticles(rain) && !HasVisibleParticles(_menuRain))
                 DeactivateRain();
 
+            if (ashfall != null && _target.AshIntensity == 0f && _current.AshIntensity == 0f)
+                ashfall.StopWhenFinished();
+
             float directionDegrees = vegetationWind.GetWindDirectionDegrees(_current.WindProfile);
             if (!Mathf.Approximately(_windDirectionDegrees, directionDegrees))
-                ApplyRainMotion(_current, directionDegrees);
+                ApplyPrecipitationMotion(_current, directionDegrees);
 
             vegetationWind.Apply(_current.WindProfile, _current.Wind, _windDirectionDegrees, _windDirection,
                 pointGrassWind, Time.deltaTime);
@@ -217,6 +243,9 @@ namespace TheyWillDescend.Presentation.Environment
             var target = preset != null ? preset.Settings : new WeatherFogSettings(
                 timeLight != null ? timeLight.SceneFog : default,
                 volumetricFog != null ? volumetricFog.SceneFog : default);
+            if (ashfallFogPreset != null && preset == normalFogPreset && _current.AshIntensity > 0f)
+                target = WeatherFogSettings.Lerp(target, ashfallFogPreset.Settings, _current.AshIntensity);
+
             if (_fogElapsed >= _fogDuration)
                 return target;
 
@@ -226,12 +255,13 @@ namespace TheyWillDescend.Presentation.Environment
 
         private void ApplyFog()
         {
-            bool usePreset = TargetFogPreset != null || _fogElapsed < _fogDuration;
+            float ashFogTint = ashfallFogPreset != null ? _current.AshIntensity : 0f;
+            bool usePreset = TargetFogPreset != null || _fogElapsed < _fogDuration || ashFogTint > 0f;
             var settings = usePreset ? EvaluateFog() : default;
             if (timeLight != null)
                 timeLight.SetWeatherFog(usePreset ? settings.World : null);
             if (volumetricFog != null)
-                volumetricFog.SetWeatherFog(usePreset ? settings.Volumetric : null);
+                volumetricFog.SetWeatherFog(usePreset ? settings.Volumetric : null, ashFogTint);
         }
 
         private void Apply(WeatherState weather)
@@ -242,16 +272,18 @@ namespace TheyWillDescend.Presentation.Environment
             if (_gameplayRainFade != null)
                 _gameplayRainFade.SetHeavyRainBlend(weather.HeavyRainBlend);
             if (timeLight != null)
-                timeLight.SetHeavyRainLightingBlend(weather.HeavyRainBlend);
+                timeLight.SetWeatherLighting(weather.HeavyRainBlend, weather.AshIntensity);
+            if (ashfallPostProcessingVolume != null)
+                ashfallPostProcessingVolume.weight = weather.AshIntensity;
 
-            ApplyRainMotion(weather, vegetationWind.GetWindDirectionDegrees(weather.WindProfile));
+            ApplyPrecipitationMotion(weather, vegetationWind.GetWindDirectionDegrees(weather.WindProfile));
             if (_hasRainRate && rain != null && weather.RainRate > 0f && !rain.gameObject.activeSelf)
                 rain.gameObject.SetActive(true);
 
             Shader.SetGlobalFloat(WindStrengthOffsetId, weather.Wind - 1f);
         }
 
-        private void ApplyRainMotion(WeatherState weather, float directionDegrees)
+        private void ApplyPrecipitationMotion(WeatherState weather, float directionDegrees)
         {
             _windDirectionDegrees = directionDegrees;
             float radians = directionDegrees * Mathf.Deg2Rad;
@@ -262,6 +294,11 @@ namespace TheyWillDescend.Presentation.Environment
             ApplyRainMotion(rain, _authoredRainFallSpeed * weather.FallSpeed, sideways * _authoredRainWindStrength);
             ApplyRainMotion(_menuRain, _authoredMenuRainFallSpeed * weather.FallSpeed,
                 sideways * _authoredMenuRainWindStrength);
+            Vector2 weatherWind = _windDirection * weather.Wind;
+            if (ashfall != null)
+                ashfall.Apply(weather.AshIntensity, weatherWind);
+            if (volcanoAshfall != null)
+                volcanoAshfall.Apply(weather.AshIntensity, weatherWind);
         }
 
         private static float ReadRainWindStrength(VisualEffect effect)
@@ -312,6 +349,8 @@ namespace TheyWillDescend.Presentation.Environment
             if (pointGrassWind != null)
                 pointGrassWind.SetWeatherWindMultiplier(1f);
             DeactivateRain();
+            if (ashfall != null)
+                ashfall.Stop();
         }
 
         private void OnDestroy()

@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 003e20c94b0cb5f488702fa85b342538, type: 3}
+  m_Name: Fog_Ashfall
+  m_EditorClassIdentifier: TheyWillDescend.Presentation::TheyWillDescend.Presentation.Environment.WeatherFogPreset
+  worldFog:
+    Enabled: 1
+    UseWorldMask: 1
+    Mode: 1
+    MaskCenter: {x: 0, y: 0}
+    Day:
+      Color: {r: 0.2735849, g: 0.26690468, b: 0.25938946, a: 1}
+      StartDistance: 18
+      EndDistance: 165
+      Density: 0.005
+      ClearRadius: 140
+      TransitionWidth: 105
+      GameplayPlateauStrength: 0.29
+      MenuPlateauStrength: 0.18
+      ForestStrength: 1.62
+      MaximumOpacity: 0.73
+    Night:
+      Color: {r: 0.1, g: 0.092, b: 0.086, a: 1}
+      StartDistance: 7
+      EndDistance: 145
+      Density: 0.006
+      ClearRadius: 82
+      TransitionWidth: 105
+      GameplayPlateauStrength: 0.22
+      MenuPlateauStrength: 0.431
+      ForestStrength: 1.45
+      MaximumOpacity: 0.66
+  volumetricFog:
+    Density: 0.3
+    GameplayHeight: 28
+    MenuHeight: 80
+    FullFogZoomRadius: 8
+    FogOffZoomRadius: 42
+    ZoomFadeInTime: 0
+    ZoomFadeOutTime: 0
+    UsePlateauMask: 1
+    PlateauCenter: {x: 0, y: 0}
+    PlateauStartRadius: 85
+    PlateauEndRadius: 175
+    GameplayPlateauStrength: 0.153
+    MenuPlateauStrength: 0
+    OutsidePlateauStrength: 0.105

@@ -10,6 +10,7 @@ namespace TheyWillDescend.Presentation.GameHud
         [SerializeField] private Button clear;
         [SerializeField] private Button lightRain;
         [SerializeField] private Button heavyRain;
+        [SerializeField] private Button ashfall;
         [SerializeField] private Button normalWind;
         [SerializeField] private Button strongWind;
         [SerializeField] private Button lightningOff;
@@ -38,6 +39,7 @@ namespace TheyWillDescend.Presentation.GameHud
             HudButtons.Bind(clear, SetClear);
             HudButtons.Bind(lightRain, SetLightRain);
             HudButtons.Bind(heavyRain, SetHeavyRain);
+            HudButtons.Bind(ashfall, SetAshfall);
             HudButtons.Bind(normalWind, SetNormalWind);
             HudButtons.Bind(strongWind, SetStrongWind);
             HudButtons.Bind(lightningOff, DisableLightning);
@@ -52,6 +54,7 @@ namespace TheyWillDescend.Presentation.GameHud
             HudButtons.Unbind(clear, SetClear);
             HudButtons.Unbind(lightRain, SetLightRain);
             HudButtons.Unbind(heavyRain, SetHeavyRain);
+            HudButtons.Unbind(ashfall, SetAshfall);
             HudButtons.Unbind(normalWind, SetNormalWind);
             HudButtons.Unbind(strongWind, SetStrongWind);
             HudButtons.Unbind(lightningOff, DisableLightning);
@@ -69,6 +72,15 @@ namespace TheyWillDescend.Presentation.GameHud
         private void EnableLightning() => SetLightning(true);
         private void SetNormalFog() => SetFog(null);
         private void SetDenseFog() => SetFog(denseFogPreset);
+
+        private void SetAshfall()
+        {
+            if (weather == null)
+                return;
+
+            weather.SetAshfall();
+            RefreshSelection();
+        }
 
         private void SetLightning(bool enabled)
         {
@@ -106,9 +118,11 @@ namespace TheyWillDescend.Presentation.GameHud
         {
             float rainRate = weather != null ? weather.TargetRainRate : -1f;
             bool strongProfile = weather != null && weather.UsesStrongWindProfile;
-            ShowSelection(clear, Mathf.Approximately(rainRate, 0f));
+            bool ashfallSelected = weather != null && weather.AshfallSelected;
+            ShowSelection(clear, Mathf.Approximately(rainRate, 0f) && !ashfallSelected);
             ShowSelection(lightRain, Mathf.Approximately(rainRate, lightRainRate));
             ShowSelection(heavyRain, Mathf.Approximately(rainRate, heavyRainRate));
+            ShowSelection(ashfall, ashfallSelected, weather != null && weather.HasAshfall);
             ShowSelection(normalWind, weather != null && !strongProfile);
             ShowSelection(strongWind, strongProfile);
             ShowSelection(lightningOff, weather != null && !weather.LightningEnabled);

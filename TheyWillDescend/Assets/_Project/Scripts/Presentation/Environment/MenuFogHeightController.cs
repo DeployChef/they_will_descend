@@ -50,6 +50,8 @@ namespace TheyWillDescend.Presentation.Environment
 
         private FieldInfo _heightField;
         private FieldInfo _densityField;
+        private FieldInfo _fogColorField;
+        private FieldInfo _ambientColorField;
         private Material[] _volumeMaterials;
         private MethodInfo _updateMaterial;
         private Shader _originalFogShader;
@@ -58,11 +60,16 @@ namespace TheyWillDescend.Presentation.Environment
         private float _originalDensity;
         private float _lastAppliedHeight;
         private float _lastAppliedDensity;
+        private Color _originalFogColor;
+        private Color _originalAmbientColor;
+        private Color _lastFogColor;
+        private Color _lastAmbientColor;
         private bool _originalEnabled;
         private bool _hasBinding;
         private float _gameplayVisibility;
         private bool _visibilityInitialized;
         private VolumetricFogProfile? _weatherFog;
+        private float _worldFogTintWeight;
 
         internal VolumetricFogProfile SceneFog => new()
         {
@@ -82,7 +89,11 @@ namespace TheyWillDescend.Presentation.Environment
             OutsidePlateauStrength = outsidePlateauStrength
         };
 
-        internal void SetWeatherFog(VolumetricFogProfile? settings) => _weatherFog = settings;
+        internal void SetWeatherFog(VolumetricFogProfile? settings, float worldFogTintWeight = 0f)
+        {
+            _weatherFog = settings;
+            _worldFogTintWeight = worldFogTintWeight;
+        }
 
         private void OnEnable()
         {
@@ -133,6 +144,16 @@ namespace TheyWillDescend.Presentation.Environment
 
             _boundVolume = fogVolume;
             const BindingFlags volumeMembers = BindingFlags.Instance | BindingFlags.NonPublic;
+            var fogColorField = fogVolume.GetType().GetField("fogColor", volumeMembers);
+            var ambientColorField = fogVolume.GetType().GetField("ambientColor", volumeMembers);
+            if (fogColorField?.FieldType == typeof(Color) && ambientColorField?.FieldType == typeof(Color))
+            {
+                _fogColorField = fogColorField;
+                _ambientColorField = ambientColorField;
+                _lastFogColor = _originalFogColor = (Color)_fogColorField.GetValue(_boundVolume);
+                _lastAmbientColor = _originalAmbientColor = (Color)_ambientColorField.GetValue(_boundVolume);
+            }
+
             _volumeMaterials = fogVolume.GetType().GetField("_materials", volumeMembers)?.GetValue(fogVolume) as Material[];
             _updateMaterial = fogVolume.GetType().GetMethod("UpdateMaterial", volumeMembers);
             if (plateauFogShader != null && (_volumeMaterials == null || _updateMaterial == null))
@@ -201,12 +222,35 @@ namespace TheyWillDescend.Presentation.Environment
                 _lastAppliedDensity = density;
             }
 
+            ApplyWorldFogTint(_worldFogTintWeight);
+
             // No active volume means the package skips enqueuing its raymarch pass.
             // Re-enable only on a visibility transition, after setting height/density.
             if (_boundVolume.enabled != showFog)
                 _boundVolume.enabled = showFog;
             if (showFog)
                 ApplyPlateauMask(profile, menuBlend);
+        }
+
+        private void ApplyWorldFogTint(float weight)
+        {
+            if (_fogColorField == null || (weight == 0f && _lastFogColor == _originalFogColor
+                                          && _lastAmbientColor == _originalAmbientColor))
+                return;
+
+            Color worldFogColor = RenderSettings.fogColor;
+            Color fog = Color.Lerp(_originalFogColor, worldFogColor, weight);
+            Color ambient = Color.Lerp(_originalAmbientColor, worldFogColor, weight);
+            if (fog != _lastFogColor)
+            {
+                _fogColorField.SetValue(_boundVolume, fog);
+                _lastFogColor = fog;
+            }
+            if (ambient != _lastAmbientColor)
+            {
+                _ambientColorField.SetValue(_boundVolume, ambient);
+                _lastAmbientColor = ambient;
+            }
         }
 
         private void ApplyPlateauMask(VolumetricFogProfile profile, float menuBlend)
@@ -273,6 +317,7 @@ namespace TheyWillDescend.Presentation.Environment
             {
                 _heightField.SetValue(_boundVolume, _originalHeight);
                 _densityField.SetValue(_boundVolume, _originalDensity);
+                ApplyWorldFogTint(0f);
                 RestoreFogShader();
                 _boundVolume.enabled = Application.IsPlaying(gameObject) && _originalEnabled;
             }
@@ -284,6 +329,8 @@ namespace TheyWillDescend.Presentation.Environment
             _boundVolume = null;
             _heightField = null;
             _densityField = null;
+            _fogColorField = null;
+            _ambientColorField = null;
             _volumeMaterials = null;
             _updateMaterial = null;
             _originalFogShader = null;

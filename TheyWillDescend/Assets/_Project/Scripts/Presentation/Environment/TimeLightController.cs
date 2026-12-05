@@ -49,6 +49,14 @@ namespace TheyWillDescend.Presentation.Environment
         [SerializeField] private Color heavyRainDayAmbientTint = new(0.90f, 0.94f, 1f, 1f);
         [SerializeField, Range(0f, 1f)] private float heavyRainShadowMultiplier = 0.72f;
 
+        [Header("Ashfall Lighting")]
+        [SerializeField, Range(0f, 1f)] private float ashfallSunMultiplier = 0.14f;
+        [SerializeField, Range(0f, 1f)] private float ashfallNightLightMultiplier = 0.95f;
+        [SerializeField, Range(0f, 1f)] private float ashfallDayAmbientMultiplier = 0.80f;
+        [SerializeField, Range(0f, 1f)] private float ashfallNightAmbientMultiplier = 0.94f;
+        [SerializeField] private Color ashfallDayAmbientTint = new(0.92f, 0.89f, 0.83f, 1f);
+        [SerializeField, Range(0f, 1f)] private float ashfallShadowMultiplier = 0.36f;
+
         [Header("Sun Angle")]
         [Tooltip("Высота солнца в градусах. X: доля суток, 0.5 = 12:00.")]
         [SerializeField] private AnimationCurve sunElevationCurve = new(
@@ -143,6 +151,16 @@ namespace TheyWillDescend.Presentation.Environment
         [Tooltip("Множитель яркости ночного скайбокса. 1 = как в исходном материале")]
         [SerializeField, Range(0f, 8f)] private float nightSkyboxExposure = 1f;
 
+        [Header("Ashfall Skybox")]
+        [SerializeField] private Material ashfallSkyboxMaterial;
+        [SerializeField, Range(0f, 8f)] private float ashfallDaySkyboxExposure = 1f;
+        [SerializeField, Range(0f, 8f)] private float ashfallNightSkyboxExposure = 0.18f;
+
+        private static readonly int AshfallSkyTextureId = Shader.PropertyToID("_AshfallTex");
+        private static readonly int AshfallSkyTintId = Shader.PropertyToID("_AshfallTint");
+        private static readonly int AshfallSkyExposureId = Shader.PropertyToID("_AshfallExposure");
+        private static readonly int AshfallSkyBlendId = Shader.PropertyToID("_AshfallBlend");
+
         // Материал-блендер (создаётся в Awake, если оба скайбокса — кубемапы)
         private Material _blendMaterial;
         private Material _previousSkybox;
@@ -155,10 +173,14 @@ namespace TheyWillDescend.Presentation.Environment
         private float _nightExposure;
         private float _activeExposure;
         private float _lightningSkyExposure;
+        private bool _hasAshfallSkybox;
+        private float _ashfallBaseExposure = 1f;
+        private float _ashfallSkyExposure;
 
         private WorldFogRenderFeature _lastMaskedFogFeature;
         private WorldFogProfile? _weatherFog;
         private float _heavyRainLightingBlend;
+        private float _ashfallLightingBlend;
 
         internal WorldFogProfile SceneFog => new()
         {
@@ -184,7 +206,16 @@ namespace TheyWillDescend.Presentation.Environment
 
         internal void SetWeatherFog(WorldFogProfile? settings) => _weatherFog = settings;
 
-        internal void SetHeavyRainLightingBlend(float blend) => _heavyRainLightingBlend = Mathf.Clamp01(blend);
+        internal void SetWeatherLighting(float heavyRainBlend, float ashfallBlend)
+        {
+            _heavyRainLightingBlend = Mathf.Clamp01(heavyRainBlend);
+            _ashfallLightingBlend = Mathf.Clamp01(ashfallBlend);
+        }
+
+        private float WeatherLightMultiplier(float heavyRain, float ashfall)
+        {
+            return 1f + (heavyRain - 1f) * _heavyRainLightingBlend + (ashfall - 1f) * _ashfallLightingBlend;
+        }
 
         private void Awake()
         {
@@ -258,6 +289,16 @@ namespace TheyWillDescend.Presentation.Environment
                 m => _dayBaseExposure = m.GetFloat("_Exposure"));
             CopySkyboxProperty(nightSkyboxMaterial, daySkyboxMaterial, "_Exposure",
                 m => _nightBaseExposure = m.GetFloat("_Exposure"));
+
+            if (ashfallSkyboxMaterial != null && GetCubemap(ashfallSkyboxMaterial) is Cubemap ashfallTexture)
+            {
+                _hasAshfallSkybox = true;
+                _blendMaterial.SetTexture(AshfallSkyTextureId, ashfallTexture);
+                if (ashfallSkyboxMaterial.HasProperty("_Tint"))
+                    _blendMaterial.SetColor(AshfallSkyTintId, ashfallSkyboxMaterial.GetColor("_Tint"));
+                if (ashfallSkyboxMaterial.HasProperty("_Exposure"))
+                    _ashfallBaseExposure = ashfallSkyboxMaterial.GetFloat("_Exposure");
+            }
 
             _dayExposure = _blendMaterial.GetFloat("_Exposure1");
             _nightExposure = _blendMaterial.GetFloat("_Exposure2");
@@ -344,13 +385,13 @@ namespace TheyWillDescend.Presentation.Environment
             // Кривая задаёт форму дневного света; ночью сохраняется заданный минимум.
             float horizonFade = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 5f, sunElevation));
             float lightBlend = dayness * horizonFade * Mathf.Clamp01(lightIntensityCurve.Evaluate(dayProgress));
-            float directionalMultiplier = Mathf.Lerp(1f, heavyRainDirectionalMultiplier, _heavyRainLightingBlend);
+            float directionalMultiplier = WeatherLightMultiplier(heavyRainDirectionalMultiplier, ashfallSunMultiplier);
             dayLight.intensity = Mathf.Lerp(nightLightIntensity, dayLightIntensity, lightBlend) * directionalMultiplier;
 
             if (plateauNightLight != null)
             {
                 float nightLightWeight = Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(0f, 0.32f, dayness));
-                float nightLightMultiplier = Mathf.Lerp(1f, heavyRainNightLightMultiplier, _heavyRainLightingBlend);
+                float nightLightMultiplier = WeatherLightMultiplier(heavyRainNightLightMultiplier, ashfallNightLightMultiplier);
                 float intensity = plateauNightLightIntensity * nightLightWeight * nightLightMultiplier;
                 plateauNightLight.intensity = intensity;
                 bool lightEnabled = intensity > 0f;
@@ -365,8 +406,14 @@ namespace TheyWillDescend.Presentation.Environment
                 Color ambient = Color.Lerp(nightAmbientColor, dayAmbientColor, dayness);
                 Color overcastTint = Color.Lerp(Color.white, heavyRainDayAmbientTint, dayness);
                 Color overcastAmbient = ambient * overcastTint * heavyRainAmbientMultiplier;
-                overcastAmbient.a = ambient.a;
-                RenderSettings.ambientLight = Color.Lerp(ambient, overcastAmbient, _heavyRainLightingBlend);
+                Color ashfallTint = Color.Lerp(Color.white, ashfallDayAmbientTint, dayness);
+                float ashfallAmbientMultiplier = Mathf.Lerp(ashfallNightAmbientMultiplier, ashfallDayAmbientMultiplier, dayness);
+                Color ashfallAmbient = ambient * ashfallTint * ashfallAmbientMultiplier;
+
+                Color weatherAmbient = ambient + (overcastAmbient - ambient) * _heavyRainLightingBlend
+                    + (ashfallAmbient - ambient) * _ashfallLightingBlend;
+                weatherAmbient.a = ambient.a;
+                RenderSettings.ambientLight = weatherAmbient;
             }
 
             // 3. Цвет солнца
@@ -377,7 +424,7 @@ namespace TheyWillDescend.Presentation.Environment
             float shadowIntensity = useShadows
                 ? Mathf.SmoothStep(minShadowIntensity, maxShadowIntensity, lightBlend)
                 : 0f;
-            dayLight.shadowStrength = shadowIntensity * Mathf.Lerp(1f, heavyRainShadowMultiplier, _heavyRainLightingBlend);
+            dayLight.shadowStrength = shadowIntensity * WeatherLightMultiplier(heavyRainShadowMultiplier, ashfallShadowMultiplier);
 
             // 5. Reflection Probe — меняем intensity по времени суток
             if (useReflectionProbeIntensity)
@@ -483,6 +530,12 @@ namespace TheyWillDescend.Presentation.Environment
                 if (useSkyboxExposure)
                     _dayExposure *= skyboxExposureCurve.Evaluate(dayProgress);
                 _nightExposure = _nightBaseExposure * nightSkyboxExposure;
+                if (_hasAshfallSkybox)
+                {
+                    _ashfallSkyExposure = _ashfallBaseExposure
+                        * Mathf.Lerp(ashfallNightSkyboxExposure, ashfallDaySkyboxExposure, dayness);
+                    _blendMaterial.SetFloat(AshfallSkyBlendId, _ashfallLightingBlend);
+                }
                 ApplySkyboxExposure();
                 return;
             }
@@ -517,6 +570,8 @@ namespace TheyWillDescend.Presentation.Environment
             {
                 _blendMaterial.SetFloat("_Exposure1", _dayExposure + _lightningSkyExposure);
                 _blendMaterial.SetFloat("_Exposure2", _nightExposure + _lightningSkyExposure);
+                if (_hasAshfallSkybox)
+                    _blendMaterial.SetFloat(AshfallSkyExposureId, _ashfallSkyExposure + _lightningSkyExposure);
             }
             else if (_activeSkyboxInstance != null && _activeSkyboxInstance.HasProperty("_Exposure"))
             {
