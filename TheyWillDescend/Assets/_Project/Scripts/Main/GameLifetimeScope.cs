@@ -32,6 +32,8 @@ namespace TheyWillDescend.Main
             builder.RegisterComponentInHierarchy<AudioVisibilityChecker>();
             builder.RegisterComponentInHierarchy<ZoneAmbienceSfxScheduler>();
             builder.RegisterComponentInHierarchy<WindAmbience>();
+            builder.RegisterComponentInHierarchy<LavaAudioOrbiter>();
+            builder.RegisterComponentInHierarchy<PyramidAmbience>();
 
             builder.RegisterComponentInHierarchy<SceneDressing>();
             builder.Register(r => r.Resolve<SceneDressing>().Visuals, Lifetime.Scoped);

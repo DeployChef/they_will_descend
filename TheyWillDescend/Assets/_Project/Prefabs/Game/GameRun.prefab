@@ -12506,6 +12506,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2393544291406842670}
   - component: {fileID: 1198801215984149018}
+  - component: {fileID: 8291434061583952210}
   m_Layer: 0
   m_Name: Headquarters
   m_TagString: Untagged
@@ -12548,6 +12549,20 @@ MonoBehaviour:
   selection: {fileID: 130152412615558794}
   zoneColor: {r: 0.15, g: 0.75, b: 1, a: 0.45}
   selectedZoneColor: {r: 0.95, g: 0.82, b: 0.2, a: 0.55}
+--- !u!114 &8291434061583952210
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6172133543723080712}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a8f8f6ceb205478895f15dc02c555af1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TheyWillDescend.Presentation::TheyWillDescend.Presentation.Audio.PyramidAmbience
+  logActivity: 0
+  showGizmos: 1
 --- !u!1 &6299861388811819501
 GameObject:
   m_ObjectHideFlags: 0
@@ -20740,6 +20755,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8890507141005424870}
   - component: {fileID: 3569418412775812428}
+  - component: {fileID: 4670218001255371901}
   m_Layer: 0
   m_Name: WindAmbience
   m_TagString: Untagged
@@ -20781,6 +20797,25 @@ MonoBehaviour:
   maxCameraDistance: 65
   smoothSpeed: 4
   smoothSpeedRise: 1.5
+--- !u!114 &4670218001255371901
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8991500375142884842}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df042bcf9aa444058cfefaf23cff5d28, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TheyWillDescend.Presentation::TheyWillDescend.Presentation.Audio.LavaAudioOrbiter
+  useMapEdgeRadius: 1
+  railRadius: 50
+  height: 0
+  driftSpeed: 2
+  followSharpness: 1.5
+  logActivity: 0
+  showGizmos: 1
 --- !u!1 &9003473954561122877
 GameObject:
   m_ObjectHideFlags: 0

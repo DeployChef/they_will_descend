@@ -31,12 +31,7 @@
 		<relationship name="profilerTracks">
 			<destination>{a0eb15c3-8ae9-4814-ad7b-9d5eb88d9eae}</destination>
 			<destination>{9d448f0c-88ce-4d59-9421-3b382f2c1960}</destination>
-			<destination>{c4f90ca1-018c-450f-b4ca-fabe64dd0051}</destination>
-			<destination>{56cecb0a-13bc-4e6d-ae66-aa89d76f49cf}</destination>
-			<destination>{2a07c75c-d108-4359-a4f0-2cfb6cfd2397}</destination>
 			<destination>{55ca4094-eca2-47a2-a913-784c522c62dd}</destination>
-			<destination>{b1c2fd1d-3baf-4cb7-8413-66d39a437192}</destination>
-			<destination>{f9037a7f-d15d-4755-b0a6-9f25b705a931}</destination>
 			<destination>{610af214-37cd-4479-ae1c-cfe3dec170a0}</destination>
 			<destination>{a4cff149-1e20-4976-af59-2380eab15015}</destination>
 			<destination>{3ab4d557-ee9e-47dd-b2f4-a910b38e63de}</destination>
@@ -76,34 +71,9 @@
 			<destination>{cadb07b9-309c-49a6-a9f8-523539410f4a}</destination>
 		</relationship>
 	</object>
-	<object class="ProfilerTrack" id="{c4f90ca1-018c-450f-b4ca-fabe64dd0051}">
-		<relationship name="objectBeingTracked">
-			<destination>{4a8d87f5-e120-4347-8e8a-906a89fa8d01}</destination>
-		</relationship>
-	</object>
-	<object class="ProfilerTrack" id="{56cecb0a-13bc-4e6d-ae66-aa89d76f49cf}">
-		<relationship name="objectBeingTracked">
-			<destination>{67498a55-cea6-4cf3-88e5-6c61774ac5a5}</destination>
-		</relationship>
-	</object>
-	<object class="ProfilerTrack" id="{2a07c75c-d108-4359-a4f0-2cfb6cfd2397}">
-		<relationship name="objectBeingTracked">
-			<destination>{87c8d9e6-1c64-4c1b-bf7b-9fa25dcaf193}</destination>
-		</relationship>
-	</object>
 	<object class="ProfilerTrack" id="{55ca4094-eca2-47a2-a913-784c522c62dd}">
 		<relationship name="objectBeingTracked">
 			<destination>{1062f866-2d1b-41a7-a05d-5aff73c9ae2f}</destination>
-		</relationship>
-	</object>
-	<object class="ProfilerTrack" id="{b1c2fd1d-3baf-4cb7-8413-66d39a437192}">
-		<relationship name="objectBeingTracked">
-			<destination>{00b172ba-1ae4-47a6-bb09-8e8355d1b50f}</destination>
-		</relationship>
-	</object>
-	<object class="ProfilerTrack" id="{f9037a7f-d15d-4755-b0a6-9f25b705a931}">
-		<relationship name="objectBeingTracked">
-			<destination>{b3af8eb5-cd2f-413b-ac34-789f59b8d0c7}</destination>
 		</relationship>
 	</object>
 	<object class="ProfilerTrack" id="{610af214-37cd-4479-ae1c-cfe3dec170a0}">
