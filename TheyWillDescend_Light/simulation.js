@@ -7,8 +7,8 @@ window.TWDSim = (function () {
     const piles = M.createStarterPiles();
     const fernMask = M.createFernMask();
 
-    // Стартовый лагерь в Поясе 1 (разведены по сторонам, чтобы подписи не накладывались)
-    const tentGeom = M.getBuildingGeometry(1, 10, 0, 1, 1);
+    // Стартовый лагерь в Поясе 1 (18 секторов, разведены по сторонам от 12 часов)
+    const tentGeom = M.getBuildingGeometry(1, 16, 0, 1, 1);
     const whGeom = M.getBuildingGeometry(1, 1, 0, 1, 1);
 
     const buildings = [

@@ -12,10 +12,10 @@ window.TWDMap = (function () {
   const RING5_W = 18.0; // Жирное 5-е финальное кольцо перед лавой!
 
   const BELTS = [
-    { id: 1, rows: 3, count: 12, step: 30, rIn: 47,    rOut: 92    }, // 3*15 = 45
-    { id: 2, rows: 3, count: 24, step: 15, rIn: 100.5, rOut: 145.5 }, // 3*15 = 45
-    { id: 3, rows: 4, count: 36, step: 10, rIn: 154,   rOut: 214   }, // 4*15 = 60
-    { id: 4, rows: 4, count: 36, step: 10, rIn: 222.5, rOut: 282.5 }  // 4*15 = 60
+    { id: 1, rows: 3, count: 18, step: 20,      rIn: 47,    rOut: 92    }, // 3*18 = 54
+    { id: 2, rows: 3, count: 30, step: 12,      rIn: 100.5, rOut: 145.5 }, // 3*30 = 90
+    { id: 3, rows: 4, count: 42, step: 360 / 42, rIn: 154,  rOut: 214   }, // 4*42 = 168 (6 островов × 7)
+    { id: 4, rows: 4, count: 54, step: 360 / 54, rIn: 222.5, rOut: 282.5 } // 4*54 = 216 (итого 528)
   ];
 
   const C2_IN = 92,    C2_OUT = 100.5;
@@ -26,11 +26,11 @@ window.TWDMap = (function () {
   const LAVA_RADIUS = 352;
   const GRID_START_DEG = -90;
 
-  // Древние глифы (режим 'glyph')
+  // Древние глифы (режим 'glyph'): 3 дуги по 96° (строго кратно 12° Пояса 2) + 6 Z-лопастей Сюрикена
   const RING2_ARCS = [
-    { id: 0, a0: -75, a1: 15 },
-    { id: 1, a0: 45,  a1: 135 },
-    { id: 2, a0: 165, a1: 255 }
+    { id: 0, a0: -78, a1: 18 },
+    { id: 1, a0: 42,  a1: 138 },
+    { id: 2, a0: 162, a1: 258 }
   ];
   const SHURIKEN_BLADES = Array.from({ length: 6 }, (_, k) => {
     const base = -90 + k * 60;
@@ -51,10 +51,37 @@ window.TWDMap = (function () {
   function keySeg(bId, rayIdx, rowIdx) { return `${bId}:${rayIdx}:${rowIdx}`; }
   function keyCell(bId, colIdx, rowIdx) { return `${bId}:${colIdx}:${rowIdx}`; }
 
-  function isOnAncientRadialCanal(mapLayout, bId, deg) {
+  // Углы ячейки (a0, a1) с раздвижкой 6 островов Пояса 3 под жирные радиальные перегородки
+  function getCellAngles(b, colIdx, rMid) {
+    const r = rMid || ((b.rIn + b.rOut) / 2);
+    if (b.id === 3) {
+      const perIsland = b.count / 6; // 7
+      const islandIdx = Math.floor(colIdx / perIsland);
+      const localCol = colIdx % perIsland;
+      const halfGapDeg = radToDeg(((CANAL_W + 2.5) / 2) / r);
+      const islStart = -60 + islandIdx * 60 + halfGapDeg;
+      const islEnd = -60 + (islandIdx + 1) * 60 - halfGapDeg;
+      const localStep = (islEnd - islStart) / perIsland;
+      return {
+        a0: islStart + localCol * localStep,
+        a1: islStart + (localCol + 1) * localStep
+      };
+    }
+    return {
+      a0: GRID_START_DEG + colIdx * b.step,
+      a1: GRID_START_DEG + (colIdx + 1) * b.step
+    };
+  }
+
+  function getRayDeg(b, rayIdx, rMid) {
+    return getCellAngles(b, rayIdx, rMid).a0;
+  }
+
+  function isOnAncientRadialCanal(mapLayout, bId, deg, rayIdx) {
     if (bId !== 3) return false;
-    if (mapLayout === 'glyph') return SHURIKEN_BLADES.some(bl => angleDiff(deg, bl.stepDeg) < 0.5);
-    return ISLAND_CANALS.some(cDeg => angleDiff(deg, cDeg) < 0.5);
+    if (rayIdx !== undefined && rayIdx % (BELTS[2].count / 6) === 0) return true;
+    if (mapLayout === 'glyph') return SHURIKEN_BLADES.some(bl => angleDiff(deg, bl.stepDeg) < 2.2);
+    return ISLAND_CANALS.some(cDeg => angleDiff(deg, cDeg) < 2.2);
   }
 
   function getHalfSpanDeg(waterLevel, ringNum) {
@@ -67,10 +94,11 @@ window.TWDMap = (function () {
   function computeWaterState(state) {
     const { builtSegs, waterLevel, mapLayout } = state;
     const wateredSegs = new Set();
+    const b1 = BELTS[0], b2 = BELTS[1], b3 = BELTS[2], b4 = BELTS[3];
 
     if (waterLevel <= 0) {
       // На уровне 0 вода есть только у Пирамиды (ров) и пробивает ручьи максимум на 1 секцию (ряд 0 Пояса 1)
-      for (let i = 0; i < 12; i++) {
+      for (let i = 0; i < b1.count; i++) {
         const k = keySeg(1, i, 0);
         if (builtSegs.has(k)) wateredSegs.add(k);
       }
@@ -81,8 +109,8 @@ window.TWDMap = (function () {
     }
 
     // 1. Пояс 1 (от Кольца 1 наружу)
-    for (let i = 0; i < 12; i++) {
-      for (let r = 0; r < 3; r++) {
+    for (let i = 0; i < b1.count; i++) {
+      for (let r = 0; r < b1.rows; r++) {
         const k = keySeg(1, i, r);
         if (builtSegs.has(k)) wateredSegs.add(k); else break;
       }
@@ -93,9 +121,9 @@ window.TWDMap = (function () {
     let isR2At;
     if (mapLayout === 'glyph') {
       for (const arc of RING2_ARCS) {
-        for (let i = 0; i < 12; i++) {
-          if (!wateredSegs.has(keySeg(1, i, 2))) continue;
-          if (inArc(-90 + i * 30, arc.a0 - 1, arc.a1 + 1)) { fedArcs2.add(arc.id); break; }
+        for (let i = 0; i < b1.count; i++) {
+          if (!wateredSegs.has(keySeg(1, i, b1.rows - 1))) continue;
+          if (inArc(getRayDeg(b1, i), arc.a0 - 1, arc.a1 + 1)) { fedArcs2.add(arc.id); break; }
         }
       }
       isR2At = (deg) => RING2_ARCS.some(a => fedArcs2.has(a.id) && inArc(deg, a.a0 - 1, a.a1 + 1));
@@ -103,19 +131,22 @@ window.TWDMap = (function () {
       const half2 = getHalfSpanDeg(waterLevel, 2);
       isR2At = (deg) => {
         if (half2 < 0) return false;
-        for (let i = 0; i < 12; i++) {
-          if (wateredSegs.has(keySeg(1, i, 2)) && angleDiff(deg, -90 + i * 30) <= half2 + 0.01) return true;
+        for (let i = 0; i < b1.count; i++) {
+          if (wateredSegs.has(keySeg(1, i, b1.rows - 1)) && angleDiff(deg, getRayDeg(b1, i)) <= half2 + 0.01) return true;
         }
         return false;
       };
     }
 
     // 3. Пояс 2
-    const maxRow2 = waterLevel >= 2 ? 3 : 2;
-    for (let i = 0; i < 24; i++) {
-      const deg = -90 + i * 15;
-      const fedAtBase = isR2At(deg) || (i % 2 === 0 && wateredSegs.has(keySeg(1, i / 2, 2)));
-      if (!fedAtBase) continue;
+    const maxRow2 = waterLevel >= 2 ? b2.rows : 2;
+    for (let i = 0; i < b2.count; i++) {
+      const deg = getRayDeg(b2, i);
+      let directFromB1 = false;
+      for (let j = 0; j < b1.count; j++) {
+        if (wateredSegs.has(keySeg(1, j, b1.rows - 1)) && angleDiff(deg, getRayDeg(b1, j)) < 1.5) { directFromB1 = true; break; }
+      }
+      if (!isR2At(deg) && !directFromB1) continue;
       for (let r = 0; r < maxRow2; r++) {
         const k = keySeg(2, i, r);
         if (builtSegs.has(k)) wateredSegs.add(k); else break;
@@ -128,9 +159,9 @@ window.TWDMap = (function () {
     if (mapLayout === 'glyph') {
       if (waterLevel >= 2) {
         for (const bl of SHURIKEN_BLADES) {
-          for (let i = 0; i < 24; i++) {
-            if (!wateredSegs.has(keySeg(2, i, 2))) continue;
-            if (inArc(-90 + i * 15, bl.inA0 - 1, bl.stepDeg + 1)) { fedBlades.add(bl.id); break; }
+          for (let i = 0; i < b2.count; i++) {
+            if (!wateredSegs.has(keySeg(2, i, b2.rows - 1))) continue;
+            if (inArc(getRayDeg(b2, i), bl.inA0 - 1, bl.stepDeg + 1)) { fedBlades.add(bl.id); break; }
           }
         }
       }
@@ -140,25 +171,32 @@ window.TWDMap = (function () {
       const half3 = getHalfSpanDeg(waterLevel, 3);
       isR3At = (deg) => {
         if (half3 < 0) return false;
-        for (let i = 0; i < 24; i++) {
-          if (wateredSegs.has(keySeg(2, i, 2)) && angleDiff(deg, -90 + i * 15) <= half3 + 0.01) return true;
+        for (let i = 0; i < b2.count; i++) {
+          if (wateredSegs.has(keySeg(2, i, b2.rows - 1)) && angleDiff(deg, getRayDeg(b2, i)) <= half3 + 0.01) return true;
         }
         return false;
       };
     }
 
-    // 5. Пояс 3 (рукотворные отростки)
-    for (let i = 0; i < 36; i++) {
-      const deg = -90 + i * 10;
-      if (isR3At(deg) || (waterLevel >= 2 && (i * 10) % 15 === 0 && wateredSegs.has(keySeg(2, (i * 10) / 15, 2)))) {
-        const maxR3 = waterLevel >= 3 ? 4 : 2;
+    // 5. Пояс 3 (рукотворные отростки внутри 6 островов)
+    for (let i = 0; i < b3.count; i++) {
+      if (i % (b3.count / 6) === 0) continue; // край острова у жирной древней канавы
+      const deg = getRayDeg(b3, i);
+      let directFromB2 = false;
+      if (waterLevel >= 2) {
+        for (let j = 0; j < b2.count; j++) {
+          if (wateredSegs.has(keySeg(2, j, b2.rows - 1)) && angleDiff(deg, getRayDeg(b2, j)) < 1.5) { directFromB2 = true; break; }
+        }
+      }
+      if (isR3At(deg) || directFromB2) {
+        const maxR3 = waterLevel >= 3 ? b3.rows : 2;
         for (let r = 0; r < maxR3; r++) {
           const k = keySeg(3, i, r);
           if (builtSegs.has(k)) wateredSegs.add(k); else break;
         }
       }
       if (mapLayout === 'glyph' && isR4At(deg)) {
-        for (let r = 3; r >= 0; r--) {
+        for (let r = b3.rows - 1; r >= 0; r--) {
           const k = keySeg(3, i, r);
           if (builtSegs.has(k)) wateredSegs.add(k); else break;
         }
@@ -172,19 +210,24 @@ window.TWDMap = (function () {
         for (const cDeg of ISLAND_CANALS) {
           if (isR3At(cDeg) && angleDiff(deg, cDeg) <= half4 + 0.01) return true;
         }
-        for (let i = 0; i < 36; i++) {
-          if (wateredSegs.has(keySeg(3, i, 3)) && angleDiff(deg, -90 + i * 10) <= half4 + 0.01) return true;
+        for (let i = 0; i < b3.count; i++) {
+          if (wateredSegs.has(keySeg(3, i, b3.rows - 1)) && angleDiff(deg, getRayDeg(b3, i)) <= half4 + 0.01) return true;
         }
         return false;
       };
     }
 
     // 6. Пояс 4
-    const maxRow4 = waterLevel >= 4 ? 4 : (waterLevel === 3 ? 2 : 0);
-    for (let i = 0; i < 36; i++) {
-      const deg = -90 + i * 10;
-      const fedAtBase = isR4At(deg) || (waterLevel >= 3 && wateredSegs.has(keySeg(3, i, 3)));
-      if (!fedAtBase || maxRow4 === 0) continue;
+    const maxRow4 = waterLevel >= 4 ? b4.rows : (waterLevel === 3 ? 2 : 0);
+    for (let i = 0; i < b4.count; i++) {
+      const deg = getRayDeg(b4, i);
+      let directFromB3 = false;
+      if (waterLevel >= 3) {
+        for (let j = 0; j < b3.count; j++) {
+          if (wateredSegs.has(keySeg(3, j, b3.rows - 1)) && angleDiff(deg, getRayDeg(b3, j)) < 1.5) { directFromB3 = true; break; }
+        }
+      }
+      if ((!isR4At(deg) && !directFromB3) || maxRow4 === 0) continue;
       for (let r = 0; r < maxRow4; r++) {
         const k = keySeg(4, i, r);
         if (builtSegs.has(k)) wateredSegs.add(k); else break;
@@ -194,9 +237,9 @@ window.TWDMap = (function () {
     // 7. Цельное жирное 5-е кольцо
     const isR5At = (deg) => {
       if (waterLevel < 4) return false;
-      for (let i = 0; i < 36; i++) {
-        if (!wateredSegs.has(keySeg(4, i, 3))) continue;
-        if (angleDiff(deg, -90 + i * 10) <= 45.01) return true;
+      for (let i = 0; i < b4.count; i++) {
+        if (!wateredSegs.has(keySeg(4, i, b4.rows - 1))) continue;
+        if (angleDiff(deg, getRayDeg(b4, i)) <= 45.01) return true;
       }
       return false;
     };
@@ -209,7 +252,8 @@ window.TWDMap = (function () {
     if (state.waterLevel <= 0) return b.id === 1 && rowIdx <= 1;
     if (b.id === 1) return true;
     const ws = state.waterCache;
-    const midDeg = GRID_START_DEG + colIdx * b.step + b.step / 2;
+    const ang = getCellAngles(b, colIdx, b.rIn + (rowIdx + 0.5) * ROW_H);
+    const midDeg = (ang.a0 + ang.a1) / 2;
 
     // 1. Остужение от соседнего залитого ручья
     const leftIdx = colIdx;
@@ -292,6 +336,19 @@ window.TWDMap = (function () {
     for (const b of BELTS) {
       if (r >= b.rIn && r < b.rOut) {
         const rowIdx = Math.min(b.rows - 1, Math.floor((r - b.rIn) / ROW_H));
+        const rMid = b.rIn + (rowIdx + 0.5) * ROW_H;
+        if (b.id === 3) {
+          const perIsland = b.count / 6;
+          let rel = (deg - (-60)) % 360;
+          if (rel < 0) rel += 360;
+          const islandIdx = Math.floor(rel / 60) % 6;
+          const halfGapDeg = radToDeg(((CANAL_W + 2.5) / 2) / rMid);
+          const inIsl = rel - islandIdx * 60;
+          if (inIsl < halfGapDeg || inIsl > 60 - halfGapDeg) return null; // клик в жирную перегородку
+          const localStep = (60 - 2 * halfGapDeg) / perIsland;
+          const localCol = Math.min(perIsland - 1, Math.floor((inIsl - halfGapDeg) / localStep));
+          return { belt: b, colIdx: islandIdx * perIsland + localCol, rowIdx };
+        }
         let rel = (deg - GRID_START_DEG) % 360;
         if (rel < 0) rel += 360;
         const colIdx = Math.floor(rel / b.step) % b.count;
@@ -307,22 +364,31 @@ window.TWDMap = (function () {
     for (const b of BELTS) {
       if (r >= b.rIn - 4 && r <= b.rOut + 4) {
         const rowIdx = Math.max(0, Math.min(b.rows - 1, Math.floor((r - b.rIn) / ROW_H)));
-        let rel = (deg - GRID_START_DEG) % 360;
-        if (rel < 0) rel += 360;
-        const rayIdx = Math.round(rel / b.step) % b.count;
-        const rayDeg = GRID_START_DEG + rayIdx * b.step;
-        // Мягкий снап к ближайшей радиальной линии сетки
-        const arcDist = (angleDiff(deg, rayDeg) * Math.PI / 180) * r;
-        if (arcDist > 22) return null;
-        if (isOnAncientRadialCanal(state.mapLayout, b.id, rayDeg)) {
-          return { blocked: true, reason: 'Здесь древняя канава — ручей строить нельзя', b, rayIdx, rowIdx, rayDeg };
-        }
         const r0 = b.rIn + rowIdx * ROW_H;
         const r1 = r0 + ROW_H;
-        const p1 = polar(r0, rayDeg), p2 = polar(r1, rayDeg);
+        const rMid = (r0 + r1) / 2;
+
+        // Проверяем попадание в жирную древнюю канаву в Поясе 3
+        if (b.id === 3 && ISLAND_CANALS.some(cDeg => (angleDiff(deg, cDeg) * Math.PI / 180) * r <= 12)) {
+          return { blocked: true, reason: 'Здесь древняя канава — ручей строить нельзя', b, rayIdx: 0, rowIdx, rayDeg: deg };
+        }
+
+        let bestIdx = 0, bestDiff = 999, bestDeg = 0;
+        for (let i = 0; i < b.count; i++) {
+          if (b.id === 3 && i % (b.count / 6) === 0) continue; // край острова — не луч
+          const rd = getRayDeg(b, i, rMid);
+          const d = angleDiff(deg, rd);
+          if (d < bestDiff) { bestDiff = d; bestIdx = i; bestDeg = rd; }
+        }
+        const arcDist = (bestDiff * Math.PI / 180) * r;
+        if (arcDist > 22) return null;
+        if (isOnAncientRadialCanal(state.mapLayout, b.id, bestDeg, bestIdx)) {
+          return { blocked: true, reason: 'Здесь древняя канава — ручей строить нельзя', b, rayIdx: bestIdx, rowIdx, rayDeg: bestDeg };
+        }
+        const p1 = polar(r0, bestDeg), p2 = polar(r1, bestDeg);
         return {
-          blocked: false, b, rayIdx, rowIdx, rayDeg,
-          key: keySeg(b.id, rayIdx, rowIdx),
+          blocked: false, b, rayIdx: bestIdx, rowIdx, rayDeg: bestDeg,
+          key: keySeg(b.id, bestIdx, rowIdx),
           p1, p2, x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2
         };
       }
@@ -333,11 +399,14 @@ window.TWDMap = (function () {
   // Геометрия дугового здания (spanW × spanH ячеек)
   function getBuildingGeometry(beltId, colStart, rowStart, spanW, spanH) {
     const b = BELTS[beltId - 1];
-    const a0 = GRID_START_DEG + colStart * b.step + 0.7;
-    const a1 = GRID_START_DEG + (colStart + spanW) * b.step - 0.7;
     const rIn = b.rIn + rowStart * ROW_H + 1.5;
     const rOut = b.rIn + (rowStart + spanH) * ROW_H - 1.5;
     const midR = (rIn + rOut) / 2;
+    const ang0 = getCellAngles(b, colStart, midR);
+    const ang1 = getCellAngles(b, (colStart + spanW - 1) % b.count, midR);
+    const a0 = ang0.a0 + 0.5;
+    let a1 = ang1.a1 - 0.5;
+    if (a1 < a0) a1 += 360;
     const midDeg = (a0 + a1) / 2;
     const center = polar(midR, midDeg);
 
@@ -350,7 +419,7 @@ window.TWDMap = (function () {
     return { beltId, colStart, rowStart, spanW, spanH, a0, a1, rIn, rOut, midR, midDeg, x: center.x, y: center.y, cellKeys };
   }
 
-  // Проверка размещения здания со снэппингом к 396-ячеечной сетке
+  // Проверка размещения здания со снэппингом к 528-ячеечной сетке (18/30/42/54)
   function canPlaceBuilding(typeId, x, y, state) {
     const def = window.TWD_CONFIG.BUILDINGS[typeId];
     if (!def || !def.buildable) return { ok: false, reason: 'Нельзя построить' };
@@ -381,23 +450,16 @@ window.TWDMap = (function () {
     if (rowStart + spanH > b.rows) rowStart = b.rows - spanH;
     let colStart = hit.colIdx;
 
-    // Если spanW=2 пересекает древнюю толстую канаву в Поясе 3 — пробуем сдвинуться на -1
-    if (spanW === 2 && b.id === 3) {
-      const midBoundary = GRID_START_DEG + ((colStart + 1) % b.count) * b.step;
-      if (isOnAncientRadialCanal(state.mapLayout, b.id, midBoundary)) {
-        colStart = (colStart - 1 + b.count) % b.count;
+    // В Поясе 3 (6 островов × 7 ячеек) сдвигаем colStart внутрь острова, чтобы не перепрыгнуть жирную перегородку
+    if (b.id === 3 && spanW > 1) {
+      const perIsland = b.count / 6;
+      const localCol = colStart % perIsland;
+      if (localCol + spanW > perIsland) {
+        colStart = Math.floor(colStart / perIsland) * perIsland + (perIsland - spanW);
       }
     }
 
     const geom = getBuildingGeometry(b.id, colStart, rowStart, spanW, spanH);
-
-    // Проверка, что не перекрываем древнюю канаву по центру здания
-    if (spanW === 2 && b.id === 3) {
-      const midBoundary = GRID_START_DEG + ((colStart + 1) % b.count) * b.step;
-      if (isOnAncientRadialCanal(state.mapLayout, b.id, midBoundary)) {
-        return { ok: false, geom, reason: 'Пересекает древнюю канаву' };
-      }
-    }
 
     // Проверка прохлады всех требуемых ячеек
     for (let dr = 0; dr < spanH; dr++) {
@@ -472,7 +534,7 @@ window.TWDMap = (function () {
     PLATEAU_RADIUS, LAVA_RADIUS, GRID_START_DEG,
     RING2_ARCS, SHURIKEN_BLADES, ISLAND_CANALS,
     degToRad, radToDeg, normDeg, angleDiff, inArc, polar, toPolar,
-    keySeg, keyCell, isOnAncientRadialCanal, computeWaterState,
+    keySeg, keyCell, getCellAngles, getRayDeg, isOnAncientRadialCanal, computeWaterState,
     isCellWaterCooled, initCellTemps, updateCellTemps, getCellTemp, isCellCooled,
     getCellAt, findNearestStreamSeg, getBuildingGeometry, canPlaceBuilding,
     createStarterPiles, getPointBeltAndRow, createFernMask, trampleFern

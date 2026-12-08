@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TWD — Лаборатория плотности радиальной сетки</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #12100e;
+      color: #f3ede2;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+      user-select: none;
+    }
+    #canvas-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      min-width: 0;
+    }
+    canvas {
+      max-width: 100%;
+      max-height: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      box-shadow: 0 0 42px rgba(234, 88, 12, 0.25);
+    }
+    #panel {
+      width: 340px;
+      background: #1c1917;
+      border-left: 1px solid #3a322c;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+      font-size: 12.5px;
+    }
+    h1 { font-size: 15px; color: #fef3c7; }
+    .sub { font-size: 11.5px; color: #a8a29e; line-height: 1.35; }
+    .card {
+      background: #24201d;
+      border: 1px solid #3a322c;
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card-title { font-size: 12px; font-weight: 700; color: #fde68a; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 5px; }
+    .btn {
+      background: #292524;
+      color: #e7e5e4;
+      border: 1px solid #57534e;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .btn:hover { background: #3f3834; border-color: #fbbf24; }
+    .btn.active { background: #0284c7; border-color: #38bdf8; color: #fff; font-weight: 700; }
+
+    .slider-block { display: flex; flex-direction: column; gap: 3px; }
+    .slider-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+    .slider-head b { color: #38bdf8; font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: #38bdf8; cursor: pointer; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+    th, td { padding: 4px 4px; text-align: center; border-bottom: 1px solid #3a322c; }
+    th { color: #a8a29e; font-weight: 600; font-size: 10.5px; }
+    .ok { color: #4ade80; font-weight: 700; }
+    .warn { color: #fbbf24; font-weight: 700; }
+    .bad { color: #f87171; font-weight: 700; }
+
+    .summary-pill {
+      background: #171412;
+      border: 1px solid #44403c;
+      border-radius: 6px;
+      padding: 7px 10px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+    }
+    label.chk { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 12px; color: #e7e5e4; }
+    .copy-box {
+      background: #141210;
+      border: 1px solid #3a322c;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: monospace;
+      font-size: 11.5px;
+      color: #a5f3fc;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-wrap">
+    <canvas id="c" width="760" height="760"></canvas>
+  </div>
+
+  <div id="panel">
+    <a id="link-back-game" href="index.html" class="btn active" style="text-decoration:none; text-align:center; padding:6px 10px;">← Вернуться в лайт-игру</a>
+    <div>
+      <h1>🧭 Лаборатория плотности сетки</h1>
+      <div class="sub">Крути число секторов на каждом поясе и смотри вживую, как выравнивается размер ячеек и эталонных зданий.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Раскладка и пресеты</div>
+      <div class="btn-row">
+        <button class="btn active" id="lay-even">⭕ Ровные кольца</button>
+        <button class="btn" id="lay-glyph">✨ Глиф (Сюрикен)</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn active" data-preset="18,30,42,54">⭐ Канон 18/30/42/54</button>
+        <button class="btn" data-preset="12,24,36,36">Старый 12/24/36/36</button>
+        <button class="btn" data-preset="18,30,48,60">18/30/48/60</button>
+        <button class="btn" data-preset="18,24,36,48">18/24/36/48</button>
+        <button class="btn" data-preset="12,18,30,42">12/18/30/42</button>
+      </div>
+      <label class="chk">
+        <input type="checkbox" id="chk-buildings" checked />
+        Показать эталонные здания (1×1, 2×1, 2×2)
+      </label>
+      <div class="btn-row">
+        <button class="btn" id="btn-rand-city">🎲 Рандомная застройка</button>
+        <button class="btn" id="btn-clear-city">🧹 Очистить</button>
+      </div>
+      <label class="chk">
+        <input type="checkbox" id="chk-heatmap" />
+        Подсветка перекоса размера ячеек
+      </label>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Секторов по окружности (кратно 6)</div>
+      <div class="slider-block">
+        <div class="slider-head"><span>Пояс 1 (у Пирамиды, 3 ряда)</span><b id="v1">18</b></div>
+        <input type="range" id="s1" min="6" max="36" step="6" value="18" />
+      </div>
+      <div class="slider-block">
+        <div class="slider-head"><span>Пояс 2 (между 2 и 3 кольцом, 3 ряда)</span><b id="v2">30</b></div>
+        <input type="range" id="s2" min="12" max="54" step="6" value="30" />
+      </div>
+      <div class="slider-block">
+        <div class="slider-head"><span>Пояс 3 (острова / Сюрикен, 4 ряда)</span><b id="v3">48</b></div>
+        <input type="range" id="s3" min="18" max="72" step="6" value="48" />
+      </div>
+      <div class="slider-block">
+        <div class="slider-head"><span>Пояс 4 (внешний у 5-го кольца, 4 ряда)</span><b id="v4">60</b></div>
+        <input type="range" id="s4" min="18" max="84" step="6" value="60" />
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Реальный размер ячейки (высота ряда = 15 px)</div>
+      <table>
+        <thead>
+          <tr><th>Пояс</th><th>Сект.</th><th>Ширина (px)</th><th>Пропорция</th><th>Клеток</th></tr>
+        </thead>
+        <tbody id="metrics-body"></tbody>
+      </table>
+      <div class="summary-pill">
+        <span>Всего ячеек (14 колец):</span>
+        <b id="total-cells" style="color:#38bdf8;">576</b>
+      </div>
+      <div class="copy-box" id="config-code">Сектора: 18 / 30 / 48 / 60</div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 760, CX = 380, CY = 380;
+
+    // Геометрия 5-кольцевого плато (масштаб как в TWD Light)
+    const PYR_R = 40;
+    const MOAT_W = 9.5;
+    const ROW_H = 15.8;
+    const CANAL_W = 9;
+    const RING5_W = 19;
+    const START_DEG = -90;
+
+    const beltGeom = [
+      { id: 1, rows: 3, rIn: 49.5,  rOut: 49.5 + 3 * ROW_H },
+      { id: 2, rows: 3, rIn: 49.5 + 3 * ROW_H + CANAL_W, rOut: 49.5 + 6 * ROW_H + CANAL_W },
+      { id: 3, rows: 4, rIn: 49.5 + 6 * ROW_H + 2 * CANAL_W, rOut: 49.5 + 10 * ROW_H + 2 * CANAL_W },
+      { id: 4, rows: 4, rIn: 49.5 + 10 * ROW_H + 3 * CANAL_W, rOut: 49.5 + 14 * ROW_H + 3 * CANAL_W }
+    ];
+    const C2_IN = beltGeom[0].rOut, C2_OUT = beltGeom[1].rIn;
+    const C3_IN = beltGeom[1].rOut, C3_OUT = beltGeom[2].rIn;
+    const C4_IN = beltGeom[2].rOut, C4_OUT = beltGeom[3].rIn;
+    const C5_IN = beltGeom[3].rOut, C5_OUT = C5_IN + RING5_W;
+    const LAVA_R = C5_OUT + 48;
+
+    const state = {
+      layout: 'even',
+      counts: [18, 30, 42, 54],
+      showBuildings: true,
+      showHeatmap: false,
+      randomCity: null,
+      cam: { zoom: 1, x: 0, y: 0 },
+      panning: false,
+      panStart: { sx: 0, sy: 0, cx: 0, cy: 0 }
+    };
+
+    const CITY_TEMPLATES = [
+      { w: 2, h: 2, color: '#4d9a3e', label: 'Ферма',  weight: 20 },
+      { w: 2, h: 2, color: '#7c5e3c', label: 'Лесоп.', weight: 16 },
+      { w: 2, h: 2, color: '#d99b26', label: 'Копал',  weight: 12 },
+      { w: 2, h: 2, color: '#2d9cdb', label: 'Баня',   weight: 8  },
+      { w: 2, h: 1, color: '#c25938', label: 'Кухня',  weight: 14 },
+      { w: 2, h: 1, color: '#9b51e0', label: 'Алтарь', weight: 12 },
+      { w: 1, h: 1, color: '#b47b48', label: 'Хиж.',   weight: 30 },
+      { w: 1, h: 1, color: '#0891b2', label: 'Нак.',   weight: 8  }
+    ];
+
+    function generateRandomCity() {
+      const list = [];
+      const totalW = CITY_TEMPLATES.reduce((s, t) => s + t.weight, 0);
+      const pickTemplate = () => {
+        let r = Math.random() * totalW;
+        for (const t of CITY_TEMPLATES) { r -= t.weight; if (r <= 0) return t; }
+        return CITY_TEMPLATES[0];
+      };
+
+      for (let bi = 0; bi < 4; bi++) {
+        const b = beltGeom[bi];
+        const cnt = state.counts[bi];
+        const used = new Set();
+        const perIsland = cnt / 6;
+
+        // Случайный обход ячеек пояса для плотной живой застройки (~70%)
+        const coords = [];
+        for (let r = 0; r < b.rows; r++) for (let c = 0; c < cnt; c++) coords.push([c, r]);
+        for (let i = coords.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [coords[i], coords[j]] = [coords[j], coords[i]];
+        }
+
+        for (const [c, r] of coords) {
+          if (used.has(`${c}:${r}`)) continue;
+          if (Math.random() < 0.24) continue; // оставляем живые просветы
+
+          // Пробуем 3 раза подобрать подходящее по размеру здание
+          for (let tries = 0; tries < 3; tries++) {
+            const tpl = tries < 2 ? pickTemplate() : CITY_TEMPLATES[6]; // фолбэк 1×1 Хижина
+            if (r + tpl.h > b.rows) continue;
+            if (bi === 2 && (c % perIsland) + tpl.w > perIsland) continue; // не перепрыгивать перегородку острова
+
+            let ok = true;
+            for (let dr = 0; dr < tpl.h && ok; dr++) {
+              for (let dc = 0; dc < tpl.w && ok; dc++) {
+                if (used.has(`${(c + dc) % cnt}:${r + dr}`)) ok = false;
+              }
+            }
+            if (!ok) continue;
+
+            for (let dr = 0; dr < tpl.h; dr++) {
+              for (let dc = 0; dc < tpl.w; dc++) used.add(`${(c + dc) % cnt}:${r + dr}`);
+            }
+            list.push({ bi, col: c, row: r, w: tpl.w, h: tpl.h, color: tpl.color, label: tpl.label });
+            break;
+          }
+        }
+      }
+      state.randomCity = list;
+    }
+
+    const degToRad = d => (d * Math.PI) / 180;
+    const radToDeg = r => (r * 180) / Math.PI;
+    const polar = (r, d) => ({ x: CX + r * Math.cos(degToRad(d)), y: CY + r * Math.sin(degToRad(d)) });
+
+    // Углы ячейки (a0, a1) с учётом раздвижки 6 островов Пояса 3 под жирные радиальные перегородки
+    function getCellAngles(bi, count, colIdx, rMid) {
+      if (bi === 2) {
+        // 6 островов по 60°, перегородки на углах -60, 0, 60, 120, 180, 240 (в обоих режимах!)
+        const perIsland = count / 6;
+        const islandIdx = Math.floor(colIdx / perIsland);
+        const localCol = colIdx % perIsland;
+        // Половина угловой ширины жирной канавы + борта на данном радиусе
+        const halfGapDeg = radToDeg(((CANAL_W + 2.5) / 2) / rMid);
+        const islStart = -60 + islandIdx * 60 + halfGapDeg;
+        const islEnd = -60 + (islandIdx + 1) * 60 - halfGapDeg;
+        const localStep = (islEnd - islStart) / perIsland;
+        return {
+          a0: islStart + localCol * localStep,
+          a1: islStart + (localCol + 1) * localStep
+        };
+      }
+      const step = 360 / count;
+      return {
+        a0: START_DEG + colIdx * step,
+        a1: START_DEG + (colIdx + 1) * step
+      };
+    }
+
+    function traceArc(rIn, rOut, a0, a1) {
+      ctx.beginPath();
+      ctx.arc(CX, CY, rOut, degToRad(a0), degToRad(a1), false);
+      ctx.arc(CX, CY, rIn, degToRad(a1), degToRad(a0), true);
+      ctx.closePath();
+    }
+
+    function drawSampleBuilding(bi, b, count, colStart, rowStart, spanW, spanH, color, label) {
+      const rIn = b.rIn + rowStart * ROW_H + 1.5;
+      const rOut = b.rIn + (rowStart + spanH) * ROW_H - 1.5;
+      const rMid = (rIn + rOut) / 2;
+      // Для Пояса 3 следим, чтобы здание не пересекало перегородку между островами
+      let c0 = colStart;
+      if (bi === 2 && spanW > 1) {
+        const perIsland = count / 6;
+        if ((c0 % perIsland) + spanW > perIsland) c0 = Math.floor(c0 / perIsland) * perIsland;
+      }
+      const ang0 = getCellAngles(bi, count, c0, rMid);
+      const ang1 = getCellAngles(bi, count, (c0 + spanW - 1) % count, rMid);
+      const a0 = ang0.a0 + 0.5;
+      const a1 = ang1.a1 - 0.5;
+      traceArc(rIn, rOut, a0, a1);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      const mid = polar(rMid, (a0 + a1) / 2);
+      ctx.save();
+      ctx.translate(mid.x, mid.y);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 9px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, 0, 0);
+      ctx.restore();
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, W, W);
+
+      ctx.save();
+      ctx.translate(CX + state.cam.x, CY + state.cam.y);
+      ctx.scale(state.cam.zoom, state.cam.zoom);
+      ctx.translate(-CX, -CY);
+
+      // Лава
+      const grad = ctx.createRadialGradient(CX, CY, C5_OUT - 4, CX, CY, LAVA_R);
+      grad.addColorStop(0, '#991b1b');
+      grad.addColorStop(0.5, '#ea580c');
+      grad.addColorStop(1, '#450a0a');
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(CX, CY, LAVA_R, 0, Math.PI * 2); ctx.fill();
+
+      // Основа плато
+      ctx.fillStyle = '#2d6a4f';
+      ctx.beginPath(); ctx.arc(CX, CY, C5_OUT, 0, Math.PI * 2); ctx.fill();
+
+      // Цельное 5-е кольцо
+      traceArc(C5_IN, C5_OUT, 0, 360);
+      ctx.fillStyle = '#00d4ff';
+      ctx.fill();
+
+      // Ячейки всех 4 поясов
+      for (let bi = 0; bi < 4; bi++) {
+        const b = beltGeom[bi];
+        const count = state.counts[bi];
+        for (let r = 0; r < b.rows; r++) {
+          const r0 = b.rIn + r * ROW_H, r1 = r0 + ROW_H;
+          const rMid = (r0 + r1) / 2;
+          const usableCirc = (2 * Math.PI * rMid) - (bi === 2 ? 6 * (CANAL_W + 2.5) : 0);
+          const cellW = usableCirc / count;
+          const ratio = cellW / ROW_H; // 1.0 = идеальный квадрат
+
+          let fillColor = bi % 2 === 0 ? '#2d6a4f' : '#255942';
+          if (state.showHeatmap) {
+            if (ratio >= 1.1 && ratio <= 1.9) fillColor = '#15803d';
+            else if (ratio > 1.9 && ratio <= 2.4) fillColor = '#a16207';
+            else if (ratio < 1.1 && ratio >= 0.8) fillColor = '#0f766e';
+            else fillColor = '#991b1b';
+          }
+
+          for (let c = 0; c < count; c++) {
+            const { a0, a1 } = getCellAngles(bi, count, c, rMid);
+            traceArc(r0, r1, a0, a1);
+            ctx.fillStyle = fillColor;
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.24)';
+            ctx.lineWidth = 0.85;
+            ctx.stroke();
+          }
+        }
+      }
+
+      // Кольца 2, 3, 4
+      if (state.layout === 'even') {
+        for (const [rIn, rOut] of [[C2_IN, C2_OUT], [C3_IN, C3_OUT], [C4_IN, C4_OUT]]) {
+          traceArc(rIn, rOut, 0, 360);
+          ctx.fillStyle = '#00d4ff';
+          ctx.fill();
+        }
+        // 6 толстых канав островов между 3 и 4 кольцом
+        for (const deg of [-60, 0, 60, 120, 180, 240]) {
+          const p1 = polar(C3_OUT - 2, deg), p2 = polar(C4_IN + 2, deg);
+          ctx.strokeStyle = '#1c1917'; ctx.lineWidth = CANAL_W + 2.5;
+          ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+          ctx.strokeStyle = '#00d4ff'; ctx.lineWidth = CANAL_W - 0.6;
+          ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+        }
+      } else {
+        // Глиф: 3 дуги Кольца 2 (подстраиваем под шаг Пояса 2, кратно 120°)
+        const step2 = 360 / state.counts[1];
+        const gapCells = Math.max(1, Math.round(24 / step2));
+        const arcSpan = 120 - gapCells * step2;
+        for (let k = 0; k < 3; k++) {
+          const a0 = -90 + k * 120 + (gapCells * step2) / 2;
+          traceArc(C2_IN, C2_OUT, a0, a0 + arcSpan);
+          ctx.fillStyle = '#00d4ff';
+          ctx.fill();
+          ctx.strokeStyle = '#1c1917'; ctx.lineWidth = 1.6; ctx.stroke();
+        }
+        // 6 Z-лопастей Сюрикена (шаг 60°, излом на +30°)
+        const r3Mid = (C3_IN + C3_OUT) / 2, r4Mid = (C4_IN + C4_OUT) / 2;
+        for (let k = 0; k < 6; k++) {
+          const inA0 = -90 + k * 60, stepDeg = inA0 + 30, outA1 = inA0 + 60;
+          const pOut = polar(r4Mid, stepDeg);
+          ctx.save();
+          ctx.lineCap = 'square'; ctx.lineJoin = 'miter';
+          ctx.beginPath();
+          ctx.arc(CX, CY, r3Mid, degToRad(inA0), degToRad(stepDeg), false);
+          ctx.lineTo(pOut.x, pOut.y);
+          ctx.arc(CX, CY, r4Mid, degToRad(stepDeg), degToRad(outA1), false);
+          ctx.strokeStyle = '#1c1917'; ctx.lineWidth = CANAL_W + 2.5; ctx.stroke();
+          ctx.strokeStyle = '#00d4ff'; ctx.lineWidth = CANAL_W - 0.8; ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Кольцо 1 (ров Пирамиды)
+      ctx.strokeStyle = '#00e5ff';
+      ctx.lineWidth = MOAT_W;
+      ctx.beginPath(); ctx.arc(CX, CY, PYR_R + MOAT_W / 2, 0, Math.PI * 2); ctx.stroke();
+
+      // Здания: либо рандомная застройка города, либо эталонные (1×1, 2×1, 2×2)
+      if (state.randomCity) {
+        for (const bld of state.randomCity) {
+          drawSampleBuilding(bld.bi, beltGeom[bld.bi], state.counts[bld.bi], bld.col, bld.row, bld.w, bld.h, bld.color, bld.label);
+        }
+      } else if (state.showBuildings) {
+        for (let bi = 0; bi < 4; bi++) {
+          const b = beltGeom[bi];
+          const cnt = state.counts[bi];
+          drawSampleBuilding(bi, b, cnt, 0, 0, 1, 1, '#b47b48', '1×1');
+          drawSampleBuilding(bi, b, cnt, Math.floor(cnt * 0.28), 0, 2, 1, '#c25938', '2×1');
+          drawSampleBuilding(bi, b, cnt, Math.floor(cnt * 0.55), 0, 2, 2, '#4d9a3e', '2×2');
+        }
+      }
+
+      // Пирамида
+      ctx.save(); ctx.translate(CX, CY);
+      ctx.fillStyle = '#4a433d'; ctx.strokeStyle = '#c9b896'; ctx.lineWidth = 2;
+      ctx.fillRect(-27, -27, 54, 54); ctx.strokeRect(-27, -27, 54, 54);
+      ctx.fillStyle = '#635950'; ctx.fillRect(-17, -17, 34, 34); ctx.strokeRect(-17, -17, 34, 34);
+      ctx.fillStyle = '#00e5ff'; ctx.fillRect(-7, -7, 14, 14);
+      ctx.restore();
+
+      // Врата на 12 часах
+      const gate = polar(C5_OUT + 2, -90);
+      ctx.save(); ctx.translate(gate.x, gate.y);
+      ctx.fillStyle = '#292524'; ctx.strokeStyle = '#00e5ff'; ctx.lineWidth = 2.2;
+      ctx.fillRect(-18, -8, 36, 16); ctx.strokeRect(-18, -8, 36, 16);
+      ctx.fillStyle = '#00f5d4'; ctx.beginPath(); ctx.arc(0, 0, 3.6, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      ctx.restore();
+
+      if (state.cam.zoom > 1.02) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(28, 25, 23, 0.8)';
+        ctx.fillRect(14, W - 34, 78, 24);
+        ctx.fillStyle = '#e7e5e4';
+        ctx.font = '12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`🔍 ${state.cam.zoom.toFixed(1)}x`, 53, W - 18);
+        ctx.restore();
+      }
+
+      updateMetrics();
+    }
+
+    function updateMetrics() {
+      const tbody = document.getElementById('metrics-body');
+      tbody.innerHTML = '';
+      let total = 0;
+      for (let bi = 0; bi < 4; bi++) {
+        const b = beltGeom[bi];
+        const cnt = state.counts[bi];
+        const rMid = (b.rIn + b.rOut) / 2;
+        const canalDeduct = bi === 2 ? 6 * (CANAL_W + 2.5) : 0;
+        const wMin = (2 * Math.PI * b.rIn - canalDeduct) / cnt;
+        const wMid = (2 * Math.PI * rMid - canalDeduct) / cnt;
+        const wMax = (2 * Math.PI * b.rOut - canalDeduct) / cnt;
+        const ratio = wMid / ROW_H;
+        const cells = cnt * b.rows;
+        total += cells;
+
+        const cls = (ratio >= 1.1 && ratio <= 1.9) ? 'ok' : (ratio > 2.3 || ratio < 0.8) ? 'bad' : 'warn';
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><b>П${bi + 1}</b></td>
+          <td>${cnt}</td>
+          <td>${wMid.toFixed(1)} <span style="color:#78716c;font-size:10px;">(${wMin.toFixed(0)}..${wMax.toFixed(0)})</span></td>
+          <td class="${cls}">${ratio.toFixed(2)}:1</td>
+          <td>${cells}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+      document.getElementById('total-cells').textContent = total;
+      document.getElementById('config-code').textContent = `Сектора: ${state.counts.join(' / ')} (${total} кл.)`;
+    }
+
+    function syncSliders() {
+      for (let i = 0; i < 4; i++) {
+        document.getElementById('s' + (i + 1)).value = state.counts[i];
+        document.getElementById('v' + (i + 1)).textContent = state.counts[i];
+      }
+      if (state.randomCity) generateRandomCity();
+      render();
+    }
+
+    for (let i = 0; i < 4; i++) {
+      document.getElementById('s' + (i + 1)).addEventListener('input', (e) => {
+        state.counts[i] = Number(e.target.value);
+        document.getElementById('v' + (i + 1)).textContent = state.counts[i];
+        if (state.randomCity) generateRandomCity();
+        render();
+      });
+    }
+
+    document.querySelectorAll('[data-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.counts = btn.dataset.preset.split(',').map(Number);
+        document.querySelectorAll('[data-preset]').forEach(b => b.classList.toggle('active', b === btn));
+        syncSliders();
+      });
+    });
+
+    document.getElementById('lay-even').addEventListener('click', () => {
+      state.layout = 'even';
+      document.getElementById('lay-even').classList.add('active');
+      document.getElementById('lay-glyph').classList.remove('active');
+      render();
+    });
+    document.getElementById('lay-glyph').addEventListener('click', () => {
+      state.layout = 'glyph';
+      document.getElementById('lay-glyph').classList.add('active');
+      document.getElementById('lay-even').classList.remove('active');
+      render();
+    });
+    document.getElementById('chk-buildings').addEventListener('change', (e) => {
+      state.showBuildings = e.target.checked; render();
+    });
+    document.getElementById('btn-rand-city').addEventListener('click', () => {
+      generateRandomCity();
+      document.getElementById('btn-rand-city').classList.add('active');
+      render();
+    });
+    document.getElementById('btn-clear-city').addEventListener('click', () => {
+      state.randomCity = null;
+      document.getElementById('btn-rand-city').classList.remove('active');
+      render();
+    });
+    document.getElementById('chk-heatmap').addEventListener('change', (e) => {
+      state.showHeatmap = e.target.checked; render();
+    });
+
+    // Зум колёсиком в точку под курсором + пан перетаскиванием
+    function getScreenPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        sx: ((e.clientX - rect.left) / rect.width) * W,
+        sy: ((e.clientY - rect.top) / rect.height) * W
+      };
+    }
+    function clampCam() {
+      const c = state.cam;
+      if (c.zoom <= 1.001) { c.zoom = 1; c.x = 0; c.y = 0; return; }
+      const maxPan = CX * (c.zoom - 1);
+      c.x = Math.max(-maxPan, Math.min(maxPan, c.x));
+      c.y = Math.max(-maxPan, Math.min(maxPan, c.y));
+    }
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const { sx, sy } = getScreenPos(e);
+      const c = state.cam, oldZ = c.zoom;
+      const nextZ = Math.max(1.0, Math.min(4.0, oldZ * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
+      const wx = CX + (sx - CX - c.x) / oldZ;
+      const wy = CY + (sy - CY - c.y) / oldZ;
+      c.zoom = nextZ;
+      c.x = sx - CX - (wx - CX) * nextZ;
+      c.y = sy - CY - (wy - CY) * nextZ;
+      clampCam();
+      render();
+    }, { passive: false });
+    canvas.addEventListener('mousedown', (e) => {
+      if (state.cam.zoom <= 1.02) return;
+      const { sx, sy } = getScreenPos(e);
+      state.panning = true;
+      state.panStart = { sx, sy, cx: state.cam.x, cy: state.cam.y };
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!state.panning) return;
+      const { sx, sy } = getScreenPos(e);
+      state.cam.x = state.panStart.cx + (sx - state.panStart.sx);
+      state.cam.y = state.panStart.cy + (sy - state.panStart.sy);
+      clampCam();
+      render();
+    });
+    window.addEventListener('mouseup', () => { state.panning = false; });
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Digit0' || e.code === 'Numpad0') { state.cam = { zoom: 1, x: 0, y: 0 }; render(); }
+    });
+
+    syncSliders();
+  </script>
+</body>
+</html>

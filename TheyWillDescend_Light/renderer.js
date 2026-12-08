@@ -88,7 +88,7 @@ window.TWDRenderer = (function () {
       for (let r = 0; r < b.rows; r++) {
         const r0 = b.rIn + r * M.ROW_H, r1 = r0 + M.ROW_H;
         for (let c = 0; c < b.count; c++) {
-          const a0 = -90 + c * b.step, a1 = a0 + b.step;
+          const { a0, a1 } = M.getCellAngles(b, c, (r0 + r1) / 2);
           const temp = M.getCellTemp(b, c, r, state);
           const cool = temp < ((window.TWD_CONFIG && window.TWD_CONFIG.GROUND_COOL_THRESHOLD) || 0.55);
           traceArcSector(ctx, r0, r1, a0, a1);
@@ -184,9 +184,9 @@ window.TWDRenderer = (function () {
       const [bIdStr, rayStr, rowStr] = k.split(':');
       const b = M.BELTS[Number(bIdStr) - 1];
       const rayIdx = Number(rayStr), rowIdx = Number(rowStr);
-      const deg = M.GRID_START_DEG + rayIdx * b.step;
       const r0 = b.rIn + rowIdx * M.ROW_H - (rowIdx === 0 ? 2 : 0);
       const r1 = b.rIn + (rowIdx + 1) * M.ROW_H + (rowIdx === b.rows - 1 ? 2 : 0);
+      const deg = M.getRayDeg(b, rayIdx, (r0 + r1) / 2);
       const p1 = M.polar(r0, deg), p2 = M.polar(r1, deg);
       const watered = ws.wateredSegs.has(k);
 
