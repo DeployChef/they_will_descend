@@ -26,12 +26,30 @@ window.TWDMap = (function () {
   const LAVA_RADIUS = 352;
   const GRID_START_DEG = -90;
 
-  // Древние глифы (режим 'glyph'): 3 дуги по 96° (строго кратно 12° Пояса 2) + 6 Z-лопастей Сюрикена
+  // Древние глифы (режим 'glyph'): 3 дуги (подстраиваются под шаг Пояса 2) + 6 Z-лопастей Сюрикена
   const RING2_ARCS = [
     { id: 0, a0: -78, a1: 18 },
     { id: 1, a0: 42,  a1: 138 },
     { id: 2, a0: 162, a1: 258 }
   ];
+
+  function applyBeltCounts(counts) {
+    if (!Array.isArray(counts) || counts.length !== 4) return;
+    for (let i = 0; i < 4; i++) {
+      const n = Math.max(6, Math.min(84, Math.round(Number(counts[i]) / 6) * 6));
+      if (!Number.isFinite(n)) continue;
+      BELTS[i].count = n;
+      BELTS[i].step = 360 / n;
+    }
+    const step2 = BELTS[1].step;
+    const gapCells = Math.max(1, Math.round(24 / step2));
+    const arcSpan = 120 - gapCells * step2;
+    for (let k = 0; k < 3; k++) {
+      const a0 = -90 + k * 120 + (gapCells * step2) / 2;
+      RING2_ARCS[k].a0 = a0;
+      RING2_ARCS[k].a1 = a0 + arcSpan;
+    }
+  }
   const SHURIKEN_BLADES = Array.from({ length: 6 }, (_, k) => {
     const base = -90 + k * 60;
     return { id: k, inA0: base, stepDeg: base + 30, outA1: base + 60 };
@@ -534,7 +552,7 @@ window.TWDMap = (function () {
     PLATEAU_RADIUS, LAVA_RADIUS, GRID_START_DEG,
     RING2_ARCS, SHURIKEN_BLADES, ISLAND_CANALS,
     degToRad, radToDeg, normDeg, angleDiff, inArc, polar, toPolar,
-    keySeg, keyCell, getCellAngles, getRayDeg, isOnAncientRadialCanal, computeWaterState,
+    keySeg, keyCell, applyBeltCounts, getCellAngles, getRayDeg, isOnAncientRadialCanal, computeWaterState,
     isCellWaterCooled, initCellTemps, updateCellTemps, getCellTemp, isCellCooled,
     getCellAt, findNearestStreamSeg, getBuildingGeometry, canPlaceBuilding,
     createStarterPiles, getPointBeltAndRow, createFernMask, trampleFern

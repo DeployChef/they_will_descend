@@ -152,22 +152,29 @@
     .sp-btn.active { background: #0284c7; border-color: #38bdf8; color: #fff; font-weight: 700; }
     .sp-btn:hover { background: #3f3834; }
 
-    /* Шкалы Милости и Довольства внизу основной зоны (под картой) */
+    /* Шкалы Милости и Довольства внизу основной зоны (поверх карты снизу) */
     #map-bottom-hud {
-      width: 100%;
+      position: absolute;
+      bottom: 8px;
+      left: 12px;
+      right: 12px;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 16px;
-      padding: 4px 12px 2px;
-      flex-shrink: 0;
+      pointer-events: none;
+      z-index: 14;
     }
     .gauges {
       display: flex;
       flex: 1;
-      max-width: 560px;
+      max-width: 520px;
       gap: 16px;
       align-items: center;
+      background: rgba(20, 17, 15, 0.82);
+      border: 1px solid #3a322c;
+      border-radius: 8px;
+      padding: 5px 12px;
+      pointer-events: auto;
     }
     .gauge { display: flex; align-items: center; gap: 6px; font-size: 11.5px; white-space: nowrap; flex: 1; }
     .gauge > b { width: 32px; text-align: right; font-variant-numeric: tabular-nums; }
@@ -188,22 +195,17 @@
     }
     #canvas-wrap {
       flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 6px 8px;
-      gap: 4px;
+      display: block;
       position: relative;
       min-width: 0;
       min-height: 0;
+      overflow: hidden;
+      background: radial-gradient(circle at center, #1a1512 0%, #0e0c0a 100%);
     }
     #game-canvas {
-      max-width: 100%;
-      max-height: calc(100% - 28px);
-      aspect-ratio: 1 / 1;
-      border-radius: 50%;
-      box-shadow: 0 0 40px rgba(234, 88, 12, 0.28);
+      width: 100%;
+      height: 100%;
+      display: block;
       cursor: crosshair;
     }
 
@@ -455,13 +457,8 @@
         <button class="sp-btn" data-speed="2">2x</button>
         <button class="sp-btn" data-speed="4">4x</button>
         <button id="btn-debug-toggle" class="sp-btn">⚙ Баланс</button>
+        <a id="link-grid-lab" href="grid_lab.html" class="sp-btn" style="text-decoration:none;" title="Настроить раскладку и плотность сетки">🧭 Сетка</a>
         <button id="btn-restart" class="sp-btn" title="Начать заново">↻</button>
-      </div>
-      <div class="time-controls">
-        <span style="color:#a8a29e; font-size:10.5px;">Карта:</span>
-        <button class="sp-btn active" data-layout="even">⭕ Ровные</button>
-        <button class="sp-btn" data-layout="glyph">✨ Глиф</button>
-        <a id="link-grid-lab" href="grid_lab.html" class="sp-btn" style="text-decoration:none;" title="Открыть лабораторию плотности сетки">🧭 Сетка</a>
       </div>
     </div>
   </div>

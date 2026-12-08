@@ -28,17 +28,21 @@ window.TWDRenderer = (function () {
   }
 
   function render(ctx, state, uiState) {
-    const W = M.WORLD_SIZE, CX = M.CX, CY = M.CY;
+    const CX = M.CX, CY = M.CY;
     const t = performance.now() / 1000;
     const ws = state.waterCache;
 
-    ctx.clearRect(0, 0, W, W);
-
-    // Трансформация камеры (зум колёсиком + пан)
+    const v = (uiState && uiState.view) || { w: M.WORLD_SIZE, h: M.WORLD_SIZE, dpr: 1, baseScale: 1 };
     const cam = (uiState && uiState.cam) || { zoom: 1, x: 0, y: 0 };
+    const scale = v.baseScale * cam.zoom;
+
+    ctx.setTransform(v.dpr, 0, 0, v.dpr, 0, 0);
+    ctx.clearRect(0, 0, v.w, v.h);
+
+    // Полноэкранная трансформация камеры (зум колёсиком + свободный пан без круглой обрезки)
     ctx.save();
-    ctx.translate(CX + cam.x, CY + cam.y);
-    ctx.scale(cam.zoom, cam.zoom);
+    ctx.translate(v.w / 2 + cam.x, (v.h - 14) / 2 + cam.y);
+    ctx.scale(scale, scale);
     ctx.translate(-CX, -CY);
 
     // 1. Внешнее лавовое озеро с пульсацией
@@ -321,7 +325,8 @@ window.TWDRenderer = (function () {
     ctx.globalAlpha = 1;
 
     if (S.isNight(state) && !state.atlasCutscene.active) {
-      ctx.fillStyle = 'rgba(10, 15, 38, 0.34)'; ctx.fillRect(0, 0, W, W);
+      ctx.fillStyle = 'rgba(10, 15, 38, 0.34)';
+      ctx.beginPath(); ctx.arc(CX, CY, M.LAVA_RADIUS + 14, 0, Math.PI * 2); ctx.fill();
     }
 
     // 15. Снэп-превью строительства (ручей, снос ручья или дуговое здание)
@@ -379,12 +384,12 @@ window.TWDRenderer = (function () {
 
     if (cam.zoom > 1.02) {
       ctx.save();
-      ctx.fillStyle = 'rgba(28, 25, 23, 0.78)';
-      ctx.fillRect(10, W - 30, 76, 22);
+      ctx.fillStyle = 'rgba(28, 25, 23, 0.82)';
+      ctx.fillRect(12, v.h - 62, 76, 22);
       ctx.fillStyle = '#d6d3d1';
       ctx.font = '11px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(`🔍 ${cam.zoom.toFixed(1)}x`, 48, W - 15);
+      ctx.fillText(`🔍 ${cam.zoom.toFixed(1)}x`, 50, v.h - 47);
       ctx.restore();
     }
   }

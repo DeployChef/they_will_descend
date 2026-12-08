@@ -106,7 +106,7 @@
   </div>
 
   <div id="panel">
-    <a id="link-back-game" href="index.html" class="btn active" style="text-decoration:none; text-align:center; padding:6px 10px;">← Вернуться в лайт-игру</a>
+    <a id="link-back-game" href="index.html" class="btn active" style="text-decoration:none; text-align:center; padding:6px 10px;">← Применить и вернуться в игру</a>
     <div>
       <h1>🧭 Лаборатория плотности сетки</h1>
       <div class="sub">Крути число секторов на каждом поясе и смотри вживую, как выравнивается размер ячеек и эталонных зданий.</div>
@@ -524,12 +524,47 @@
       document.getElementById('config-code').textContent = `Сектора: ${state.counts.join(' / ')} (${total} кл.)`;
     }
 
+    const backLink = document.getElementById('link-back-game');
+    const backBaseHref = backLink ? backLink.getAttribute('href').split('?')[0] : 'index.html';
+
+    function persistConfig() {
+      try {
+        localStorage.setItem('twd_map_cfg', JSON.stringify({ layout: state.layout, counts: state.counts }));
+      } catch (_) {}
+      if (backLink) {
+        backLink.setAttribute('href', `${backBaseHref}?layout=${state.layout}&counts=${state.counts.join(',')}`);
+      }
+    }
+
+    function loadInitialConfig() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('twd_map_cfg') || 'null');
+        if (saved) {
+          if (saved.layout === 'glyph' || saved.layout === 'even') state.layout = saved.layout;
+          if (Array.isArray(saved.counts) && saved.counts.length === 4) state.counts = saved.counts.map(Number);
+        }
+      } catch (_) {}
+      const params = new URLSearchParams(window.location.search);
+      const pLay = params.get('layout');
+      if (pLay === 'glyph' || pLay === 'even') state.layout = pLay;
+      const pCnt = params.get('counts');
+      if (pCnt) {
+        const arr = pCnt.split(',').map(Number).filter(n => Number.isFinite(n) && n >= 6);
+        if (arr.length === 4) state.counts = arr;
+      }
+      document.getElementById('lay-even').classList.toggle('active', state.layout === 'even');
+      document.getElementById('lay-glyph').classList.toggle('active', state.layout === 'glyph');
+      const key = state.counts.join(',');
+      document.querySelectorAll('[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === key));
+    }
+
     function syncSliders() {
       for (let i = 0; i < 4; i++) {
         document.getElementById('s' + (i + 1)).value = state.counts[i];
         document.getElementById('v' + (i + 1)).textContent = state.counts[i];
       }
       if (state.randomCity) generateRandomCity();
+      persistConfig();
       render();
     }
 
@@ -538,6 +573,7 @@
         state.counts[i] = Number(e.target.value);
         document.getElementById('v' + (i + 1)).textContent = state.counts[i];
         if (state.randomCity) generateRandomCity();
+        persistConfig();
         render();
       });
     }
@@ -554,12 +590,14 @@
       state.layout = 'even';
       document.getElementById('lay-even').classList.add('active');
       document.getElementById('lay-glyph').classList.remove('active');
+      persistConfig();
       render();
     });
     document.getElementById('lay-glyph').addEventListener('click', () => {
       state.layout = 'glyph';
       document.getElementById('lay-glyph').classList.add('active');
       document.getElementById('lay-even').classList.remove('active');
+      persistConfig();
       render();
     });
     document.getElementById('chk-buildings').addEventListener('change', (e) => {
@@ -626,6 +664,7 @@
       if (e.code === 'Digit0' || e.code === 'Numpad0') { state.cam = { zoom: 1, x: 0, y: 0 }; render(); }
     });
 
+    loadInitialConfig();
     syncSliders();
   </script>
 </body>

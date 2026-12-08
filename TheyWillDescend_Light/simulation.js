@@ -7,9 +7,10 @@ window.TWDSim = (function () {
     const piles = M.createStarterPiles();
     const fernMask = M.createFernMask();
 
-    // Стартовый лагерь в Поясе 1 (18 секторов, разведены по сторонам от 12 часов)
-    const tentGeom = M.getBuildingGeometry(1, 16, 0, 1, 1);
-    const whGeom = M.getBuildingGeometry(1, 1, 0, 1, 1);
+    // Стартовый лагерь в Поясе 1 (разведены по сторонам от 12 часов при любом числе секторов)
+    const b1Count = M.BELTS[0].count;
+    const tentGeom = M.getBuildingGeometry(1, (b1Count - 2 + b1Count) % b1Count, 0, 1, 1);
+    const whGeom = M.getBuildingGeometry(1, 1 % b1Count, 0, 1, 1);
 
     const buildings = [
       { id: 'b-tent-0', typeId: 'tent', x: tentGeom.x, y: tentGeom.y, beltId: 1, geom: tentGeom, workers: 0, onFire: false, fireProgress: 0, hp: 100, constructing: false, buildProgress: 1, buildTime: 1 },

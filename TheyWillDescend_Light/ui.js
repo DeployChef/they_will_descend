@@ -4,7 +4,36 @@
   const S = window.TWDSim;
   const R = window.TWDRenderer;
 
-  let state = S.createInitialState('even');
+  function loadMapConfig() {
+    let layout = 'even', counts = [18, 30, 42, 54];
+    try {
+      const saved = JSON.parse(localStorage.getItem('twd_map_cfg') || 'null');
+      if (saved) {
+        if (saved.layout === 'glyph' || saved.layout === 'even') layout = saved.layout;
+        if (Array.isArray(saved.counts) && saved.counts.length === 4) counts = saved.counts.map(Number);
+      }
+    } catch (_) {}
+    const params = new URLSearchParams(window.location.search);
+    const pLay = params.get('layout');
+    if (pLay === 'glyph' || pLay === 'even') layout = pLay;
+    const pCnt = params.get('counts');
+    if (pCnt) {
+      const arr = pCnt.split(',').map(Number).filter(n => Number.isFinite(n) && n >= 6);
+      if (arr.length === 4) counts = arr;
+    }
+    try { localStorage.setItem('twd_map_cfg', JSON.stringify({ layout, counts })); } catch (_) {}
+    return { layout, counts };
+  }
+
+  const initialMapCfg = loadMapConfig();
+  M.applyBeltCounts(initialMapCfg.counts);
+  let state = S.createInitialState(initialMapCfg.layout);
+
+  const labLink = document.getElementById('link-grid-lab');
+  if (labLink) {
+    const baseHref = labLink.getAttribute('href').split('?')[0];
+    labLink.setAttribute('href', `${baseHref}?layout=${initialMapCfg.layout}&counts=${M.BELTS.map(b => b.count).join(',')}`);
+  }
   const uiState = {
     buildTool: null,
     pausedBeforeBuild: false,
@@ -14,6 +43,7 @@
     hoverPos: null,
     draggingStream: false,
     cam: { zoom: 1, x: 0, y: 0 },
+    view: { w: 720, h: 720, dpr: 1, baseScale: 1 },
     panning: false,
     panDidMove: false,
     panStart: { sx: 0, sy: 0, cx: 0, cy: 0 }
@@ -346,43 +376,62 @@
     } else overlay.classList.add('hidden');
   }
 
+  function resizeCanvas() {
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+    uiState.view.w = rect.width;
+    uiState.view.h = rect.height;
+    uiState.view.dpr = dpr;
+    uiState.view.baseScale = (Math.min(rect.width, Math.max(120, rect.height - 32)) / M.WORLD_SIZE) * 0.96;
+    clampCamera();
+  }
+  window.addEventListener('resize', resizeCanvas);
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resizeCanvas).observe(canvas);
+
   function getCanvasScreenPos(evt) {
     const rect = canvas.getBoundingClientRect();
     return {
-      sx: ((evt.clientX - rect.left) / rect.width) * M.WORLD_SIZE,
-      sy: ((evt.clientY - rect.top) / rect.height) * M.WORLD_SIZE
+      sx: evt.clientX - rect.left,
+      sy: evt.clientY - rect.top
     };
   }
 
   function getCanvasWorldPos(evt) {
     const { sx, sy } = getCanvasScreenPos(evt);
-    const cam = uiState.cam;
+    const cam = uiState.cam, v = uiState.view;
+    const scale = v.baseScale * cam.zoom;
     return {
-      x: M.CX + (sx - M.CX - cam.x) / cam.zoom,
-      y: M.CY + (sy - M.CY - cam.y) / cam.zoom
+      x: M.CX + (sx - v.w / 2 - cam.x) / scale,
+      y: M.CY + (sy - (v.h - 14) / 2 - cam.y) / scale
     };
   }
 
   function clampCamera() {
-    const cam = uiState.cam;
+    const cam = uiState.cam, v = uiState.view;
     if (cam.zoom <= 1.001) { cam.zoom = 1; cam.x = 0; cam.y = 0; return; }
-    const maxPan = M.CX * (cam.zoom - 1);
-    cam.x = Math.max(-maxPan, Math.min(maxPan, cam.x));
-    cam.y = Math.max(-maxPan, Math.min(maxPan, cam.y));
+    const worldHalfPx = M.LAVA_RADIUS * v.baseScale * cam.zoom;
+    const maxPanX = Math.max(60, worldHalfPx - v.w * 0.25);
+    const maxPanY = Math.max(60, worldHalfPx - v.h * 0.25);
+    cam.x = Math.max(-maxPanX, Math.min(maxPanX, cam.x));
+    cam.y = Math.max(-maxPanY, Math.min(maxPanY, cam.y));
   }
 
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
     const { sx, sy } = getCanvasScreenPos(e);
-    const cam = uiState.cam;
-    const oldZoom = cam.zoom;
+    const cam = uiState.cam, v = uiState.view;
+    const oldScale = v.baseScale * cam.zoom;
     const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
-    const newZoom = Math.max(1.0, Math.min(3.5, oldZoom * factor));
-    const wx = M.CX + (sx - M.CX - cam.x) / oldZoom;
-    const wy = M.CY + (sy - M.CY - cam.y) / oldZoom;
+    const newZoom = Math.max(1.0, Math.min(4.0, cam.zoom * factor));
+    const newScale = v.baseScale * newZoom;
+    const wx = M.CX + (sx - v.w / 2 - cam.x) / oldScale;
+    const wy = M.CY + (sy - (v.h - 14) / 2 - cam.y) / oldScale;
     cam.zoom = newZoom;
-    cam.x = sx - M.CX - (wx - M.CX) * newZoom;
-    cam.y = sy - M.CY - (wy - M.CY) * newZoom;
+    cam.x = sx - v.w / 2 - (wx - M.CX) * newScale;
+    cam.y = sy - (v.h - 14) / 2 - (wy - M.CY) * newScale;
     clampCamera();
     uiState.hoverPos = getCanvasWorldPos(e);
   }, { passive: false });
@@ -592,7 +641,7 @@
   document.getElementById('dbg-give-res').addEventListener('click', () => { state.res.wood += 80; state.res.copal += 40; state.res.rations += 40; state.res.energy = state.res.maxEnergy; S.addLog(state, '[ДЕБАГ] Выданы ресурсы + полная Энергия.', 'info'); updateUI(); });
   document.getElementById('dbg-next-day').addEventListener('click', () => { state.day += 1; state.hour = 7; S.addLog(state, `[ДЕБАГ] Промотка до Дня ${state.day}.`, 'info'); updateUI(); });
 
-  buildConstructionBar(); buildEraTimeline(); renderInspector(); updateUI();
+  resizeCanvas(); buildConstructionBar(); buildEraTimeline(); renderInspector(); updateUI();
   let lastTs = performance.now(), uiAccum = 0;
   function loop(ts) {
     const dt = Math.min(0.1, (ts - lastTs) / 1000); lastTs = ts;
