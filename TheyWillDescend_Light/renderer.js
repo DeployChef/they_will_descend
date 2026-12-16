@@ -235,6 +235,141 @@ window.TWDRenderer = (function () {
     ctx.fillStyle = '#00f5d4'; ctx.beginPath(); ctx.arc(0, 0, 3.6, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
 
+    // 9б. Бесшовные лесные массивы (соседние клетки леса сливаются в единый блок)
+    if (state.forestCells && state.forestCells.size > 0) {
+      // Подложка бесшовного массива (точные границы ячейки без зазоров)
+      for (const fc of state.forestCells.values()) {
+        const b = M.BELTS[fc.beltId - 1];
+        const r0 = b.rIn + fc.rowIdx * M.ROW_H, r1 = r0 + M.ROW_H;
+        const { a0, a1 } = M.getCellAngles(b, fc.colIdx, (r0 + r1) / 2);
+        traceArcSector(ctx, r0 - 0.3, r1 + 0.3, a0 - 0.2, a1 + 0.2);
+        ctx.fillStyle = '#14532d';
+        ctx.fill();
+      }
+      // Кроны деревьев (уменьшаются по мере вырубки клетки)
+      for (const fc of state.forestCells.values()) {
+        const ratio = Math.max(0.28, fc.wood / fc.maxWood);
+        const seed = fc.colIdx * 7 + fc.rowIdx * 13 + fc.beltId * 31;
+        const rCrown = 5.4 * ratio;
+        ctx.fillStyle = '#166534';
+        ctx.beginPath(); ctx.arc(fc.x, fc.y, rCrown + 1.1, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#22c55e';
+        ctx.beginPath();
+        ctx.arc(fc.x + Math.sin(seed) * 2.2, fc.y + Math.cos(seed) * 2.2, rCrown * 0.72, 0, Math.PI * 2);
+        ctx.fill();
+        if (ratio > 0.55) {
+          ctx.fillStyle = '#15803d';
+          ctx.beginPath();
+          ctx.arc(fc.x - Math.cos(seed) * 2.5, fc.y + Math.sin(seed) * 2.0, rCrown * 0.62, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    // 9в. Священные Сейбы (Копал -> Янтарный разлом под Шахту)
+    if (state.ceibas) {
+      for (const cb of state.ceibas) {
+        if (cb.mineBuilt) continue; // Поверх разлома уже стоит Шахта
+        const g = cb.geom;
+        const isSel = uiState.selectedFeatureId === cb.id;
+        if (cb.phase === 'tree') {
+          traceArcSector(ctx, g.rIn, g.rOut, g.a0, g.a1);
+          ctx.fillStyle = '#365314'; ctx.fill();
+          ctx.strokeStyle = isSel ? '#ffffff' : '#d97706'; ctx.lineWidth = isSel ? 2.5 : 1.6; ctx.stroke();
+
+          ctx.save(); ctx.translate(cb.x, cb.y);
+          // Крона гигантской Сейбы с янтарными каплями смолы
+          ctx.fillStyle = '#14532d';
+          ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#4d7c0f';
+          ctx.beginPath(); ctx.arc(-4, -3, 8.5, 0, Math.PI * 2); ctx.arc(5, -2, 8, 0, Math.PI * 2); ctx.arc(0, 5, 8.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#f59e0b';
+          ctx.beginPath(); ctx.arc(0, 0, 4.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fef3c7';
+          ctx.font = 'bold 7.5px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('СЕЙБА', 0, -14);
+          if (cb.amount < cb.maxAmount) {
+            const pct = Math.max(0, cb.amount / cb.maxAmount);
+            ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(-13, 10, 26, 4);
+            ctx.fillStyle = '#fbbf24'; ctx.fillRect(-12, 11, 24 * pct, 2);
+          }
+          ctx.restore();
+        } else {
+          // Янтарный разлом (готов под постройку Шахты Копала!)
+          traceArcSector(ctx, g.rIn, g.rOut, g.a0, g.a1);
+          ctx.fillStyle = '#1c1917'; ctx.fill();
+          ctx.strokeStyle = isSel ? '#ffffff' : '#f59e0b'; ctx.lineWidth = isSel ? 2.8 : 2.0; ctx.stroke();
+          ctx.save(); ctx.translate(cb.x, cb.y);
+          const glow = 0.65 + 0.35 * Math.sin(t * 4);
+          ctx.strokeStyle = `rgba(251, 191, 36, ${glow})`; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.moveTo(-9, -6); ctx.lineTo(-1, 1); ctx.lineTo(10, -4); ctx.moveTo(-1, 1); ctx.lineTo(3, 9); ctx.stroke();
+          ctx.fillStyle = '#fde68a'; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('⛏ РАЗЛОМ', 0, -12);
+          ctx.restore();
+        }
+      }
+    }
+
+    // 9г. Тизер залежей Обсидиана на Поясе 4 у лавы
+    if (state.obsidianNodes) {
+      for (const obs of state.obsidianNodes) {
+        const g = obs.geom;
+        const isSel = uiState.selectedFeatureId === obs.id;
+        traceArcSector(ctx, g.rIn, g.rOut, g.a0, g.a1);
+        ctx.fillStyle = '#1e1b4b'; ctx.fill();
+        ctx.strokeStyle = isSel ? '#ffffff' : '#818cf8'; ctx.lineWidth = isSel ? 2.4 : 1.4; ctx.stroke();
+        ctx.save(); ctx.translate(obs.x, obs.y);
+        ctx.fillStyle = '#312e81';
+        ctx.beginPath(); ctx.moveTo(-8, 4); ctx.lineTo(-3, -6); ctx.lineTo(3, 4); ctx.lineTo(8, -5); ctx.lineTo(10, 5); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#c7d2fe'; ctx.font = 'bold 7.5px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('ОБС', 0, 1);
+        ctx.restore();
+      }
+    }
+
+    // 9д. Подсветка радиусов действия (для выбранного здания или активного инструмента)
+    const C = window.TWD_CONFIG;
+    function drawRadiusCircle(cx, cy, rad, color, fill) {
+      ctx.save();
+      ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = color; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.restore();
+    }
+    if (uiState.buildTool === 'field') {
+      for (const fb of state.buildings) {
+        if (fb.typeId === 'farm') drawRadiusCircle(fb.x, fb.y, C.FARM_RADIUS || 58, 'rgba(132, 204, 22, 0.85)', 'rgba(132, 204, 22, 0.08)');
+      }
+    }
+    if (uiState.buildTool === 'copal_mine' && state.ceibas) {
+      for (const cb of state.ceibas) {
+        if (cb.phase === 'fissure' && !cb.mineBuilt) {
+          drawRadiusCircle(cb.x, cb.y, 24 + Math.sin(t * 5) * 2, '#fbbf24', 'rgba(251, 191, 36, 0.14)');
+        }
+      }
+    }
+    if (uiState.buildTool === 'shield_crystal') {
+      const sNet = S.getShieldNetworkStatus(state);
+      for (const d of sNet.previewDomes) {
+        drawRadiusCircle(d.x, d.y, d.r, 'rgba(0, 245, 212, 0.5)', 'rgba(0, 245, 212, 0.05)');
+      }
+    }
+    if (uiState.selectedBuildingId) {
+      const selB = state.buildings.find(x => x.id === uiState.selectedBuildingId);
+      if (selB) {
+        if (selB.typeId === 'farm') drawRadiusCircle(selB.x, selB.y, C.FARM_RADIUS || 58, 'rgba(132, 204, 22, 0.85)', 'rgba(132, 204, 22, 0.08)');
+        else if (selB.typeId === 'sawmill') drawRadiusCircle(selB.x, selB.y, C.SAWMILL_RADIUS || 62, 'rgba(74, 222, 128, 0.85)', 'rgba(74, 222, 128, 0.08)');
+        else if (selB.typeId === 'copal_collector') drawRadiusCircle(selB.x, selB.y, C.COPAL_COLLECTOR_RADIUS || 68, 'rgba(251, 191, 36, 0.85)', 'rgba(251, 191, 36, 0.08)');
+        else if (selB.typeId === 'shield_crystal') drawRadiusCircle(selB.x, selB.y, C.SHIELD_CRYSTAL_RADIUS || 48, 'rgba(0, 245, 212, 0.9)', 'rgba(0, 245, 212, 0.10)');
+      }
+    } else if (uiState.selectedPyramid && S.hasTech(state, 'tech_shields_1') && !state.shieldActive) {
+      const sNet = S.getShieldNetworkStatus(state);
+      for (const d of sNet.previewDomes) {
+        drawRadiusCircle(d.x, d.y, d.r, 'rgba(0, 245, 212, 0.36)', null);
+      }
+    }
+
     // 10. Стартовые кучи ресурсов (кликабельные)
     for (const p of state.piles) {
       const isSel = uiState.selectedPileId === p.id;
@@ -277,6 +412,20 @@ window.TWDRenderer = (function () {
         ctx.restore();
         continue;
       }
+      if (b.typeId === 'field') {
+        ctx.fillStyle = b.onFire ? '#dc2626' : (lacksWater ? '#854d0e' : '#65a30d');
+        ctx.fill();
+        ctx.strokeStyle = isSelected ? '#ffffff' : (lacksWater ? '#f59e0b' : '#365314');
+        ctx.lineWidth = isSelected ? 2.2 : 1.0; ctx.stroke();
+        // Грядки маиса
+        ctx.save(); ctx.translate(b.x, b.y);
+        ctx.fillStyle = lacksWater ? '#fde68a' : '#bef264';
+        ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(b.onFire ? '🔥' : (lacksWater ? '💧!' : '🌾'), 0, 0.5);
+        ctx.restore();
+        continue;
+      }
+
       ctx.fillStyle = b.onFire ? '#dc2626' : def.color; ctx.fill();
       ctx.strokeStyle = isSelected ? '#ffffff' : '#1c1917'; ctx.lineWidth = isSelected ? 2.6 : 1.5; ctx.stroke();
 
@@ -289,28 +438,115 @@ window.TWDRenderer = (function () {
       }
       if (b.onFire) { ctx.font = '13px sans-serif'; ctx.fillText('🔥', 0, -13); }
       else if (lacksWater) { ctx.fillStyle = '#ef4444'; ctx.font = 'bold 10px sans-serif'; ctx.fillText('💧!', 0, -12); }
+      else if (b.typeId === 'sawmill' && S.getSawmillStatus(b, state).cellsCount === 0) {
+        ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 9px sans-serif'; ctx.fillText('🌲!', 0, -12);
+      }
+      else if (b.typeId === 'copal_collector' && !S.getCopalCollectorStatus(b, state).ceiba) {
+        ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 9px sans-serif'; ctx.fillText('🌳!', 0, -12);
+      }
+      else if (b.typeId === 'farm') {
+        const fs = S.getFarmFieldsStatus(b, state);
+        ctx.fillStyle = fs.watered > 0 ? '#bef264' : '#fbbf24';
+        ctx.font = 'bold 8.5px monospace';
+        ctx.fillText(fs.watered > 0 ? `🌾${fs.watered}` : '🌾!', 0, -12);
+      }
+      else if (def.housing > 0 && S.getDayPhase(state) === 'sleep') {
+        const sleepers = state.citizens.filter(c => c.sleepingInside && c.homeBuildingId === b.id).length;
+        if (sleepers > 0) {
+          ctx.fillStyle = '#bae6fd';
+          ctx.font = 'bold 8.5px monospace';
+          ctx.fillText(`💤${sleepers}`, 0, -12);
+        }
+      }
       else if (b.typeId === 'altar') { ctx.font = '10px sans-serif'; ctx.fillText(b.altarResource === 'wood' ? '🪵' : b.altarResource === 'foodRaw' ? '🌽' : '🟡', 0, -12); }
+      else if (b.typeId === 'depot') {
+        const dIco = { wood: '🪵', copal: '🟡', foodRaw: '🌽', rations: '🍞' }[b.depotResource || 'wood'] || '🪵';
+        ctx.font = '10px sans-serif'; ctx.fillText(dIco, 0, -12);
+      }
+      else if (b.typeId === 'shield_crystal') {
+        const scOn = state.shieldActive && S.hasTech(state, 'tech_shields_1') && b.shieldEnabled !== false && !lacksWater;
+        ctx.font = 'bold 9.5px sans-serif';
+        ctx.fillStyle = scOn ? '#5eead4' : (b.shieldEnabled === false ? '#9ca3af' : '#fde68a');
+        ctx.fillText(scOn ? '🛡️' : (b.shieldEnabled === false ? '⏸' : '◇'), 0, -12);
+      }
+      else if (b.typeId === 'shaman_hut' && state.research && state.research.activeId) {
+        const activeTech = S.getTech(state.research.activeId);
+        if (activeTech) {
+          const rPct = Math.min(99, Math.floor((state.research.progressHours / activeTech.durationHours) * 100));
+          const hasStaff = state.citizens.some(c => c.assignedBuildingId === b.id && !c.rioting && c.sickTimer <= 0);
+          const workTime = S.isWorkHours(state);
+          ctx.fillStyle = !workTime ? '#93c5fd' : (hasStaff ? '#5eead4' : '#fbbf24');
+          ctx.font = 'bold 8.5px monospace';
+          ctx.fillText(!workTime ? '🌙' : (hasStaff ? `🔮${rPct}%` : '🔮⏸'), 0, -12);
+        }
+      }
       ctx.restore();
     }
 
-    // 12. Центральная Великая Пирамида
+    // 12. Центральная Великая Пирамида с Каменным Колесом и живым цветом Кристалла
+    const wInfo = S.getWheelInfo(state);
     ctx.save(); ctx.translate(CX, CY);
-    ctx.fillStyle = '#4a433d'; ctx.strokeStyle = uiState.selectedPyramid ? '#00f5d4' : '#c9b896'; ctx.lineWidth = uiState.selectedPyramid ? 3 : 1.8;
+    ctx.fillStyle = '#4a433d'; ctx.strokeStyle = uiState.selectedPyramid ? wInfo.color : '#c9b896'; ctx.lineWidth = uiState.selectedPyramid ? 3 : 1.8;
     ctx.fillRect(-26, -26, 52, 52); ctx.strokeRect(-26, -26, 52, 52);
     ctx.fillStyle = '#635950'; ctx.fillRect(-17, -17, 34, 34); ctx.strokeRect(-17, -17, 34, 34);
-    ctx.fillStyle = state.res.energy > 5 ? '#00e5ff' : '#475569'; ctx.fillRect(-7, -7, 14, 14);
     if (state.waterLevel >= 1) {
       ctx.strokeStyle = 'rgba(0, 229, 255, 0.85)'; ctx.lineWidth = 3.5;
       for (const d of [0, 90, 180, 270]) { const a = M.degToRad(d); ctx.beginPath(); ctx.moveTo(Math.cos(a) * 10, Math.sin(a) * 10); ctx.lineTo(Math.cos(a) * 38, Math.sin(a) * 38); ctx.stroke(); }
     }
+    // Вращающееся Каменное Колесо (спицы поворачиваются вместе с wheelCurrent)
+    ctx.save();
+    ctx.rotate(-Math.PI / 2 + wInfo.current * Math.PI);
+    ctx.strokeStyle = wInfo.turning ? '#fde68a' : '#a8a29e';
+    ctx.lineWidth = wInfo.turning ? 2.2 : 1.6;
+    ctx.beginPath(); ctx.arc(0, 0, 13.5, 0, Math.PI * 2); ctx.stroke();
+    for (let s = 0; s < 4; s++) {
+      const sa = s * (Math.PI / 2);
+      ctx.beginPath(); ctx.moveTo(Math.cos(sa) * 7, Math.sin(sa) * 7); ctx.lineTo(Math.cos(sa) * 15, Math.sin(sa) * 15); ctx.stroke();
+    }
     ctx.restore();
+    // Кристалл на вершине — цвет плавно меняется от золото-алого (Богам) до бирюзового (В Ядро)
+    ctx.save();
+    ctx.shadowColor = wInfo.color;
+    ctx.shadowBlur = wInfo.turning ? (14 + Math.sin(t * 9) * 4) : 11;
+    ctx.fillStyle = wInfo.color;
+    ctx.beginPath();
+    ctx.moveTo(0, -8.5); ctx.lineTo(8.5, 0); ctx.lineTo(0, 8.5); ctx.lineTo(-8.5, 0); ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.restore();
+    ctx.restore();
+
+    if ((state.wrathTimerHours || 0) > 0) {
+      const wp = 0.5 + 0.5 * Math.sin(t * 6);
+      ctx.save();
+      ctx.strokeStyle = `rgba(239, 68, 68, ${0.45 + wp * 0.4})`;
+      ctx.lineWidth = 5 + wp * 3;
+      ctx.beginPath(); ctx.arc(CX, CY, M.PLATEAU_RADIUS + 4, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
 
     // 13. Жители
     for (const c of state.citizens) {
+      if (c.sleepingInside) continue; // Спит внутри дома
       ctx.beginPath();
-      ctx.fillStyle = c.rioting ? '#ef4444' : c.sickTimer > 0 ? '#a3e635' : (c.buildTargetId || c.buildSegKey) ? '#fbbf24' : c.state === 'haul_to_pyramid' ? '#c084fc' : c.isChild ? '#fde68a' : '#f8fafc';
+      const isSleepOut = c.state === 'sleep_outside';
+      const isRest = c.state === 'rest';
+      ctx.fillStyle = c.rioting ? '#ef4444'
+        : c.sickTimer > 0 ? '#a3e635'
+        : isSleepOut ? '#93c5fd'
+        : isRest ? '#fed7aa'
+        : (c.buildTargetId || c.buildSegKey) ? '#fbbf24'
+        : c.state === 'haul_to_pyramid' ? '#c084fc'
+        : c.isChild ? '#fde68a'
+        : '#f8fafc';
       ctx.arc(c.x, c.y, c.isChild ? 2.2 : 3.2, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = 'rgba(0,0,0,0.75)'; ctx.lineWidth = 0.9; ctx.stroke();
+      if (isSleepOut) {
+        ctx.fillStyle = '#bae6fd';
+        ctx.font = 'bold 7.5px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('z', c.x + 4, c.y - 3);
+      }
     }
 
     // 14. Камни и частицы
@@ -324,9 +560,50 @@ window.TWDRenderer = (function () {
     for (const p of state.particles) { ctx.globalAlpha = Math.max(0, p.life / p.maxLife); ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill(); }
     ctx.globalAlpha = 1;
 
-    if (S.isNight(state) && !state.atlasCutscene.active) {
-      ctx.fillStyle = 'rgba(10, 15, 38, 0.34)';
-      ctx.beginPath(); ctx.arc(CX, CY, M.LAVA_RADIUS + 14, 0, Math.PI * 2); ctx.fill();
+    // 14б. Активная сеть Щита Пирамиды: купол строго на Пояс 1 (до Кольца 2) + локальные мини-купола Защитных кристаллов у ручьёв
+    const shieldNet = S.getShieldNetworkStatus(state);
+    if (shieldNet.active) {
+      const pulse = 0.5 + 0.5 * Math.sin(t * 4.2);
+      ctx.save();
+      for (const d of shieldNet.domes) {
+        const isCore = d.kind === 'pyramid';
+        const innerR = isCore ? M.PYRAMID_RADIUS * 0.8 : 4;
+        const grad = ctx.createRadialGradient(d.x, d.y, innerR, d.x, d.y, d.r);
+        grad.addColorStop(0, 'rgba(0, 245, 212, 0.03)');
+        grad.addColorStop(0.7, 'rgba(0, 229, 255, 0.09)');
+        grad.addColorStop(1, `rgba(0, 245, 212, ${0.22 + pulse * 0.09})`);
+        ctx.fillStyle = grad;
+        ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
+
+        ctx.strokeStyle = isCore
+          ? `rgba(0, 245, 212, ${0.75 + pulse * 0.2})`
+          : `rgba(56, 189, 248, ${0.72 + pulse * 0.22})`;
+        ctx.lineWidth = isCore ? (2.6 + pulse * 0.7) : (2.0 + pulse * 0.5);
+        ctx.shadowColor = '#00f5d4'; ctx.shadowBlur = isCore ? 12 : 8;
+        ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        if (isCore) {
+          ctx.save();
+          ctx.setLineDash([7, 7]);
+          ctx.lineWidth = 1.2;
+          ctx.strokeStyle = `rgba(253, 230, 138, ${0.38 + pulse * 0.25})`;
+          ctx.beginPath(); ctx.arc(CX, CY, M.PYRAMID_RADIUS + 10 + pulse * 2.5, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+    }
+
+    const dayPhase = S.getDayPhase(state);
+    if (!state.atlasCutscene.active) {
+      if (dayPhase === 'sleep') {
+        ctx.fillStyle = 'rgba(10, 15, 38, 0.36)';
+        ctx.beginPath(); ctx.arc(CX, CY, M.LAVA_RADIUS + 14, 0, Math.PI * 2); ctx.fill();
+      } else if (dayPhase === 'rest') {
+        ctx.fillStyle = 'rgba(120, 45, 18, 0.14)';
+        ctx.beginPath(); ctx.arc(CX, CY, M.LAVA_RADIUS + 14, 0, Math.PI * 2); ctx.fill();
+      }
     }
 
     // 15. Снэп-превью строительства (ручей, снос ручья или дуговое здание)
@@ -345,16 +622,26 @@ window.TWDRenderer = (function () {
         }
       } else if (check.geom) {
         const g = check.geom;
+        if (uiState.buildTool === 'sawmill') drawRadiusCircle(g.x, g.y, C.SAWMILL_RADIUS || 62, ok ? '#4ade80' : '#f87171', null);
+        else if (uiState.buildTool === 'copal_collector') drawRadiusCircle(g.x, g.y, C.COPAL_COLLECTOR_RADIUS || 68, ok ? '#fbbf24' : '#f87171', null);
+        else if (uiState.buildTool === 'farm') drawRadiusCircle(g.x, g.y, C.FARM_RADIUS || 58, ok ? '#bef264' : '#f87171', null);
+        else if (uiState.buildTool === 'shield_crystal') drawRadiusCircle(g.x, g.y, C.SHIELD_CRYSTAL_RADIUS || 48, ok ? '#00f5d4' : '#f87171', ok ? 'rgba(0, 245, 212, 0.12)' : null);
         traceArcSector(ctx, g.rIn, g.rOut, g.a0, g.a1);
         ctx.fillStyle = ok ? 'rgba(34, 197, 94, 0.48)' : 'rgba(239, 68, 68, 0.42)'; ctx.fill();
         ctx.strokeStyle = ok ? '#4ade80' : '#f87171'; ctx.lineWidth = 2.2; ctx.stroke();
         if (!ok) {
           ctx.save(); ctx.translate(g.x, g.y);
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.92)'; ctx.fillRect(-105, -24, 210, 17);
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.92)'; ctx.fillRect(-125, -24, 250, 17);
           ctx.fillStyle = '#fca5a5'; ctx.font = '10.5px sans-serif'; ctx.textAlign = 'center';
           ctx.fillText(!afford ? 'Нет ресурсов' : check.reason, 0, -12);
           ctx.restore();
         }
+      } else if (!ok && check.reason) {
+        ctx.save(); ctx.translate(x, y);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.92)'; ctx.fillRect(-130, -24, 260, 17);
+        ctx.fillStyle = '#fca5a5'; ctx.font = '10.5px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(check.reason, 0, -12);
+        ctx.restore();
       }
     }
 

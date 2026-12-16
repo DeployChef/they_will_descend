@@ -437,6 +437,114 @@ window.TWDMap = (function () {
     return { beltId, colStart, rowStart, spanW, spanH, a0, a1, rIn, rOut, midR, midDeg, x: center.x, y: center.y, cellKeys };
   }
 
+  // Хелперы пространственных ресурсов (рощи леса, Сейбы, радиусы ферм)
+  function getForestInRadius(state, x, y, radius) {
+    const C = window.TWD_CONFIG;
+    const rad = radius != null ? radius : (C.SAWMILL_RADIUS || 62);
+    const out = [];
+    if (!state.forestCells) return out;
+    for (const fc of state.forestCells.values()) {
+      const d = Math.hypot(fc.x - x, fc.y - y);
+      if (d <= rad) out.push({ cell: fc, dist: d });
+    }
+    out.sort((a, b) => a.dist - b.dist);
+    return out;
+  }
+
+  function findNearestCeiba(state, x, y, phase, radius) {
+    if (!state.ceibas) return null;
+    let best = null, bestD = radius != null ? radius : Infinity;
+    for (const cb of state.ceibas) {
+      if (phase && cb.phase !== phase) continue;
+      const d = Math.hypot(cb.x - x, cb.y - y);
+      if (d <= bestD) { best = cb; bestD = d; }
+    }
+    return best;
+  }
+
+  function isWithinAnyFarmRadius(state, x, y) {
+    const rad = (window.TWD_CONFIG && window.TWD_CONFIG.FARM_RADIUS) || 58;
+    for (const b of state.buildings) {
+      if (b.typeId === 'farm' && Math.hypot(b.x - x, b.y - y) <= rad) return true;
+    }
+    return false;
+  }
+
+  // Природные объекты карты: бесшовные лесные массивы, 2 Священные Сейбы (Копал) и 3 залежи Обсидиана (тизер Пояса 4)
+  function createMapFeatures() {
+    const C = window.TWD_CONFIG;
+    const woodPerCell = (C && C.FOREST_WOOD_PER_CELL) || 24;
+    const innerCeibaAmt = (C && C.INNER_CEIBA_COPAL_AMOUNT) || 32;
+    const ceibaAmt = (C && C.CEIBA_COPAL_AMOUNT) || 90;
+
+    const b1 = BELTS[0], b2 = BELTS[1], b3 = BELTS[2], b4 = BELTS[3];
+    const occupied = new Set();
+
+    // Резерв Главного стартового склада (палаток со старта нет, как во Frostpunk)
+    occupied.add(keyCell(1, 1 % b1.count, 0));
+
+    // 1. Священные Сейбы (2×2 клетки): ближняя надломленная в Поясе 2 (32 копала — быстро вскроет Янтарный разлом в демо!), дальняя великая в Поясе 3 (90 копала)
+    const c1Col = Math.round(b2.count * 0.23) % b2.count;
+    const perIsl3 = b3.count / 6;
+    const c2Col = Math.floor(3 * perIsl3) + Math.min(2, Math.max(0, perIsl3 - 2)); // Остров №4 (~8-9 часов)
+    const ceibaSpecs = [
+      { id: 'ceiba-1', name: 'Надломленная Сейба', beltId: 2, colStart: c1Col, rowStart: 0, amount: innerCeibaAmt, isOldCeiba: true },
+      { id: 'ceiba-2', name: 'Великая Сейба',      beltId: 3, colStart: c2Col, rowStart: 0, amount: ceibaAmt, isOldCeiba: false }
+    ];
+    const ceibas = ceibaSpecs.map(s => {
+      const geom = getBuildingGeometry(s.beltId, s.colStart, s.rowStart, 2, 2);
+      for (const ck of geom.cellKeys) occupied.add(ck);
+      return {
+        id: s.id, name: s.name, beltId: s.beltId, geom, x: geom.x, y: geom.y,
+        phase: 'tree', // 'tree' -> 'fissure' -> mineBuilt: true
+        amount: s.amount, maxAmount: s.amount, mineBuilt: false, isOldCeiba: Boolean(s.isOldCeiba)
+      };
+    });
+
+    // 2. Тизер залежей Обсидиана на Поясе 4 у самого края лавы (2×1 клетки)
+    const obsAngles = [0.16, 0.50, 0.84];
+    const obsidianNodes = obsAngles.map((frac, idx) => {
+      const colStart = Math.floor(b4.count * frac) % b4.count;
+      const geom = getBuildingGeometry(4, colStart, 2, 2, 1);
+      for (const ck of geom.cellKeys) occupied.add(ck);
+      return {
+        id: 'obs-' + idx, name: 'Залежь обсидиана', beltId: 4, geom, x: geom.x, y: geom.y
+      };
+    });
+
+    // 3. Бесшовные лесные массивы (кластеры клеток в Поясах 1, 2 и 3)
+    const forestCells = new Map();
+    function addGrove(beltId, fracStart, colSpan, rowStart, rowEnd) {
+      const b = BELTS[beltId - 1];
+      let startCol = Math.floor(b.count * fracStart) % b.count;
+      for (let dc = 0; dc < colSpan; dc++) {
+        const colIdx = (startCol + dc) % b.count;
+        for (let rowIdx = rowStart; rowIdx <= Math.min(b.rows - 1, rowEnd); rowIdx++) {
+          const ck = keyCell(beltId, colIdx, rowIdx);
+          if (occupied.has(ck) || forestCells.has(ck)) continue;
+          const geom = getBuildingGeometry(beltId, colIdx, rowIdx, 1, 1);
+          forestCells.set(ck, {
+            key: ck, beltId, colIdx, rowIdx,
+            wood: woodPerCell, maxWood: woodPerCell,
+            geom, x: geom.x, y: geom.y
+          });
+          occupied.add(ck);
+        }
+      }
+    }
+    // Пояс 1: 2 компактные рощи (рядом со стартом, чтобы быстро поставить первую Лесопилку)
+    addGrove(1, 0.28, 3, 1, 2);
+    addGrove(1, 0.64, 3, 1, 2);
+    // Пояс 2: 2 средние рощи
+    addGrove(2, 0.04, 4, 0, 1);
+    addGrove(2, 0.54, 4, 1, 2);
+    // Пояс 3: 2 богатые рощи на островах
+    addGrove(3, 0.19, 4, 0, 2);
+    addGrove(3, 0.85, 4, 1, 2);
+
+    return { forestCells, ceibas, obsidianNodes };
+  }
+
   // Проверка размещения здания со снэппингом к 528-ячеечной сетке (18/30/42/54)
   function canPlaceBuilding(typeId, x, y, state) {
     const def = window.TWD_CONFIG.BUILDINGS[typeId];
@@ -454,6 +562,23 @@ window.TWDMap = (function () {
         return { ok: false, seg, reason: 'Здесь нет ручья' };
       }
       return { ok: true, seg };
+    }
+
+    // Шахта копала: ставится строго поверх Янтарного разлома под усохшей Сейбой!
+    if (def.onFissureOnly) {
+      const fissure = findNearestCeiba(state, x, y, 'fissure', 38);
+      if (!fissure) return { ok: false, reason: 'Ставится только на Янтарный разлом под усохшей Сейбой!' };
+      if (fissure.mineBuilt) return { ok: false, geom: fissure.geom, reason: 'На этом разломе уже стоит Шахта!' };
+      const b = BELTS[fissure.beltId - 1];
+      const g = fissure.geom;
+      for (let dr = 0; dr < g.spanH; dr++) {
+        for (let dc = 0; dc < g.spanW; dc++) {
+          if (!isCellCooled(b, (g.colStart + dc) % b.count, g.rowStart + dr, state)) {
+            return { ok: false, geom: g, reason: 'На разломе жарко! Протяни сюда воду' };
+          }
+        }
+      }
+      return { ok: true, geom: g, fissureId: fissure.id };
     }
 
     const hit = getCellAt(x, y);
@@ -488,7 +613,7 @@ window.TWDMap = (function () {
       }
     }
 
-    // Проверка занятости ячеек
+    // Проверка занятости ячеек постройками, лесом, Сейбами и обсидианом
     for (const other of state.buildings) {
       if (!other.geom) continue;
       for (const ck of geom.cellKeys) {
@@ -497,30 +622,66 @@ window.TWDMap = (function () {
         }
       }
     }
+    if (state.forestCells) {
+      for (const ck of geom.cellKeys) {
+        if (state.forestCells.has(ck)) {
+          return { ok: false, geom, reason: 'Здесь лес — сначала выруби его Лесопилкой' };
+        }
+      }
+    }
+    if (state.ceibas) {
+      for (const cb of state.ceibas) {
+        for (const ck of geom.cellKeys) {
+          if (cb.geom.cellKeys.includes(ck)) {
+            return { ok: false, geom, reason: cb.phase === 'tree' ? 'Занято Священной Сейбой' : 'Здесь Янтарный разлом (только под Шахту)' };
+          }
+        }
+      }
+    }
+    if (state.obsidianNodes) {
+      for (const obs of state.obsidianNodes) {
+        for (const ck of geom.cellKeys) {
+          if (obs.geom.cellKeys.includes(ck)) {
+            return { ok: false, geom, reason: 'Занято залежами обсидиана' };
+          }
+        }
+      }
+    }
+
+    // Пространственные условия для Лесопилки, Сборщика копала и Поля маиса
+    if (typeId === 'sawmill') {
+      if (getForestInRadius(state, geom.x, geom.y).length === 0) {
+        return { ok: false, geom, reason: 'Ставь Лесопилку рядом с лесным массивом!' };
+      }
+    }
+    if (typeId === 'copal_collector') {
+      const rad = (window.TWD_CONFIG && window.TWD_CONFIG.COPAL_COLLECTOR_RADIUS) || 68;
+      if (!findNearestCeiba(state, geom.x, geom.y, 'tree', rad)) {
+        return { ok: false, geom, reason: 'Ставь Сборщик рядом со Священной Сейбой!' };
+      }
+    }
+    if (def.isField) {
+      if (!isWithinAnyFarmRadius(state, geom.x, geom.y)) {
+        return { ok: false, geom, reason: 'Клади Поле в радиусе от Фермы маиса!' };
+      }
+    }
 
     return { ok: true, geom };
   }
 
-  // Стартовые природные кучи ресурсов по 4 поясам (с ручным назначением собирателей)
+  // Стартовые природные кучи (поваленные стволы, дикий маис и 2 древних кристалла — копал теперь добывается с Сейбы!)
   function createStarterPiles() {
     const specs = [
-      // Пояс 1 (рядом со стартом)
-      { type: 'wood',    amount: 40, r: 70,  deg: -135 },
-      { type: 'wood',    amount: 40, r: 72,  deg: 45 },
-      { type: 'foodRaw', amount: 26, r: 68,  deg: -45 },
-      { type: 'wood',    amount: 35, r: 75,  deg: 165 },
-      // Пояс 2
-      { type: 'wood',    amount: 50, r: 123, deg: -112 },
-      { type: 'copal',   amount: 26, r: 124, deg: -22 },
-      { type: 'foodRaw', amount: 30, r: 122, deg: 82 },
-      { type: 'copal',   amount: 26, r: 125, deg: 158 },
-      // Пояс 3
-      { type: 'copal',   amount: 40, r: 184, deg: -75 },
-      { type: 'copal',   amount: 40, r: 186, deg: 35 },
-      { type: 'wood',    amount: 55, r: 185, deg: 145 },
+      // Пояс 1 (рядом со стартом — поваленные деревья и дикий маис для Дня 1)
+      { type: 'wood',    amount: 42, r: 68,  deg: -135 },
+      { type: 'wood',    amount: 38, r: 72,  deg: -32 },
+      { type: 'foodRaw', amount: 28, r: 66,  deg: -60 },
+      { type: 'wood',    amount: 35, r: 75,  deg: 185 },
+      // Пояс 2 (дополнительные поваленные стволы и дикий маис)
+      { type: 'wood',    amount: 48, r: 122, deg: -115 },
+      { type: 'foodRaw', amount: 30, r: 120, deg: 75 },
+      // Пояс 3 и 4 (древние кристаллы Атлантиды)
       { type: 'crystal', amount: 1,  r: 188, deg: -155 },
-      // Пояс 4 (у лавы — богатый копал и кристалл)
-      { type: 'copal',   amount: 50, r: 252, deg: -15 },
       { type: 'crystal', amount: 1,  r: 254, deg: 105 }
     ];
     return specs.map((s, i) => {
@@ -546,6 +707,281 @@ window.TWDMap = (function () {
     fernMask.ctx.beginPath(); fernMask.ctx.arc(mx, my, 2.0, 0, Math.PI * 2); fernMask.ctx.fill();
   }
 
+  // Навигационная сетка и A* обход построек + Пирамиды (шаг 6px, 120×120)
+  const NAV_STEP = 6;
+  const NAV_N = Math.ceil(WORLD_SIZE / NAV_STEP);
+  const NAV_SIZE = NAV_N * NAV_N;
+  const NAV_WALL_OUTSIDE = -3;
+  const NAV_WALL_PYRAMID = -2;
+  const NAV_WALL_NATURE = -4;
+  const NAV_FOREST = -5;
+  const NAV_FREE = -1;
+
+  // Переиспользуемые буферы для A* без аллокаций на каждый поиск
+  const _gScore = new Float32Array(NAV_SIZE);
+  const _cameFrom = new Int32Array(NAV_SIZE);
+  const _seenStamp = new Uint32Array(NAV_SIZE);
+  const _closedStamp = new Uint32Array(NAV_SIZE);
+  let _curStamp = 0;
+
+  function isPointInBuilding(x, y, g, pad) {
+    const { r, deg } = toPolar(x, y);
+    if (r < g.rIn - pad || r > g.rOut + pad) return false;
+    const padDeg = radToDeg(pad / Math.max(20, r));
+    return inArc(deg, g.a0 - padDeg, g.a1 + padDeg);
+  }
+
+  function isPointInPyramid(x, y) {
+    const dx = Math.abs(x - CX), dy = Math.abs(y - CY);
+    return dx < 29.5 && dy < 29.5 && (dx * dx + dy * dy) < (38.5 * 38.5);
+  }
+
+  function rebuildNavGrid(state) {
+    const grid = (state.navGrid && state.navGrid.length === NAV_SIZE) ? state.navGrid : new Int16Array(NAV_SIZE);
+    const idToIdx = new Map();
+    const bList = state.buildings || [];
+    for (let i = 0; i < bList.length; i++) idToIdx.set(bList[i].id, i);
+
+    for (let gy = 0; gy < NAV_N; gy++) {
+      const wy = (gy + 0.5) * NAV_STEP;
+      for (let gx = 0; gx < NAV_N; gx++) {
+        const wx = (gx + 0.5) * NAV_STEP;
+        const idx = gy * NAV_N + gx;
+        const dist = Math.hypot(wx - CX, wy - CY);
+        if (dist > PLATEAU_RADIUS - 2) {
+          grid[idx] = NAV_WALL_OUTSIDE;
+          continue;
+        }
+        if (isPointInPyramid(wx, wy)) {
+          grid[idx] = NAV_WALL_PYRAMID;
+          continue;
+        }
+        let owner = NAV_FREE;
+        for (let bi = 0; bi < bList.length; bi++) {
+          const bld = bList[bi];
+          if (!bld.geom || bld.typeId === 'field') continue; // По полям маиса можно спокойно ходить!
+          if (isPointInBuilding(wx, wy, bld.geom, 2.2)) {
+            owner = bi;
+            break;
+          }
+        }
+        if (owner === NAV_FREE && state.ceibas) {
+          for (const cb of state.ceibas) {
+            if (cb.phase === 'tree' && isPointInBuilding(wx, wy, cb.geom, 2.2)) { owner = NAV_WALL_NATURE; break; }
+          }
+        }
+        if (owner === NAV_FREE && state.obsidianNodes) {
+          for (const obs of state.obsidianNodes) {
+            if (isPointInBuilding(wx, wy, obs.geom, 2.0)) { owner = NAV_WALL_NATURE; break; }
+          }
+        }
+        if (owner === NAV_FREE && state.forestCells && state.forestCells.size > 0) {
+          const hit = getCellAt(wx, wy);
+          if (hit && state.forestCells.has(keyCell(hit.belt.id, hit.colIdx, hit.rowIdx))) {
+            owner = NAV_FOREST;
+          }
+        }
+        grid[idx] = owner;
+      }
+    }
+    state.navGrid = grid;
+    state.navIdToIdx = idToIdx;
+    state.navVersion = (state.navVersion || 0) + 1;
+  }
+
+  function getNavOwnerAt(state, x, y) {
+    if (!state.navGrid) return NAV_FREE;
+    const gx = Math.max(0, Math.min(NAV_N - 1, Math.floor(x / NAV_STEP)));
+    const gy = Math.max(0, Math.min(NAV_N - 1, Math.floor(y / NAV_STEP)));
+    return state.navGrid[gy * NAV_N + gx];
+  }
+
+  function isCellWalkableFree(owner, ignoreIdx) {
+    return owner === NAV_FREE || (ignoreIdx >= 0 && owner === ignoreIdx);
+  }
+
+  function isSegmentClear(state, x1, y1, x2, y2, ignoreIdx) {
+    if (!state.navGrid) return true;
+    const dist = Math.hypot(x2 - x1, y2 - y1);
+    const steps = Math.max(1, Math.ceil(dist / 3.5));
+    for (let s = 1; s < steps; s++) {
+      const t = s / steps;
+      const owner = getNavOwnerAt(state, x1 + (x2 - x1) * t, y1 + (y2 - y1) * t);
+      if (!isCellWalkableFree(owner, ignoreIdx)) return false;
+    }
+    return true;
+  }
+
+  function findFreePointNear(state, x, y) {
+    if (!state.navGrid || getNavOwnerAt(state, x, y) === NAV_FREE) return { x, y };
+    for (let rad = 6; rad <= 42; rad += 6) {
+      for (let a = 0; a < 12; a++) {
+        const ang = (a / 12) * Math.PI * 2;
+        const nx = x + Math.cos(ang) * rad;
+        const ny = y + Math.sin(ang) * rad;
+        if (getNavOwnerAt(state, nx, ny) === NAV_FREE) return { x: nx, y: ny };
+      }
+    }
+    return { x, y };
+  }
+
+  // Быстрый A* с мягкими штрафами за препятствия (всегда обходит дома/Пирамиду, но никогда не зависает в тупике)
+  const _DIRS = [
+    [-1, 0, 1], [1, 0, 1], [0, -1, 1], [0, 1, 1],
+    [-1, -1, 1.4142], [1, -1, 1.4142], [-1, 1, 1.4142], [1, 1, 1.4142]
+  ];
+
+  function findPath(state, sx, sy, tx, ty, ignoreBuildingId) {
+    if (!state.navGrid) rebuildNavGrid(state);
+    const ignoreIdx = (ignoreBuildingId && state.navIdToIdx && state.navIdToIdx.has(ignoreBuildingId))
+      ? state.navIdToIdx.get(ignoreBuildingId)
+      : -1;
+
+    // Быстрый путь: если отрезок полностью чистый — A* не нужен
+    if (isSegmentClear(state, sx, sy, tx, ty, ignoreIdx)) {
+      return [{ x: tx, y: ty }];
+    }
+
+    const sgx = Math.max(0, Math.min(NAV_N - 1, Math.floor(sx / NAV_STEP)));
+    const sgy = Math.max(0, Math.min(NAV_N - 1, Math.floor(sy / NAV_STEP)));
+    const tgx = Math.max(0, Math.min(NAV_N - 1, Math.floor(tx / NAV_STEP)));
+    const tgy = Math.max(0, Math.min(NAV_N - 1, Math.floor(ty / NAV_STEP)));
+    const startIdx = sgy * NAV_N + sgx;
+    const goalIdx = tgy * NAV_N + tgx;
+    if (startIdx === goalIdx) return [{ x: tx, y: ty }];
+
+    const grid = state.navGrid;
+    _curStamp++;
+    if (_curStamp >= 0xFFFFFFF0) { _seenStamp.fill(0); _closedStamp.fill(0); _curStamp = 1; }
+    const stamp = _curStamp;
+
+    // Минимальная бинарная куча (индекс узла + fScore)
+    const heapNodes = [startIdx];
+    const heapF = [Math.hypot(tgx - sgx, tgy - sgy)];
+    _seenStamp[startIdx] = stamp;
+    _gScore[startIdx] = 0;
+    _cameFrom[startIdx] = -1;
+
+    function heapPush(node, f) {
+      let i = heapNodes.length;
+      heapNodes.push(node);
+      heapF.push(f);
+      while (i > 0) {
+        const p = (i - 1) >> 1;
+        if (heapF[p] <= heapF[i]) break;
+        const tn = heapNodes[p]; heapNodes[p] = heapNodes[i]; heapNodes[i] = tn;
+        const tf = heapF[p]; heapF[p] = heapF[i]; heapF[i] = tf;
+        i = p;
+      }
+    }
+    function heapPop() {
+      const top = heapNodes[0];
+      const lastN = heapNodes.pop();
+      const lastF = heapF.pop();
+      if (heapNodes.length > 0) {
+        heapNodes[0] = lastN;
+        heapF[0] = lastF;
+        let i = 0, len = heapNodes.length;
+        while (true) {
+          let l = i * 2 + 1, r = l + 1, s = i;
+          if (l < len && heapF[l] < heapF[s]) s = l;
+          if (r < len && heapF[r] < heapF[s]) s = r;
+          if (s === i) break;
+          const tn = heapNodes[i]; heapNodes[i] = heapNodes[s]; heapNodes[s] = tn;
+          const tf = heapF[i]; heapF[i] = heapF[s]; heapF[s] = tf;
+          i = s;
+        }
+      }
+      return top;
+    }
+
+    let found = false;
+    let iter = 0;
+    const MAX_ITER = 2600;
+
+    while (heapNodes.length > 0 && iter < MAX_ITER) {
+      const cur = heapPop();
+      if (_closedStamp[cur] === stamp) continue;
+      _closedStamp[cur] = stamp;
+      if (cur === goalIdx) { found = true; break; }
+      iter++;
+
+      const cx = cur % NAV_N;
+      const cy = (cur / NAV_N) | 0;
+      const curG = _gScore[cur];
+
+      for (let d = 0; d < 8; d++) {
+        const nx = cx + _DIRS[d][0];
+        const ny = cy + _DIRS[d][1];
+        if (nx < 0 || ny < 0 || nx >= NAV_N || ny >= NAV_N) continue;
+        const nIdx = ny * NAV_N + nx;
+        if (_closedStamp[nIdx] === stamp) continue;
+
+        const owner = grid[nIdx];
+        if (owner === NAV_WALL_OUTSIDE) continue;
+
+        // Запрещаем срезать угол по диагонали через стенку здания/Пирамиды
+        let stepMult = 1;
+        if (d >= 4) {
+          const o1 = grid[cy * NAV_N + nx];
+          const o2 = grid[ny * NAV_N + cx];
+          if (!isCellWalkableFree(o1, ignoreIdx) || !isCellWalkableFree(o2, ignoreIdx)) {
+            stepMult = 14;
+          }
+        }
+
+        let cellCost = 1;
+        if (owner === NAV_WALL_PYRAMID) cellCost = 85;
+        else if (owner === NAV_WALL_NATURE) cellCost = 50;
+        else if (owner === NAV_FOREST) cellCost = 6;
+        else if (owner !== NAV_FREE && owner !== ignoreIdx) cellCost = 42;
+
+        const ng = curG + _DIRS[d][2] * cellCost * stepMult;
+        if (_seenStamp[nIdx] !== stamp || ng < _gScore[nIdx]) {
+          _seenStamp[nIdx] = stamp;
+          _gScore[nIdx] = ng;
+          _cameFrom[nIdx] = cur;
+          const h = Math.hypot(tgx - nx, tgy - ny);
+          heapPush(nIdx, ng + h);
+        }
+      }
+    }
+
+    if (!found) return [{ x: tx, y: ty }];
+
+    // Восстанавливаем цепочку точек
+    const raw = [];
+    let cur = goalIdx;
+    while (cur !== -1 && cur !== startIdx) {
+      const gx = cur % NAV_N;
+      const gy = (cur / NAV_N) | 0;
+      raw.push({ x: (gx + 0.5) * NAV_STEP, y: (gy + 0.5) * NAV_STEP });
+      cur = _cameFrom[cur];
+    }
+    raw.reverse();
+    if (raw.length > 0) raw[raw.length - 1] = { x: tx, y: ty };
+    else raw.push({ x: tx, y: ty });
+
+    // Сглаживание пути (string pulling) — убираем зигзаги сетки
+    const smooth = [];
+    let anchorX = sx, anchorY = sy;
+    let i = 0;
+    while (i < raw.length) {
+      let furthest = i;
+      for (let j = raw.length - 1; j > i; j--) {
+        if (isSegmentClear(state, anchorX, anchorY, raw[j].x, raw[j].y, ignoreIdx)) {
+          furthest = j;
+          break;
+        }
+      }
+      smooth.push(raw[furthest]);
+      anchorX = raw[furthest].x;
+      anchorY = raw[furthest].y;
+      i = furthest + 1;
+    }
+    return smooth;
+  }
+
   return {
     WORLD_SIZE, CX, CY, PYRAMID_RADIUS, MOAT_W, ROW_H, CANAL_W, RING5_W,
     BELTS, C2_IN, C2_OUT, C3_IN, C3_OUT, C4_IN, C4_OUT, C5_IN, C5_OUT,
@@ -555,6 +991,8 @@ window.TWDMap = (function () {
     keySeg, keyCell, applyBeltCounts, getCellAngles, getRayDeg, isOnAncientRadialCanal, computeWaterState,
     isCellWaterCooled, initCellTemps, updateCellTemps, getCellTemp, isCellCooled,
     getCellAt, findNearestStreamSeg, getBuildingGeometry, canPlaceBuilding,
-    createStarterPiles, getPointBeltAndRow, createFernMask, trampleFern
+    createMapFeatures, getForestInRadius, findNearestCeiba, isWithinAnyFarmRadius,
+    createStarterPiles, getPointBeltAndRow, createFernMask, trampleFern,
+    rebuildNavGrid, isSegmentClear, findPath, findFreePointNear
   };
 })();
