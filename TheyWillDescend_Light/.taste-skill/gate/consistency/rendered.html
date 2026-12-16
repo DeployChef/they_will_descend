@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="ru" data-type="software" data-radius="soft" data-ground="sand" data-buttons="solid" data-motion="" class="m-enter mo-js m-enter-done mo-safe" data-mode="dark" style="--g-kl: 1.000; --g-k: 1.000; --g-kp: 0.475; --g-kd: 1.000;" data-tone="dark" data-moments-ready="2" data-ready="1"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>They Will Descend — Градостроительная стратегия выживания над лавой</title>
+<meta name="description" content="Тридцать беглецов от засухи и отравленного дождя нашли чистую воду под древней Пирамидой. Играйте в браузерный прототип, настраивайте сетку, изучайте Скрижаль Истории и читайте повесть «Пятое кольцо».">
+<meta property="og:type" content="website">
+<meta property="og:title" content="They Will Descend — Портал проекта">
+<meta property="og:description" content="Браузерный прототип v0.7.1, лаборатория 5-кольцевой сетки, нелинейная Скрижаль Истории и повесть «Пятое кольцо».">
+<meta property="og:image" content="assets/plateau_keyart.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="site-kind" content="gaming">
+<meta name="page-type" content="software">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@75..125,400..600&amp;family=Geist+Mono:wght@400..500&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<style>
+:root {
+  --p-bg: #0a0a0a; --p-surface: #151515; --p-ink: #efefef; --p-muted: #8c8c8c;
+  --p-accent: #b11226; --p-accent-ink: #ffffff; --p-action: #b11226; --p-action-ink: #ffffff;
+  --p-inv-bg: #efefef; --p-inv-surface: #dcdcdc; --p-inv-ink: #0a0a0a; --p-inv-muted: #565656;
+  --p-inv-accent: #b11226; --p-inv-accent-ink: #ffffff; --p-inv-action: #b11226; --p-inv-action-ink: #ffffff;
+  --font-display: "Mona Sans", system-ui, sans-serif;
+  --font-text: "Mona Sans", system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.03em;
+  --display-tracking-xl: -0.04em;
+  --display-stretch: 104%;
+  --ly-scale: 0.96;
+}
+</style>
+
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js">
+<link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="modulepreload" href="assets/moments/liquid-hover/moment.js">
+<link rel="modulepreload" href="assets/moments/line-carries-colour/moment.js">
+
+<style>
+  .wheel-stage-frame {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--r-lg);
+    height: min(560px, var(--ly-fit));
+    width: 100%;
+  }
+  .wheel-stage-frame img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .wheel-bar {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    margin-top: var(--s-5);
+  }
+  .wheel-notch {
+    background: var(--ground);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    font: 500 12px/1 var(--font-mono);
+    padding: 12px 4px;
+    border-radius: var(--r-sm);
+    cursor: pointer;
+    transition: border-color .16s ease, color .16s ease, background-color .16s ease;
+  }
+  .wheel-notch:hover { border-color: var(--ink); }
+  .wheel-notch:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .wheel-notch.is-active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+  .wheel-readout {
+    margin-top: var(--s-4);
+    padding-top: var(--s-4);
+    border-top: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--s-4);
+  }
+  .wheel-meter__track {
+    height: 4px;
+    background: var(--line);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .wheel-meter__fill {
+    height: 100%;
+    transition: width .35s cubic-bezier(.22,1,.36,1);
+  }
+  .portal-cards {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--s-5);
+  }
+  .portal-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-3);
+    text-decoration: none;
+    color: inherit;
+    transition: transform .18s ease;
+  }
+  .portal-card:hover { transform: translateY(-2px); }
+  .portal-card__media {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--r-md);
+    aspect-ratio: 4 / 3;
+    background: var(--surface);
+  }
+  .portal-card__media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform .35s cubic-bezier(.22,1,.36,1);
+  }
+  .portal-card:hover .portal-card__media img { transform: scale(1.03); }
+  .portal-card__meta {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .portal-card__tag {
+    font: 500 12px/1.2 var(--font-mono);
+    color: var(--muted);
+  }
+  .portal-card__desc {
+    font-size: 0.9375rem;
+    line-height: 1.45;
+    margin: 0;
+  }
+  @media (max-width: 1023px) {
+    .wheel-stage-frame { height: auto; aspect-ratio: 16 / 10; margin-top: var(--s-6); }
+    .portal-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 639px) {
+    .nav__logo { font-size: 0.875rem; white-space: nowrap; }
+    .nav__actions .btn { padding: 8px 12px; font-size: 0.8125rem; min-height: 36px; }
+    .hero--photo .hero__facts { gap: 10px 16px; margin-top: var(--s-4); }
+    .hero--photo .hero__lead { margin-top: var(--s-3); }
+    .hero--photo .btn-row { margin-top: var(--s-4); }
+    .portal-cards { grid-template-columns: 1fr; gap: var(--s-4); }
+    .portal-card__media { aspect-ratio: 16 / 9; }
+  }
+</style>
+<link rel="stylesheet" href="http://127.0.0.1:5200/assets/moments/liquid-hover/moment.css"><link rel="stylesheet" href="http://127.0.0.1:5200/assets/moments/line-carries-colour/moment.css"></head>
+<body>
+<!-- type: software (site-kind: gaming)
+     deal: hero photo, palette black-crimson, type mona, moments liquid-hover & line-carries-colour, effect gradient-mesh
+     plan: Hero (Key Art) -> Stone Wheel Chamber (liquid-hover + 5-notch interactive control) -> 4 Portal Sections (line-carries-colour on ground-inverse) -> Closing CTA & Footer -->
+
+<header class="nav">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">К содержанию</a>
+    <a class="nav__logo" href="#top"><span class="mark" data-mark="ring" aria-hidden="true"></span>They Will Descend</a>
+    <nav class="nav__links" aria-label="Разделы портала">
+      <div class="nav__item"><a class="nav__link" href="#wheel">Колесо Пирамиды</a></div>
+      <div class="nav__item"><a class="nav__link" href="#portal">Разделы</a></div>
+      <div class="nav__item"><a class="nav__link" href="grid_lab.html">Сетка плато</a></div>
+      <div class="nav__item"><a class="nav__link" href="chronicle.html">Скрижаль</a></div>
+      <div class="nav__item"><a class="nav__link" href="story.html">Повесть</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="btn btn--primary" href="game.html">Играть</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Меню">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <!-- ЭКРАН 1: HERO PHOTO (Full-bleed Key Art, тёмная панель на спокойной левой стороне) -->
+  <section class="hero hero--photo" data-enter="" data-calm="left" data-tone="dark" aria-labelledby="hero-h">
+    <img class="hero__bg" src="assets/plateau_keyart.jpg" alt="Каменное плато со ступенчатой Пирамидой и водяными каналами над лавой" style="--ly-pos: 62% 46%; --ly-pos-phone: 72% 45%" fetchpriority="high">
+    <div class="wrap"><div class="hero-text">
+      <div class="hero__text">
+        <h1 id="hero-h">They Will Descend</h1>
+        <p class="hero__lead">Тридцать беглецов нашли чистую воду под Пирамидой. Управляй каналами и удержи единственное пристанище над лавой.</p>
+        <div class="btn-row">
+          <a class="btn btn--primary" href="game.html">Играть в браузере</a>
+          <a class="btn btn--secondary" href="story.html">«Пятое кольцо»</a>
+        </div>
+      </div>
+      <dl class="hero__facts">
+        <div><dt>Билд</dt><dd>Прототип v0.7.1</dd></div>
+        <div><dt>Плато</dt><dd>5 колец, 528 клеток</dd></div>
+        <div><dt>Хроника</dt><dd>24 узла и 6 глав</dd></div>
+      </dl>
+    </div></div>
+  </section>
+
+  <!-- ЭКРАН 2: ПОЛУПОГРУЖЁННОЕ КАМЕННОЕ КОЛЕСО (с реальным WebGL liquid-hover) -->
+  <section class="section" id="wheel" aria-labelledby="wheel-h">
+    <div class="wrap grid grid--middle">
+      <div class="span-5">
+        <div class="section-head">
+          <h2 id="wheel-h">Каменное Колесо. <span class="muted">Один механизм делит добычу между небом и ядром.</span></h2>
+        </div>
+        <p id="w-desc">
+          В положении полной дани весь поток с Алтарей уходит в алый столб на вершине, рассеивая грозовой фронт и поднимая Милость выше золотой отметки Суда. Но напор воды замирает, а бирюзовые щиты не поднять.
+        </p>
+
+        <div class="wheel-bar" role="group" aria-label="Положения Каменного Колеса">
+          <button class="wheel-notch is-active" type="button" data-w="0">100 / 0</button>
+          <button class="wheel-notch" type="button" data-w="1">75 / 25</button>
+          <button class="wheel-notch" type="button" data-w="2">50 / 50</button>
+          <button class="wheel-notch" type="button" data-w="3">25 / 75</button>
+          <button class="wheel-notch" type="button" data-w="4">0 / 100</button>
+        </div>
+
+        <div class="wheel-readout">
+          <div>
+            <div class="t-small">В небо (Милость): <strong id="w-gods">100%</strong></div>
+            <div class="wheel-meter__track"><div class="wheel-meter__fill" id="wb-gods" style="width:100%; background:#b11226;"></div></div>
+          </div>
+          <div>
+            <div class="t-small">В ядро (Энергия): <strong id="w-core">0%</strong></div>
+            <div class="wheel-meter__track"><div class="wheel-meter__fill" id="wb-core" style="width:0%; background:#3fe0d0;"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="span-7 start-6">
+        <figure class="wheel-stage-frame mo-lq" data-moment="liquid-hover" data-moment-opts="{&quot;strength&quot;: 0.65, &quot;radius&quot;: 0.14}" data-moment-mounted="1">
+          <img src="assets/wheel_chamber.jpg" alt="Полупогружённое в базальтовый пол Каменное Колесо-шестерня в зале Пирамиды" width="1408" height="768" loading="eager">
+        <canvas class="mo-lq__gl" aria-hidden="true" width="737" height="560"></canvas></figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- ЭКРАН 3: ЧЕТЫРЕ РАЗДЕЛА ПОРТАЛА (с реальным scroll-transition line-carries-colour) -->
+  <section class="section ground-inverse mo-lc is-live mo-lc--base" id="portal" data-moment="line-carries-colour" data-moment-opts="{&quot;from&quot;: &quot;base&quot;}" aria-labelledby="portal-h" data-moment-mounted="1" style="--mo-cut: 0.0px; --mo-below: 0.0px;">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="portal-h" style="">Четыре входа в мир. <span class="muted">Игра, настройка карты, дерево законов и книга.</span></h2>
+      </div>
+
+      <div class="portal-cards">
+        <a class="portal-card" href="game.html" style="">
+          <div class="portal-card__media">
+            <img src="assets/city_rings_beam.jpg" alt="Пять обводнённых колец плато под бирюзовым лучом Пирамиды" loading="eager">
+          </div>
+          <div class="portal-card__meta">
+            <span class="portal-card__tag">v0.7.1 · Играть</span>
+            <h3 class="t-h3">Браузерный прототип</h3>
+          </div>
+          <p class="portal-card__desc">Цикл выживания от тридцати беглецов до пускового залпа в 140 единиц энергии.</p>
+        </a>
+
+        <a class="portal-card" href="grid_lab.html" style="">
+          <div class="portal-card__media">
+            <img src="assets/dome_aegis.jpg" alt="Сплошной бирюзовый купол над пятью концентрическими кольцами города" loading="eager">
+          </div>
+          <div class="portal-card__meta">
+            <span class="portal-card__tag">528 клеток · Сетка</span>
+            <h3 class="t-h3">Лаборатория сетки</h3>
+          </div>
+          <p class="portal-card__desc">Переключение между ровными кольцами и Глифом с сохранением раскладки в игру.</p>
+        </a>
+
+        <a class="portal-card" href="chronicle.html" style="">
+          <div class="portal-card__media">
+            <img src="assets/sealed_chamber.jpg" alt="Два окаменевших скелета Первого Солнца у раздвоенного рычага под Пирамидой" loading="eager">
+          </div>
+          <div class="portal-card__meta">
+            <span class="portal-card__tag">24 узла · 3 финала</span>
+            <h3 class="t-h3">Скрижаль Истории</h3>
+          </div>
+          <p class="portal-card__desc">Нелинейное дерево кризисных решений с отложенными шрамами и тремя финалами.</p>
+        </a>
+
+        <a class="portal-card" href="story.html" style="">
+          <div class="portal-card__media">
+            <img src="assets/atlas_bridge.jpg" alt="Колоссальный каменный Гигант поднимается из кипящей лавы у джунглей и вулкана" loading="eager">
+          </div>
+          <div class="portal-card__meta">
+            <span class="portal-card__tag">6 глав · Повесть</span>
+            <h3 class="t-h3">«Пятое кольцо»</h3>
+          </div>
+          <p class="portal-card__desc">Повесть о том, как Тлалок, Иш-Чель и Ах-Кин открыли затвор под Пирамидой.</p>
+        </a>
+      </div>
+    </div>
+  <div class="mo-lc__stage" aria-hidden="true"><div class="mo-lc__cover"></div><div class="mo-lc__line"></div></div></section>
+</main>
+
+<footer class="footer closing" id="play" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--type">
+      <div class="section-head">
+        <h2 id="close-h">Вода бьёт только здесь. <span class="muted">Удержи плато над лавой.</span></h2>
+      </div>
+      <a class="btn btn--primary btn--xl" href="game.html">Играть в браузере<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"></path><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"></path></svg></a>
+    </div>
+
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-6 stack-5">
+          <a class="nav__logo" href="#top"><span class="mark" data-mark="ring" aria-hidden="true"></span>They Will Descend</a>
+          <p class="footer__lede">Градостроительная стратегия выживания от DevChef Games. Вертикальный срез и материалы мира в одном портале.</p>
+        </div>
+        <div class="span-3 start-7 footer__col">
+          <h4>Прототип</h4>
+          <ul>
+            <li><a href="game.html">Играть в браузере</a></li>
+            <li><a href="grid_lab.html">Лаборатория сетки</a></li>
+          </ul>
+        </div>
+        <div class="span-3 footer__col">
+          <h4>Мир и лор</h4>
+          <ul>
+            <li><a href="chronicle.html">Скрижаль Истории</a></li>
+            <li><a href="story.html">Повесть «Пятое кольцо»</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer__legal">
+        <span>© 2026 DevChef Games — They Will Descend</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+<script>
+  const WHEEL_STATES = [
+    { gods: 100, core: 0, desc: 'В положении полной дани весь поток с Алтарей уходит в алый столб на вершине, рассеивая грозовой фронт и поднимая Милость выше золотой отметки Суда. Но напор воды замирает, а бирюзовые щиты не поднять.' },
+    { gods: 75, core: 25, desc: 'Осторожный режим первых дней: Алтари спокойно держат засечку Суда, пока в ядре понемногу копится заряд на шлюзы второго водного кольца.' },
+    { gods: 50, core: 50, desc: 'Поток разделён поровну между небом и ядром. Если любая шкала упрётся в предел, лишние ресурсы продолжат сгорать впустую — Колесо нужно поворачивать заранее.' },
+    { gods: 25, core: 75, desc: 'Хватает энергии на дальние водные кольца и Защитные кристаллы у ручьёв, но жрецы уже бьют тревогу: без дани гроза над плато сгущается.' },
+    { gods: 0, core: 100, desc: 'Полный отказ от дани небу. Вся мощь уходит в бирюзовые щиты, глубокие шахты и пусковой залп в 140 единиц энергии у Северных Врат.' }
+  ];
+  document.querySelectorAll('[data-w]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const s = WHEEL_STATES[Number(btn.dataset.w)];
+      document.querySelectorAll('[data-w]').forEach(b => b.classList.remove('is-active'));
+      btn.classList.add('is-active');
+      document.getElementById('w-desc').textContent = s.desc;
+      document.getElementById('w-gods').textContent = s.gods + '%';
+      document.getElementById('w-core').textContent = s.core + '%';
+      document.getElementById('wb-gods').style.width = s.gods + '%';
+      document.getElementById('wb-core').style.width = s.core + '%';
+    });
+  });
+</script>
+
+
+</body></html>
