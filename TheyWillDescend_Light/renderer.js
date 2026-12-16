@@ -370,14 +370,15 @@ window.TWDRenderer = (function () {
       }
     }
 
-    // 10. Стартовые кучи ресурсов (кликабельные)
+    // 10. Стартовые кучи ресурсов (кликабельные, с ховер-подсветкой)
     for (const p of state.piles) {
       const isSel = uiState.selectedPileId === p.id;
+      const isHover = !uiState.buildTool && uiState.hoverPos && Math.hypot(uiState.hoverPos.x - p.x, uiState.hoverPos.y - p.y) <= 16;
       ctx.save(); ctx.translate(p.x, p.y);
       const rad = (p.type === 'crystal' ? 9 : 11) * Math.max(0.55, p.amount / p.maxAmount);
       ctx.fillStyle = p.type === 'wood' ? '#854d0e' : p.type === 'foodRaw' ? '#84cc16' : p.type === 'copal' ? '#f59e0b' : '#00f5d4';
-      ctx.beginPath(); ctx.arc(0, 0, rad, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = isSel ? '#ffffff' : 'rgba(0,0,0,0.65)'; ctx.lineWidth = isSel ? 2.5 : 1.5; ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, rad + (isHover ? 1.5 : 0), 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = isSel ? '#ffffff' : isHover ? '#fde68a' : 'rgba(0,0,0,0.65)'; ctx.lineWidth = isSel ? 2.5 : isHover ? 2.0 : 1.5; ctx.stroke();
       ctx.fillStyle = '#ffffff'; ctx.font = 'bold 9.5px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(p.type === 'wood' ? 'Д' : p.type === 'foodRaw' ? 'Е' : p.type === 'copal' ? 'К' : '★', 0, 0.5);
       if (p.workers > 0) {
@@ -616,9 +617,16 @@ window.TWDRenderer = (function () {
 
       if (def.isStream || def.isDeleteStream) {
         if (check.seg && !check.seg.blocked) {
-          ctx.strokeStyle = ok ? (def.isDeleteStream ? '#f87171' : '#38bdf8') : '#ef4444';
+          ctx.strokeStyle = !ok ? '#ef4444' : def.isDeleteStream ? '#f87171' : check.dryHint ? '#fbbf24' : '#38bdf8';
           ctx.lineWidth = 6; ctx.lineCap = 'round';
           ctx.beginPath(); ctx.moveTo(check.seg.p1.x, check.seg.p1.y); ctx.lineTo(check.seg.p2.x, check.seg.p2.y); ctx.stroke();
+          if (check.dryHint && ok) {
+            ctx.save(); ctx.translate(check.seg.x, check.seg.y);
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.92)'; ctx.fillRect(-132, -24, 264, 17);
+            ctx.fillStyle = '#fde68a'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText(check.dryHint, 0, -12);
+            ctx.restore();
+          }
         }
       } else if (check.geom) {
         const g = check.geom;
@@ -645,9 +653,9 @@ window.TWDRenderer = (function () {
       }
     }
 
-    // 16. Катсцена пробуждения Атланта
+    // 16. Катсцена пробуждения Атланта (завершается к p=0.72, затем ~2с пауза полюбоваться до модалки)
     if (state.atlasCutscene.active || state.victory) {
-      const p = state.victory ? 1 : state.atlasCutscene.progress;
+      const p = state.victory ? 1 : Math.min(1, state.atlasCutscene.progress / 0.72);
       const beamEnd = M.polar(M.LAVA_RADIUS + 14, -90);
       ctx.save();
       ctx.strokeStyle = `rgba(0, 245, 212, ${Math.min(1, p * 2.5)})`;

@@ -561,6 +561,34 @@ window.TWDMap = (function () {
       if (def.isDeleteStream && !state.builtSegs.has(seg.key) && !state.buildingSegs.has(seg.key)) {
         return { ok: false, seg, reason: 'Здесь нет ручья' };
       }
+      // Запрет тянуть ручей сквозь центр уже стоящего 2×1 / 2×2 здания
+      if (def.isStream) {
+        for (const other of state.buildings) {
+          if (!other.geom || other.beltId !== seg.b.id || (other.geom.spanW || 1) < 2) continue;
+          const g = other.geom;
+          if (seg.rowIdx < g.rowStart || seg.rowIdx >= g.rowStart + g.spanH) continue;
+          for (let dc = 1; dc < g.spanW; dc++) {
+            if (((g.colStart + dc) % seg.b.count) === seg.rayIdx) {
+              return { ok: false, seg, reason: 'Мешает постройка' };
+            }
+          }
+        }
+        // Тултип-подсказка, если в этой секции пока нет подвода воды (сухой отросток)
+        const ws = state.waterCache;
+        let hasFeed = (seg.b.id === 1 && seg.rowIdx === 0);
+        if (!hasFeed && seg.rowIdx > 0) {
+          const prevKey = keySeg(seg.b.id, seg.rayIdx, seg.rowIdx - 1);
+          if (state.builtSegs.has(prevKey) || state.buildingSegs.has(prevKey)) hasFeed = true;
+        }
+        if (!hasFeed && seg.rowIdx === 0 && ws) {
+          if (seg.b.id === 2 && ws.isR2At(seg.rayDeg)) hasFeed = true;
+          else if (seg.b.id === 3 && ws.isR3At(seg.rayDeg)) hasFeed = true;
+          else if (seg.b.id === 4 && ws.isR4At(seg.rayDeg)) hasFeed = true;
+        }
+        if (!hasFeed) {
+          return { ok: true, seg, dryHint: 'Нет тока воды — начни ручей от рва Пирамиды (Пояс 1)' };
+        }
+      }
       return { ok: true, seg };
     }
 
@@ -613,12 +641,22 @@ window.TWDMap = (function () {
       }
     }
 
-    // Проверка занятости ячеек постройками, лесом, Сейбами и обсидианом
+    // Проверка занятости ячеек постройками, ручьями, лесом, Сейбами и обсидианом
     for (const other of state.buildings) {
       if (!other.geom) continue;
       for (const ck of geom.cellKeys) {
         if (other.geom.cellKeys.includes(ck)) {
           return { ok: false, geom, reason: 'Ячейка уже занята постройкой' };
+        }
+      }
+    }
+    if (spanW >= 2) {
+      for (let dr = 0; dr < spanH; dr++) {
+        for (let dc = 1; dc < spanW; dc++) {
+          const sk = keySeg(b.id, (colStart + dc) % b.count, rowStart + dr);
+          if (state.builtSegs.has(sk) || state.buildingSegs.has(sk)) {
+            return { ok: false, geom, reason: 'Мешает ручей — сначала снеси его' };
+          }
         }
       }
     }
@@ -707,8 +745,8 @@ window.TWDMap = (function () {
     fernMask.ctx.beginPath(); fernMask.ctx.arc(mx, my, 2.0, 0, Math.PI * 2); fernMask.ctx.fill();
   }
 
-  // Навигационная сетка и A* обход построек + Пирамиды (шаг 6px, 120×120)
-  const NAV_STEP = 6;
+  // Навигационная сетка и A* обход построек + Пирамиды (шаг 4px, 180×180 — между соседними домами всегда остаётся проулок)
+  const NAV_STEP = 4;
   const NAV_N = Math.ceil(WORLD_SIZE / NAV_STEP);
   const NAV_SIZE = NAV_N * NAV_N;
   const NAV_WALL_OUTSIDE = -3;
@@ -726,9 +764,12 @@ window.TWDMap = (function () {
 
   function isPointInBuilding(x, y, g, pad) {
     const { r, deg } = toPolar(x, y);
-    if (r < g.rIn - pad || r > g.rOut + pad) return false;
+    const rMin = g.rIn - pad, rMax = g.rOut + pad;
+    if (rMin >= rMax || r < rMin || r > rMax) return false;
     const padDeg = radToDeg(pad / Math.max(20, r));
-    return inArc(deg, g.a0 - padDeg, g.a1 + padDeg);
+    const aStart = g.a0 - padDeg, aEnd = g.a1 + padDeg;
+    if (aStart >= aEnd) return false;
+    return inArc(deg, aStart, aEnd);
   }
 
   function isPointInPyramid(x, y) {
@@ -760,7 +801,8 @@ window.TWDMap = (function () {
         for (let bi = 0; bi < bList.length; bi++) {
           const bld = bList[bi];
           if (!bld.geom || bld.typeId === 'field') continue; // По полям маиса можно спокойно ходить!
-          if (isPointInBuilding(wx, wy, bld.geom, 2.2)) {
+          // Отрицательный pad (-2.2px) блокирует только центр здания, оставляя проулок между соседними домами
+          if (isPointInBuilding(wx, wy, bld.geom, -2.2)) {
             owner = bi;
             break;
           }
@@ -897,7 +939,7 @@ window.TWDMap = (function () {
 
     let found = false;
     let iter = 0;
-    const MAX_ITER = 2600;
+    const MAX_ITER = 4500;
 
     while (heapNodes.length > 0 && iter < MAX_ITER) {
       const cur = heapPop();

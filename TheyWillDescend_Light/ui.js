@@ -391,6 +391,7 @@
 
       const pct = b.constructing ? Math.min(100, Math.round((b.buildProgress / b.buildTime) * 100)) : 100;
       const buildersCount = b.constructing ? state.citizens.filter(c => c.buildTargetId === b.id).length : 0;
+      box.dataset.bConstructing = b.constructing ? '1' : '0';
       const phase = S.getDayPhase(state);
       const offHours = (!b.constructing && def.maxWorkers > 0 && phase !== 'work');
       const offHoursTxt = phase === 'rest'
@@ -588,12 +589,18 @@
         return;
       }
     } else if (uiState.selectedBuildingId) {
+      const box = document.getElementById('inspector-body');
       const b = state.buildings.find(x => x.id === uiState.selectedBuildingId);
       if (!b) { uiState.selectedBuildingId = null; uiState.selectedPyramid = true; renderInspector(); return; }
       const def = C.BUILDINGS[b.typeId];
       const buildBadge = document.getElementById('insp-b-build');
-      const wasShowingBuild = buildBadge && !buildBadge.classList.contains('hidden');
-      if (wasShowingBuild && !b.constructing) { renderInspector(); return; }
+      const wasShowingBuild = (buildBadge && !buildBadge.classList.contains('hidden')) || (box && box.dataset.bConstructing === '1');
+      if (wasShowingBuild && !b.constructing) {
+        if (box) box.dataset.bConstructing = '0';
+        renderInspector();
+        return;
+      }
+      if (box) box.dataset.bConstructing = b.constructing ? '1' : '0';
       if (b.constructing) {
         const pctEl = document.getElementById('insp-b-pct');
         if (pctEl) pctEl.textContent = `${Math.min(100, Math.round((b.buildProgress / b.buildTime) * 100))}%`;

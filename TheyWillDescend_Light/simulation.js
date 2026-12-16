@@ -915,7 +915,8 @@ window.TWDSim = (function () {
       if (p.life <= 0) state.particles.splice(i, 1);
     }
     if (state.atlasCutscene.active) {
-      state.atlasCutscene.progress += realDt / 5.2;
+      // 7.0с: луч и подъём Атланта завершаются к ~5с, оставляя ~2с полюбоваться финалом до модалки
+      state.atlasCutscene.progress += realDt / 7.0;
       if (state.atlasCutscene.progress >= 1) {
         state.atlasCutscene.progress = 1; state.atlasCutscene.active = false; state.victory = true;
         state.endReason = 'Атлант пробуждён из-под лавы! Мост на материк открыт — племя спасено.';

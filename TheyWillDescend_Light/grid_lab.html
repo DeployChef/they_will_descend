@@ -106,7 +106,10 @@
   </div>
 
   <div id="panel">
-    <a id="link-back-game" href="index.html" class="btn active" style="text-decoration:none; text-align:center; padding:6px 10px;">← Применить и вернуться в игру</a>
+    <div style="display:flex; gap:6px;">
+      <a href="index.html" class="btn" style="text-decoration:none; text-align:center; padding:6px 10px;">← Портал</a>
+      <a id="link-back-game" href="game.html" class="btn active" style="text-decoration:none; text-align:center; padding:6px 10px; flex:1;">Применить и в игру →</a>
+    </div>
     <div>
       <h1>🧭 Лаборатория плотности сетки</h1>
       <div class="sub">Крути число секторов на каждом поясе и смотри вживую, как выравнивается размер ячеек и эталонных зданий.</div>
@@ -525,7 +528,7 @@
     }
 
     const backLink = document.getElementById('link-back-game');
-    const backBaseHref = backLink ? backLink.getAttribute('href').split('?')[0] : 'index.html';
+    const backBaseHref = backLink ? backLink.getAttribute('href').split('?')[0] : 'game.html';
 
     function persistConfig() {
       try {

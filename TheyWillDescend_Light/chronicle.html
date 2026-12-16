@@ -1,0 +1,1592 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TWD — Скрижаль Истории (Полная согласованная сетка · 24 узла · 3 Акта)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0c0a08;
+      color: #f3ede2;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    header {
+      background: #181512;
+      border-bottom: 1px solid #3a322c;
+      padding: 7px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .title-group h1 { font-size: 14.5px; color: #fef3c7; letter-spacing: 0.2px; }
+    .title-group p { font-size: 11px; color: #a8a29e; margin-top: 1px; }
+    .hdr-controls { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .btn {
+      background: #272320; color: #e7e5e4; border: 1px solid #57534e;
+      border-radius: 6px; padding: 4px 9px; font-size: 11px; cursor: pointer;
+      transition: all 0.12s; white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) { background: #3d3632; border-color: #fbbf24; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn.active { background: #0284c7; border-color: #38bdf8; color: #fff; font-weight: 700; }
+    .btn.gold.active { background: #b45309; border-color: #fde047; color: #fff; }
+    .btn.preset-sub { border-color: rgba(249,115,22,0.55); color: #fdba74; }
+    .btn.preset-def { border-color: rgba(0,229,255,0.5); color: #67e8f9; }
+    .btn.preset-exo { border-color: rgba(74,222,128,0.5); color: #86efac; }
+    .btn.preset-scar { border-color: rgba(244,114,182,0.55); color: #f9a8d4; }
+    .btn.danger { background: #450a0a; border-color: #b91c1c; color: #fca5a5; }
+
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 272px 1fr 356px;
+      min-height: 0;
+    }
+    .col {
+      display: flex; flex-direction: column; padding: 9px 10px; gap: 8px;
+      overflow-y: auto; min-height: 0;
+    }
+    .col-left { background: #151210; border-right: 1px solid #3a322c; }
+    .col-right { background: #151210; border-left: 1px solid #3a322c; }
+    .col-center {
+      background: radial-gradient(circle at 50% 58%, #231d18 0%, #0a0807 82%);
+      position: relative;
+      overflow: hidden;
+      cursor: grab;
+    }
+    .col-center.dragging { cursor: grabbing; }
+
+    .sec-title {
+      font-size: 10px; text-transform: uppercase; letter-spacing: 0.85px;
+      color: #a8a29e; font-weight: 800;
+    }
+    .panel-card {
+      background: #201c19; border: 1px solid #3a322c; border-radius: 8px;
+      padding: 8px 9px; display: flex; flex-direction: column; gap: 6px;
+    }
+
+    /* Симулятор слева */
+    .clock-pill {
+      background: #12100e; border: 1px solid #44403c; border-radius: 6px;
+      padding: 6px 9px; display: flex; justify-content: space-between; align-items: center;
+      font-variant-numeric: tabular-nums; font-size: 12px; font-weight: 700; color: #fde68a;
+    }
+    .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .trig-btn {
+      text-align: left; background: #292524; border: 1px solid #44403c;
+      border-radius: 6px; padding: 5px 7px; color: #e7e5e4; cursor: pointer;
+      font-size: 10.8px; display: flex; justify-content: space-between; align-items: center; gap: 4px;
+    }
+    .trig-btn:hover:not(:disabled) { border-color: #fbbf24; background: #352f2b; }
+    .trig-btn:disabled { opacity: 0.35; cursor: default; }
+
+    .tag {
+      font-size: 8.5px; padding: 1px 4px; border-radius: 4px; font-weight: 700; text-transform: uppercase; flex-shrink: 0;
+    }
+    .t-time  { background: rgba(250,204,21,0.18); color: #fde047; border: 1px solid rgba(250,204,21,0.4); }
+    .t-era   { background: rgba(168,85,247,0.22); color: #d8b4fe; border: 1px solid rgba(168,85,247,0.45); }
+    .t-phys  { background: rgba(239,68,68,0.2);   color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); }
+    .t-cons  { background: rgba(249,115,22,0.22); color: #fdba74; border: 1px solid rgba(249,115,22,0.45); }
+    .t-cross { background: rgba(236,72,153,0.22); color: #f9a8d4; border: 1px solid rgba(236,72,153,0.5); }
+    .t-end   { background: rgba(20,184,166,0.22); color: #5eead4; border: 1px solid rgba(20,184,166,0.5); }
+
+    /* Весы идеологии */
+    .axis-mini { display: flex; flex-direction: column; gap: 4px; }
+    .axis-row { display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 700; }
+    .axis-bar { height: 7px; border-radius: 4px; background: #141210; border: 1px solid #3a322c; overflow: hidden; }
+    .axis-fill { height: 100%; transition: width 0.25s; }
+
+    /* Виджет активного Квеста (по контракту Stories) */
+    .quest-box {
+      background: rgba(14, 116, 144, 0.18); border: 1px solid #06b6d4;
+      border-radius: 7px; padding: 7px 8px; display: flex; flex-direction: column; gap: 5px;
+    }
+    .quest-title { font-size: 11px; font-weight: 800; color: #67e8f9; line-height: 1.3; }
+
+    /* Центр — каменная скрижаль 2400×1760 */
+    #pending-bar {
+      position: absolute; top: 10px; left: 10px; right: 10px; z-index: 25;
+      display: flex; flex-wrap: wrap; gap: 7px; justify-content: center;
+      pointer-events: none;
+    }
+    .pend-pill {
+      pointer-events: auto;
+      background: linear-gradient(90deg, #b45309, #0e7490);
+      border: 2px solid #fde047; border-radius: 9px; padding: 5px 11px;
+      color: #fff; font-size: 11.5px; font-weight: 700; cursor: pointer;
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.55);
+      animation: pulse 1.2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 10px rgba(245,158,11,0.45); }
+      50% { box-shadow: 0 0 22px rgba(254,240,138,0.95); }
+    }
+
+    #legend-bar {
+      position: absolute; bottom: 10px; left: 12px; right: 12px; z-index: 20;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      pointer-events: none; flex-wrap: wrap;
+    }
+    .legend-pill {
+      background: rgba(22, 18, 16, 0.9); border: 1px solid #3a322c;
+      border-radius: 6px; padding: 4px 9px; font-size: 10.5px; color: #d6c7b2;
+      display: flex; gap: 10px; align-items: center;
+    }
+
+    #viewport { position: absolute; inset: 0; transform-origin: 0 0; }
+    #graph-svg { position: absolute; left: 0; top: 0; width: 2400px; height: 1760px; pointer-events: none; }
+    #graph-nodes { position: absolute; left: 0; top: 0; width: 2400px; height: 1760px; }
+
+    .ray-banner {
+      position: absolute; transform: translate(-50%, -50%);
+      font-size: 11.5px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px;
+      padding: 4px 10px; border-radius: 6px; background: rgba(18, 15, 13, 0.9);
+      border: 1px solid rgba(255,255,255,0.14); pointer-events: none; white-space: nowrap;
+    }
+
+    .g-node {
+      position: absolute;
+      width: 196px;
+      transform: translate(-50%, -50%);
+      background: #231f1c;
+      border: 1.5px solid #4a433d;
+      border-radius: 9px;
+      padding: 7px 9px;
+      display: flex; flex-direction: column; gap: 3px;
+      transition: transform 0.14s, box-shadow 0.18s, border-color 0.18s, opacity 0.2s;
+      cursor: pointer;
+    }
+    .g-node:hover { border-color: #fde047; transform: translate(-50%, -50%) scale(1.035); z-index: 10; }
+    .g-node.inspected { outline: 2.5px solid #fde047; outline-offset: 2px; z-index: 12; }
+    .g-node.root {
+      width: 178px; height: 178px; border-radius: 50%;
+      justify-content: center; align-items: center; text-align: center;
+      background: radial-gradient(circle, #43372d 0%, #181513 82%);
+      border: 2.5px solid #eab308;
+      box-shadow: 0 0 38px rgba(234, 179, 8, 0.28);
+    }
+    .g-node.gate {
+      border-color: #38bdf8;
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.22);
+    }
+    .g-node.cross-scar {
+      border-color: rgba(244, 114, 182, 0.65);
+    }
+    .g-node.ending {
+      width: 214px;
+      border-width: 2px;
+      background: linear-gradient(145deg, #29221d, #151210);
+    }
+    .g-node.ready {
+      border-color: #fde047;
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.6);
+    }
+    .g-node.chosen-sub {
+      background: linear-gradient(135deg, rgba(154,52,18,0.6), #1b1816);
+      border-color: #f97316;
+      box-shadow: 0 0 16px rgba(249,115,22,0.34);
+    }
+    .g-node.chosen-def {
+      background: linear-gradient(135deg, rgba(14,116,144,0.6), #1b1816);
+      border-color: #00e5ff;
+      box-shadow: 0 0 16px rgba(0,229,255,0.34);
+    }
+    .g-node.chosen-exo {
+      background: linear-gradient(135deg, rgba(21,128,61,0.58), #1b1816);
+      border-color: #4ade80;
+      box-shadow: 0 0 16px rgba(74,222,128,0.32);
+    }
+    .g-node.dead { opacity: 0.22; border-style: dashed; background: #141210; }
+    .g-node.dim-act { opacity: 0.16; }
+
+    .g-act-badge {
+      font-size: 8.5px; font-weight: 800; letter-spacing: 0.5px;
+      color: #a8a29e; text-transform: uppercase; display: flex; justify-content: space-between;
+    }
+    .g-head { font-size: 11.3px; font-weight: 800; color: #fef3c7; display: flex; justify-content: space-between; align-items: flex-start; gap: 4px; line-height: 1.2; }
+    .g-trig { font-size: 9.4px; color: #a8a29e; line-height: 1.25; }
+    .g-pick { font-size: 9.8px; color: #e7e5e4; margin-top: 2px; padding-top: 3px; border-top: 1px solid rgba(255,255,255,0.1); line-height: 1.28; }
+
+    /* Правая колонка — глубокий инспектор узла + модификаторы */
+    .insp-kicker { font-size: 10px; font-weight: 800; text-transform: uppercase; color: #fbbf24; letter-spacing: 0.7px; }
+    .insp-h2 { font-size: 14.5px; font-weight: 800; color: #fef3c7; line-height: 1.25; }
+    .insp-contract {
+      background: #151210; border: 1px solid #3a322c; border-radius: 6px;
+      padding: 6px 8px; font-size: 10.5px; color: #d6c7b2; display: flex; flex-direction: column; gap: 3px;
+    }
+    .insp-contract b { color: #fde68a; }
+    .insp-story { font-size: 11.8px; color: #e7e5e4; line-height: 1.44; }
+    .voice-quote {
+      font-size: 10.8px; line-height: 1.38; padding: 6px 8px; border-radius: 6px;
+      background: #171412; border-left: 3px solid #78716c; color: #d6d3d1;
+    }
+    .voice-quote.priest { border-left-color: #f97316; }
+    .voice-quote.master { border-left-color: #38bdf8; }
+    .voice-quote.folk   { border-left-color: #4ade80; }
+    .voice-name { font-weight: 800; font-size: 9.8px; text-transform: uppercase; display: block; margin-bottom: 2px; }
+
+    .opt-preview {
+      background: #181513; border: 1px solid #3f3834; border-radius: 7px;
+      padding: 7px 9px; display: flex; flex-direction: column; gap: 3px; font-size: 10.8px;
+    }
+    .opt-preview.sub { border-left: 3px solid #f97316; }
+    .opt-preview.def { border-left: 3px solid #00e5ff; }
+    .opt-preview.exo { border-left: 3px solid #4ade80; }
+    .opt-preview-head { font-weight: 800; color: #fef3c7; display: flex; justify-content: space-between; gap: 6px; }
+
+    .mod-row { display: flex; justify-content: space-between; font-size: 10.8px; padding: 2.5px 0; border-bottom: 1px solid #2e2824; }
+    .mod-row:last-child { border-bottom: none; }
+    .pos { color: #4ade80; font-weight: 700; }
+    .neg { color: #f87171; font-weight: 700; }
+    .neu { color: #d6d3d1; font-weight: 600; }
+
+    /* Модалка выбора */
+    #modal {
+      position: fixed; inset: 0; background: rgba(8, 7, 6, 0.85);
+      display: flex; align-items: center; justify-content: center; z-index: 60; padding: 16px;
+    }
+    #modal.hidden { display: none; }
+    .modal-card {
+      background: #1c1917; border: 2px solid #f59e0b; border-radius: 12px;
+      max-width: 790px; width: 100%; padding: 18px 20px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.85);
+      display: flex; flex-direction: column; gap: 10px;
+      max-height: 92vh; overflow-y: auto;
+    }
+    .modal-voices { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+    .choices-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 10px; }
+    .choice-btn {
+      text-align: left; background: #24201d; border: 1.5px solid #57534e;
+      border-radius: 9px; padding: 11px 12px; cursor: pointer; color: #f3ede2;
+      display: flex; flex-direction: column; gap: 5px; transition: all 0.14s;
+    }
+    .choice-btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none !important; }
+    .choice-btn.sub:hover:not(:disabled) { border-color: #f97316; background: rgba(154,52,18,0.32); transform: translateY(-2px); }
+    .choice-btn.def:hover:not(:disabled) { border-color: #00e5ff; background: rgba(14,116,144,0.32); transform: translateY(-2px); }
+    .choice-btn.exo:hover:not(:disabled) { border-color: #4ade80; background: rgba(21,128,61,0.32); transform: translateY(-2px); }
+    .choice-side { font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; }
+    .choice-btn.sub .choice-side { color: #fb923c; }
+    .choice-btn.def .choice-side { color: #38bdf8; }
+    .choice-btn.exo .choice-side { color: #4ade80; }
+    .choice-name { font-size: 13.5px; font-weight: 800; color: #fef3c7; }
+    .choice-next { font-size: 10px; color: #fdba74; line-height: 1.3; }
+    .choice-fx { font-size: 11px; color: #d6d3d1; line-height: 1.38; padding-top: 5px; border-top: 1px solid #3a322c; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title-group">
+      <h1>📜 Скрижаль Истории: Полная Сетка (4 Луча Плато + Северные Врата + Материк · 24 узла · 3 Финала)</h1>
+      <p>Нелинейная летопись решений и шрамов на геотермальном диске Атлантиды. Кликни узел для разбора или запусти автопрогон пути.</p>
+    </div>
+    <div class="hdr-controls">
+      <a href="index.html" class="btn" style="text-decoration:none;">← Портал</a>
+      <a href="game.html" class="btn active" style="text-decoration:none;">▶ В игру</a>
+      <span style="color:#44403c;">|</span>
+      <button class="btn preset-sub" id="pre-sub" title="Автопрогон теократической ветки до Финала I">🔥 Путь Завета</button>
+      <button class="btn preset-def" id="pre-def" title="Автопрогон ветки Зодчих до Финала II">⚡ Путь Зодчих</button>
+      <button class="btn preset-exo" id="pre-exo" title="Автопрогон ветки Нового Ковчега до Финала III">🏛️ Новый Ковчег</button>
+      <button class="btn preset-scar" id="pre-scar" title="Показать перекрёстные шрамы противоречий (X1, L3, F4)">💔 Все 3 Шрама</button>
+      <span style="color:#44403c;">|</span>
+      <button class="btn gold active" id="act-all">🌍 Акты I–III</button>
+      <button class="btn gold" id="act-demo">🎯 Кольцо Демо (Акт I)</button>
+      <button class="btn active" id="view-all">🗺️ Вся сетка</button>
+      <button class="btn" id="view-grow">🪨 Туман</button>
+      <button class="btn" id="btn-fit">🔍 Вписать</button>
+      <button class="btn danger" id="btn-reset">↻ Сброс</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Левая колонка: Оси идеологии, активный StoryQuest и триггеры фактов -->
+    <section class="col col-left">
+      <div class="sec-title">⚖️ Идеологические Оси Племени</div>
+      <div class="panel-card axis-mini">
+        <div class="axis-row"><span style="color:#fb923c;">🔥 Завет Неба (Ах-Кин)</span><b id="v-sub">0 / 5</b></div>
+        <div class="axis-bar"><div id="b-sub" class="axis-fill" style="width:0%; background:#f97316;"></div></div>
+        <div class="axis-row"><span style="color:#38bdf8;">⚡ Воля Зодчих (Иш-Чель)</span><b id="v-def">0 / 5</b></div>
+        <div class="axis-bar"><div id="b-def" class="axis-fill" style="width:0%; background:#00e5ff;"></div></div>
+        <div class="axis-row"><span style="color:#4ade80;">🏛️ Новый Ковчег (Старейшина Кана)</span><b id="v-exo">0 / 5</b></div>
+        <div class="axis-bar"><div id="b-exo" class="axis-fill" style="width:0%; background:#4ade80;"></div></div>
+      </div>
+
+      <div id="active-quest-wrap" style="display:none;">
+        <div class="sec-title" style="margin-bottom:4px;">📌 Активный StoryQuest</div>
+        <div class="quest-box" id="quest-box"></div>
+      </div>
+
+      <div class="sec-title">⏱️ Симулятор Времени и Эр</div>
+      <div class="panel-card">
+        <div class="clock-pill">
+          <span id="sim-clock">День 1 · 07:00</span>
+          <span id="sim-era" style="color:#d8b4fe;">Эра I</span>
+        </div>
+        <div class="btn-grid">
+          <button class="btn" id="btn-6h">+6 часов</button>
+          <button class="btn" id="btn-1d">+1 День</button>
+          <button class="btn" id="btn-era2">🌋 Эра II (Жар)</button>
+          <button class="btn" id="btn-era3">☄️ Эра III (Суд)</button>
+        </div>
+      </div>
+
+      <div class="sec-title">🔥 Кромки-факты мира (Unity Stories)</div>
+      <div class="panel-card">
+        <button class="trig-btn" data-flag="altar_night"><span>🌙 1-я ночь с Алтарём</span><span class="tag t-time">18:00</span></button>
+        <button class="trig-btn" data-flag="rations_zero"><span>🌾 Пайки упали в 0</span><span class="tag t-phys">Порог</span></button>
+        <button class="trig-btn" data-flag="builds_3"><span>🔨 3+ стройки в очереди</span><span class="tag t-phys">Факт</span></button>
+        <button class="trig-btn" data-flag="ceiba_fissure"><span>🌳 Сейба усохла → Разлом</span><span class="tag t-phys">Факт</span></button>
+        <button class="trig-btn" data-flag="wheel_cyan"><span>⚙️ Дом Шамана + Колесо ⚡</span><span class="tag t-phys">Наука</span></button>
+        <button class="trig-btn" data-flag="favor_danger"><span>🩸 Милость &lt; отметки Суда</span><span class="tag t-phys">Порог</span></button>
+        <button class="trig-btn" data-flag="shield_built"><span>🛡️ Изучен Щит Пирамиды I</span><span class="tag t-phys">Наука</span></button>
+        <button class="trig-btn" data-flag="judgment_failed"><span>⚖️ Провал Суда Эры!</span><span class="tag t-cross">Кризис</span></button>
+        <button class="trig-btn" data-flag="mystery_gate"><span>✦ Вскрыт узел «???» Врат</span><span class="tag t-era">Рубеж I</span></button>
+        <button class="trig-btn" data-flag="act2_bridge"><span>🗿 Акт II: Беженцы у Моста</span><span class="tag t-era">Акт II</span></button>
+        <button class="trig-btn" data-flag="act2_golem_core"><span>⬛ Акт II: Обсидиан + Осколок</span><span class="tag t-era">Акт II</span></button>
+        <button class="trig-btn" data-flag="act3_apocalypse"><span>💀 Акт III: Час Нисхождения</span><span class="tag t-end">Финал</span></button>
+      </div>
+    </section>
+
+    <!-- Центр: Каменный Диск Плато (Акт I) + Северный Материк за Спиной Атланта (Акты II–III) -->
+    <section class="col-center" id="center-wrap">
+      <div id="pending-bar"></div>
+      <div id="viewport">
+        <svg id="graph-svg" viewBox="0 0 2400 1760"></svg>
+        <div id="graph-nodes"></div>
+      </div>
+      <div id="legend-bar">
+        <div class="legend-pill">
+          <span><b style="color:#f97316;">━━</b> Завет Неба</span>
+          <span><b style="color:#00e5ff;">━━</b> Воля Атлантиды</span>
+          <span><b style="color:#4ade80;">━━</b> Исход Людей</span>
+          <span><b style="color:#f472b6;">╌╌</b> Перекрёстный шрам (столкновение 2 решений)</span>
+        </div>
+        <div class="legend-pill">Колёсико — зум · Зажать ЛКМ — панорама · Клик по карточке — разбор нарратива и контракта</div>
+      </div>
+    </section>
+
+    <!-- Правая колонка: Глубокий Инспектор выбранного узла + Сводка модификаторов -->
+    <section class="col col-right">
+      <div class="sec-title">🔍 Инспектор Узла (Нарратив & Контракт Stories)</div>
+      <div class="panel-card" id="node-inspector"></div>
+
+      <div class="sec-title">📊 Суммарный эффект высеченных законов</div>
+      <div class="panel-card" id="mods-box"></div>
+    </section>
+  </main>
+
+  <!-- Модалка принятия решения -->
+  <div id="modal" class="hidden">
+    <div class="modal-card">
+      <div class="insp-kicker" id="m-kicker"></div>
+      <h2 id="m-title" style="color:#fef3c7; font-size:18px;"></h2>
+      <div class="insp-story" id="m-story"></div>
+      <div class="modal-voices" id="m-voices"></div>
+      <div class="choices-grid" id="m-choices"></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <span style="font-size:10.5px; color:#a8a29e;" id="m-fallback-hint"></span>
+        <button class="btn" id="m-close">Отложить (значок на карте останется тикать)</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== КОНЦЕНТРИЧЕСКАЯ АРХИТЕКТУРА ПЛАТО И СЕВЕРНОГО МАТЕРИКА ====================
+    // Центр Пирамиды: (1200, 1045).
+    // Внутренний круг r = 675 — строго Акт I (Плато / Демо). На 12 часах (Север) — Северные Врата Атланта (A4).
+    // Выше Северных Врат (y = 85..310) — Акт II (Мост Атланта и Материк) и Акт III (Три Финала Нисхождения).
+    const CX = 1200, CY = 1045, R_ACT1 = 675;
+
+    const NODES = [
+      {
+        id: 'root', x: CX, y: CY, act: 1, isRoot: true,
+        title: '🔺 ПРОБУЖДЕНИЕ ПИРАМИДЫ',
+        trigKind: 'time', trigText: 'Факт: Ран начался (День 1 · 07:00)',
+        anchor: 'Штаб (Великая Пирамида)', deadline: '0ч', fallback: '—',
+        story: 'Тридцать изгнанников, спасаясь от великой засухи, активировали древний монолит — и скала вокруг обрушилась в лавовое море. Жрец Ах-Кин знает: когда на вершине сжигают дары, золото-алый луч разгоняет грозовые тучи. Мастерица Иш-Чель видит в бирюзовых шлюзах геотермальную машину утонувшей Атлантиды. А старейшина Кана смотрит на детей и спрашивает, какую цену придётся заплатить за завтрашний рассвет.',
+        priest: '«Мою родную долину сожгло небо в тот день, когда гордецы погасили алтарь! Кормите вершину — древний обряд удерживает бурю!»',
+        master: '«Посмотри на водоводы у подножия. Это не боги пьют дань — это атмосферный разрядник Предтеч! Направим энергию в насосы и щиты».',
+        folk: '«Нас всего тридцать душ над кипящей бездной. Нам нужны крыша, хлеб и надежда не остаться на этом камне навечно».'
+      },
+
+      // ==================== ЛУЧ I (СЕВЕРО-ЗАПАД): ПЛАМЯ И ЗАВЕТ ====================
+      {
+        id: 'F1', x: 930, y: 885, act: 1, ray: 'faith',
+        parents: [{ from: 'root' }],
+        trigKind: 'time', trigText: 'Факт: День 1 · 20:00 (или 1-я ночь с Алтарём)',
+        anchor: 'Здание: altar (ближайший к рву Пирамиды)', deadline: '12ч', fallback: 'Закон ночного покоя',
+        check: (s) => s.flags.has('altar_night') || s.totalHours >= 13,
+        title: 'F1. Угасший огонь дани',
+        story: 'В 18:00 носильщики уходят с Алтарей спать. Всю ночь Пирамида не получает даров: шкала Милости сползает к засечке Суда Эры, а гул в небе становится тяжелее.',
+        priest: '«Небо не спит с заходом солнца! Поставь ночную смену у чаш — пусть пламя дани горит до рассвета».',
+        master: '«Ночью в папоротнике охотятся гадюки и бьют слепые камнепады. Дай людям сон, а днём накопим заряд в сосудах».',
+        folk: '«Молодой Коатль вызвался нести ночную корзину, но мать не пускает его в темноту без факела...»',
+        choices: {
+          sub: {
+            name: 'Бессонная вахта (24/7)', side: 'sub', pts: { sub: 2 },
+            opens: 'Через 18ч вооружит F2 (Кровь на ночных ступенях)',
+            fx: 'Алтари работают 24/7 · риск укусов ночью · -6😊',
+            mods: { altar247: true, morale: -6 }
+          },
+          def: {
+            name: 'Закон ночного покоя', side: 'def', pts: { def: 1, exo: 1 },
+            opens: 'Бережёт носильщиков; подталкивает к батареям ⚡',
+            fx: 'Алтари спят 18–06 · выработка днём +15% · +8😊',
+            mods: { dayProd: 15, morale: 8 }
+          }
+        }
+      },
+      {
+        id: 'F2', x: 685, y: 880, act: 1, ray: 'faith', isConsequence: true,
+        parents: [{ from: 'F1', needChoice: 'sub' }],
+        trigKind: 'cons', trigText: 'Последствие: +18ч после Бессонной вахты',
+        anchor: 'Агент на площади (ужаленный носильщик Коатль)', deadline: '10ч', fallback: 'Лик мучеников вахты',
+        check: (s) => (s.totalHours - (s.decidedAt['F1'] ?? 9999)) >= 18,
+        title: 'F2. Кровь на ночных ступенях',
+        story: 'На предрассветной тропе носильщика Коатля ужалила пепельная гадюка прямо у рва Пирамиды. Юноша дополз до чаши и высыпал маис, прежде чем упасть в горячке.',
+        priest: '«Он донёс дар сквозь яд! Провозгласим ночных носильщиков Стражами Пламени — их жертва свята».',
+        master: '«Хватит красивых слов над распухшей ногой. Выдадим ночной смене смоляные факелы из копала — дым отгонит змей».',
+        folk: '«Если вождь пожалеет горсть смолы для тех, кто кормит небо ночью, кто пойдёт на вахту завтра?»',
+        choices: {
+          sub: {
+            name: 'Культ Стражей Пламени', side: 'sub', pts: { sub: 2 },
+            opens: 'Укрепляет фанатизм перед Заветом Крови (F3)',
+            fx: '+15🙏 сразу · гибель на вахте не роняет веру · -8😊',
+            mods: { morale: -8 }
+          },
+          def: {
+            name: 'Копаловые факелы смены', side: 'def', pts: { def: 1, exo: 1 },
+            opens: 'Безопасная ночная вахта ценой смолы',
+            fx: 'Ночные укусы у Алтарей отключены · +5😊 · -1🟡/ночь',
+            mods: { morale: 5 }
+          }
+        }
+      },
+      {
+        id: 'F3', x: 945, y: 715, act: 1, ray: 'faith',
+        parents: [{ from: 'F1' }],
+        trigKind: 'phys', trigText: 'Факт: Милость < отметки Суда ИЛИ 1-я жертва',
+        anchor: 'Штаб (Великая Пирамида)', deadline: '12ч', fallback: 'Высечь Завет Крови',
+        check: (s) => s.flags.has('favor_danger') || s.era >= 3,
+        title: 'F3. Право Обсидианового Ножа',
+        story: 'Небо багровеет перед Судом Эры, обычных даров не хватает. Племя замерло перед главным нравственным рубежом: вправе ли вождь отдать на камень одного живого человека, чтобы отвести удар от остальных двадцати девяти?',
+        priest: '«Одна чистая душа разряжает бурю мгновенно! Высеки Завет Крови — лучше один избранный на алтаре, чем все дети под камнепадом».',
+        master: '«Переступим эту черту раз — и станем людоедами у каменной печи. Дай Клятву Живых: ни капли человеческой крови на ступенях!»',
+        folk: '«Старый водонос Тлалок шепчет, что готов подняться сам, если иначе не спасти внуков... Но как смотреть им в глаза потом?»',
+        choices: {
+          sub: {
+            name: 'Высечь Завет Крови', side: 'sub', pts: { sub: 3 },
+            opens: 'С A1-Б породит шрам X1 (Топливо для машины)!',
+            fx: 'Шок Довольства от жертв ×0.5 · угодный дар +15%🙏',
+            mods: { sacShockHalf: true }
+          },
+          def: {
+            name: 'Клятва Живых', side: 'exo', pts: { def: 2, exo: 2 },
+            opens: 'Блокирует жертвы! При провале Суда вооружит F4 (Самосуд)!',
+            fx: 'Жертвы людей ЗАБЛОКИРОВАНЫ · +14😊 · наука +15%',
+            mods: { noSacrifice: true, morale: 14, researchSpeed: 15 }
+          }
+        }
+      },
+      {
+        id: 'F4', x: 700, y: 700, act: 1, ray: 'faith', isCross: true,
+        parents: [{ from: 'F3', needChoice: 'def' }],
+        trigKind: 'cross', trigText: 'Шрам кризиса: Клятва Живых + Провал Суда Эры!',
+        anchor: 'Ступени Пирамиды (обезумевшая толпа)', deadline: '6ч', fallback: 'Отвернуться (Клятва сломана)',
+        check: (s) => s.flags.has('judgment_failed'),
+        title: 'F4. Самосуд у ступеней',
+        story: 'Суд Эры провален: небо обрушило 100%-й камнепад на жилые кольца. Обезумевшие от ужаса люди сами схватили старого водоноса Тлалока и волокут его к вершине вопреки твоей Клятве Живых!',
+        priest: '«Клятвы легко давать под ясным небом! Не стой между народом и спасительной жертвой!»',
+        master: '«Если ты сейчас промолчишь — закон мёртв, править будет страх толпы. Встанем на ступенях живой цепью!»',
+        folk: '«Пустите меня! — кричит старый Тлалок. — Пусть бьют камни с неба, только не делайте моих соседей убийцами!»',
+        choices: {
+          sub: {
+            name: 'Отвернуться (Клятва сломана)', side: 'sub', pts: { sub: 3, exo: -2 },
+            opens: 'Снимает запрет жертв, возвращает лагерь под власть жрецов',
+            fx: '+35🙏 · -1 житель · Клятва растоптана (-18😊)',
+            mods: { noSacrifice: false, morale: -18 }
+          },
+          exo: {
+            name: 'Живой щит вождя', side: 'exo', pts: { exo: 3, def: 2 },
+            opens: 'Закаляет дух общины: иммунитет к панике при 0% Милости!',
+            fx: 'Тлалок спасён · -10🙏 · паника при низкой Милости отключена',
+            mods: { morale: 10 }
+          }
+        }
+      },
+
+      // ==================== ПЕРЕКРЁСТНЫЙ ШРАМ ЛУЧЕЙ I × IV ====================
+      {
+        id: 'X1', x: 1200, y: 720, act: 1, ray: 'cross', isCross: true,
+        parents: [{ from: 'F3', needChoice: 'sub' }, { from: 'A1', needChoice: 'def' }],
+        requireAllParents: true,
+        trigKind: 'cross', trigText: 'Шрам (2 луча): Просвещение Предтеч + Завет Крови!',
+        anchor: 'Площадь между Домом Шамана и Пирамидой', deadline: '8ч', fallback: 'Покаянный костёр чертежей',
+        check: () => true,
+        title: 'X1. Топливо для мёртвой машины',
+        story: 'Два твоих закона столкнулись лбами: в Доме Шамана ты открыто объявил людям, что никаких Богов нет и Пирамида — лишь механизм Атлантиды, а на площади узаконил человеческие жертвы. Лагерь охватил ледяной ужас: умирать для Неба страшно, но быть брошенным как дрова в топку бездушного насоса — невыносимо!',
+        priest: '«Вот плоды твоей голой правды! Ты отнял у человека веру в бессмертие души и оставил ему только мясницкий стол! Сожги чертежи!»',
+        master: '«Импульс живой крови действительно разгоняет ионный столб втрое быстрее копала... Это чудовищно, но расчёт точен. Назовём это Долгом Вычисления».',
+        folk: '«Мы кто для вас — племя или вязанка хвороста для древней печи?!»',
+        choices: {
+          sub: {
+            name: 'Покаянный костёр чертежей', side: 'sub', pts: { sub: 2 },
+            opens: 'Возвращает священную тайну ценой отката науки',
+            fx: '+20🙏 · смута снята (+6😊) · скорость науки -20%',
+            mods: { researchSpeed: -20, morale: 6 }
+          },
+          def: {
+            name: 'Доктрина Холодного Расчёта', side: 'def', pts: { def: 2, sub: 2 },
+            opens: 'Циничная технократия: максимум КПД ценой человечности',
+            fx: 'Каждая жертва даёт и 🙏, и +15⚡ в ядро · навсегда -16😊',
+            mods: { morale: -16, researchSpeed: 10 }
+          }
+        }
+      },
+
+      // ==================== ЛУЧ II (ЮГО-ЗАПАД): ПЛОТЬ, ОЧАГ И ЖАР ====================
+      {
+        id: 'V1', x: 915, y: 1200, act: 1, ray: 'food',
+        parents: [{ from: 'root' }],
+        trigKind: 'phys', trigText: 'Факт: Пайки = 0 ИЛИ День 2 · 18:00',
+        anchor: 'Здание: Главный склад / kitchen', deadline: '14ч', fallback: 'Пост Очищения',
+        check: (s) => s.flags.has('rations_zero') || s.totalHours >= 35,
+        title: 'V1. Горечь сырого початка',
+        story: 'Люди грызут сырой маис 1:1 у холодных камней. Ах-Кин требует урезать пайки ради даров вершине, Иш-Чель предлагает молоть в муку дикие корневища папоротника, а старейшина Кана просит вождя дать твёрдое слово накормить семьи горячим за сутки.',
+        priest: '«Сытое брюхо глухо к небу. Объяви Пост Очищения — сбережём зерно для чаш Пирамиды».',
+        master: '«Подмешаем тёртый корень папоротника — объём лепёшек вырастет на треть уже сегодня».',
+        folk: '«Не корми нас травой и постами, вождь. Пообещай горячий очаг и тридцать пайков к завтрашнему закату — и люди свернут горы!»',
+        choices: {
+          sub: {
+            name: 'Пост Очищения', side: 'sub', pts: { sub: 2 },
+            opens: 'Через 24ч вооружит V2b (Кража у Главного склада)',
+            fx: 'Расход еды -20% · +0.2🙏/ч · -8😊',
+            mods: { foodUse: -20, morale: -8 }
+          },
+          def: {
+            name: 'Папоротниковый припек', side: 'def', pts: { def: 2 },
+            opens: 'Через 24ч вооружит V2a (Корневая лихорадка)',
+            fx: 'Выход Кухни +30% пайков · -6🙏',
+            mods: { kitchenOut: 30 }
+          },
+          exo: {
+            name: '📌 Квест: Клятва Сытости (24ч)', side: 'exo', pts: { exo: 2 },
+            isQuest: true, questTitle: 'Клятва Сытости: построить Кухню и накопить 30🍞 за 24ч',
+            opens: 'Запускает StoryQuest (Успех +12😊 и +2🧭 / Провал -18😊)',
+            fx: 'Обещание на 24ч: при успехе +12😊 и подъём духа общины',
+            mods: {}
+          }
+        }
+      },
+      {
+        id: 'V2b', x: 655, y: 1125, act: 1, ray: 'food', isConsequence: true,
+        parents: [{ from: 'V1', needChoice: 'sub' }],
+        trigKind: 'cons', trigText: 'Последствие: +24ч после Поста Очищения',
+        anchor: 'Здание: Главный склад (вдова Ицмна)', deadline: '10ч', fallback: 'Храмовая стража у амбаров',
+        check: (s) => (s.totalHours - (s.decidedAt['V1'] ?? 9999)) >= 24,
+        title: 'V2b. Кража у Главного склада',
+        story: 'На рассвете у мешков с зерном поймали вдову Ицмну: она прятала под плащом две горсти маиса для близнецов в обход Поста Очищения.',
+        priest: '«Укравший у поста украл из ладони Богов! Выставь вооружённую стражу у каждого амбара».',
+        master: '«Растущий организм не выдержит голодной смены. Выделим неприкосновенную детскую долю».',
+        folk: '«Судить мать за две горсти зерна — значит забыть, ради кого мы вообще спасались от засухи».',
+        choices: {
+          sub: {
+            name: 'Храмовая стража у амбаров', side: 'sub', pts: { sub: 2 },
+            opens: 'Железный порядок распределения запасов',
+            fx: 'Экономия еды -20% сохранена · +8🙏 · -8😊',
+            mods: { morale: -8 }
+          },
+          exo: {
+            name: 'Неприкосновенная доля детей', side: 'exo', pts: { exo: 2 },
+            opens: 'Сохраняет здоровье семей для будущего Исхода',
+            fx: 'Пост смягчён до -10% · +10😊 · нет болезней истощения',
+            mods: { foodUse: 10, morale: 10 }
+          }
+        }
+      },
+      {
+        id: 'V2a', x: 675, y: 1300, act: 1, ray: 'food', isConsequence: true,
+        parents: [{ from: 'V1', needChoice: 'def' }],
+        trigKind: 'cons', trigText: 'Последствие: +24ч после Папоротникового припека',
+        anchor: 'Агент на площади (ослабевший пекарь)', deadline: '12ч', fallback: 'Сжечь припек в покаянии',
+        check: (s) => (s.totalHours - (s.decidedAt['V1'] ?? 9999)) >= 24,
+        title: 'V2a. Корневая лихорадка',
+        story: 'От горьких спор дикого папоротника в муке пятерых работников скрутило судорогой. Ах-Кин громогласно называет хворь карой за «нечистый хлеб из-под ног».',
+        priest: '«Земля над лавой проклята! Высыпьте эту муку в огонь и вернитесь к чистому зерну».',
+        master: '«Я проверила отвар: капля очищенной смолы Сейбы нейтрализует споры и снимает жар! Это начало нашей медицины».',
+        choices: {
+          sub: {
+            name: 'Сжечь припек в покаянии', side: 'sub', pts: { sub: 1 },
+            opens: 'Успокаивает суеверных, но отменяет бонус Кухни',
+            fx: 'Лихорадка уходит · +10🙏 · Кухня теряет +30%',
+            mods: { kitchenOut: -30 }
+          },
+          def: {
+            name: 'Выварка со смолой Сейбы', side: 'def', pts: { def: 2, exo: 1 },
+            opens: 'Закрепляет +30% пайков и открывает целебные настои',
+            fx: 'Хворь побеждена · +7😊 · лечение укусов и ожогов ×1.5',
+            mods: { morale: 7 }
+          }
+        }
+      },
+      {
+        id: 'V3', x: 925, y: 1385, act: 1, ray: 'food',
+        parents: [{ from: 'V1' }],
+        trigKind: 'era', trigText: 'Факт: Наступила Эра II «Волна жара»',
+        anchor: 'Рабочий на неохлаждённом внешнем поясе', deadline: '12ч', fallback: 'Обет огненного терпения',
+        check: (s) => s.era >= 2,
+        title: 'V3. Обожжённые подошвы',
+        story: 'С приходом Эры II лавовое кольцо вздулось: каменные плиты внешних поясов без ручьёв раскалились так, что ремесленники возвращаются со смен с кровавыми волдырями.',
+        priest: '«Жар испытывает твёрдость веры! Кто бросит кирку до заката — лишится вечерней чаши».',
+        master: '«Мёртвый рабочий ничего не построит. Введём водные передышки у каналов, пока не протянем новые ручьи».',
+        folk: '«Пятки прикипают к базальту, вождь! Дай людям перевести дух у воды!»',
+        choices: {
+          sub: {
+            name: 'Обет огненного терпения', side: 'sub', pts: { sub: 2 },
+            opens: 'Полная скорость в пекле ценой человеческих жизней',
+            fx: 'Штраф скорости в жаре снят (+15% труда) · риск гибели ×1.6 · -7😊',
+            mods: { dayProd: 15, morale: -7 }
+          },
+          exo: {
+            name: 'Водные передышки у ручьёв', side: 'exo', pts: { exo: 2, def: 1 },
+            opens: 'Ни один человек не погибнет от перегрева',
+            fx: 'Смерти от ожогов ОТКЛЮЧЕНЫ · +9😊 · темп в жаре -15%',
+            mods: { morale: 9 }
+          }
+        }
+      },
+
+      // ==================== ЛУЧ III (ЮГО-ВОСТОК): ПОТ, СЕЙБА И ЯНТАРНАЯ БЕЗДНА ====================
+      {
+        id: 'L1', x: 1485, y: 1200, act: 1, ray: 'labor',
+        parents: [{ from: 'root' }],
+        trigKind: 'phys', trigText: 'Факт: 3+ стройки в очереди ИЛИ День 2 · 12:00',
+        anchor: 'Субъект факта (активная стройплощадка)', deadline: '12ч', fallback: 'Инженерные артели с лебёдками',
+        check: (s) => s.flags.has('builds_3') || s.totalHours >= 29,
+        title: 'L1. Камень тяжелее рук',
+        story: 'Каналы, хижины и лесопилки требуют десятков рук разом. Двенадцатилетние подростки сами приходят к складу, требуя дать им носилки наравне со взрослыми.',
+        priest: '«В дни предков отрок становился мужем у первого огня! Проведём Раннюю инициацию — пусть служат общине».',
+        master: '«Детские спины сорвутся на базальте. Лучше соберём деревянные блоки-лебёдки и обучим подростков чтению глифов».',
+        folk: '«Рук отчаянно не хватает, но если надорвём младших сейчас — кто пойдёт по мосту через годы?»',
+        choices: {
+          sub: {
+            name: 'Ранняя инициация (Дети в труд)', side: 'sub', pts: { sub: 2 },
+            opens: 'В паре с Глубоким забоем (L2-Б) породит шрам L3!',
+            fx: 'Скорость стройки и сбора +25% · +6🙏 · -8😊',
+            mods: { buildSpeed: 25, morale: -8 }
+          },
+          def: {
+            name: 'Инженерные артели с лебёдками', side: 'def', pts: { def: 2, exo: 1 },
+            opens: 'Рост мастерства и задел под механизацию',
+            fx: 'Стройка +15% · наука +15% · +5😊',
+            mods: { buildSpeed: 15, researchSpeed: 15, morale: 5 }
+          }
+        }
+      },
+      {
+        id: 'L2', x: 1735, y: 1150, act: 1, ray: 'labor',
+        parents: [{ from: 'L1' }],
+        trigKind: 'phys', trigText: 'Факт: Надломленная Сейба усохла → вскрыт Разлом!',
+        anchor: 'Здание: copal_collector / Янтарный разлом', deadline: '14ч', fallback: 'Бережный сбор у корней',
+        check: (s) => s.flags.has('ceiba_fissure'),
+        title: 'L2. Плач по Священной Сейбе',
+        story: 'Когда из Надломленной Сейбы выцедили последние 450 капель смолы, сухой исполин рухнул — и под его корнями открылся шестигранный техногенный трубопровод Атлантиды, сочащийся жидким янтарём! Старики рыдают над гибелью Мирового Древа.',
+        priest: '«Древо питало небо живым духом, а вы выпили его досуха! Не смейте долбить священные корни глубже!»',
+        master: '«Сейба просто выросла поверх лопнувшей энергомагистрали Предтеч! В глубине шва лежат чистый копал и Осколки Сердца 💎!»',
+        choices: {
+          sub: {
+            name: 'Бережный сбор у корней', side: 'sub', pts: { sub: 1, exo: 1 },
+            opens: 'Безопасный поверхностный сбор без обвалов',
+            fx: '0% аварий · +0.25🙏/ч · добыча копала -15%',
+            mods: { copalBonus: -15, morale: 4 }
+          },
+          def: {
+            name: 'Глубокий забой (Push Your Luck)', side: 'def', pts: { def: 2 },
+            opens: 'Шанс Осколков 💎! С L1-А мгновенно вооружит шрам L3!',
+            fx: 'Добыча Копала +35% · вскрывает Осколки Сердца 💎 · риск газа',
+            mods: { copalBonus: 35 }
+          }
+        }
+      },
+      {
+        id: 'L3', x: 1565, y: 1370, act: 1, ray: 'labor', isCross: true,
+        parents: [{ from: 'L1', needChoice: 'sub' }, { from: 'L2', needChoice: 'def' }],
+        requireAllParents: true,
+        trigKind: 'cross', trigText: 'Шрам (2 условия): Ранняя инициация + Глубокий забой!',
+        anchor: 'Здание: copal_mine (3-й горизонт разлома)', deadline: '8ч', fallback: 'Запретить людям 3-й горизонт',
+        check: () => true,
+        title: 'L3. Дети в янтарной бездне',
+        story: 'Два твоих прошлых указа сошлись в беду: узкие шестигранные воздуховоды глубокого разлома оказались по плечу только подросткам. На третьем горизонте прорвало серный карман — троих мальчишек вытащили на верёвках без сознания.',
+        priest: '«Огонь Пирамиды требует янтаря до заката! Кто оставит забой пустым — навлечёт гнев на весь род».',
+        master: '«Это моя вина — я гнала проходку к Осколкам! Замуруй нижний штрек для живых людей. Клянусь, я соберу каменных Големов, которым не нужен воздух!»',
+        folk: '«Вытащите наших детей из-под земли, будь проклят ваш янтарь!»',
+        choices: {
+          sub: {
+            name: 'Не останавливать проходку', side: 'sub', pts: { sub: 3 },
+            opens: 'Беспощадная выработка ценой детских жизней',
+            fx: 'Копал ещё +25% · -1 житель · -16😊',
+            mods: { copalBonus: 25, morale: -16 }
+          },
+          def: {
+            name: 'Запретить людям 3-й горизонт', side: 'def', pts: { def: 2, exo: 2 },
+            opens: 'В Акте II удешевляет сборку Обсидиановых Стражей (-25%)!',
+            fx: 'Дети выведены (+12😊) · чертёж Големов ускорен (+15% науки)',
+            mods: { morale: 12, researchSpeed: 15 }
+          }
+        }
+      },
+
+      // ==================== ЛУЧ IV (СЕВЕРО-ВОСТОК): ПАМЯТЬ АТЛАНТИДЫ ====================
+      {
+        id: 'A1', x: 1470, y: 885, act: 1, ray: 'atlantis',
+        parents: [{ from: 'root' }],
+        trigKind: 'phys', trigText: 'Факт: Дом Шамана + Колесо в бирюзовый сектор ⚡',
+        anchor: 'Здание: shaman_house', deadline: '14ч', fallback: 'Тайный канон жрецов',
+        check: (s) => s.flags.has('wheel_cyan') || s.day >= 3,
+        title: 'A1. Гудение синего ядра',
+        story: 'Когда Каменное Колесо Пирамиды впервые сдвинули в бирюзовый сектор, стены Дома Шамана ответили чистым аккордом. Иш-Чель расшифровала центральную фреску: Пирамида — геотермальный ковчег Атлантиды, а «Милость Неба» — заряд атмосферного купола-разрядника.',
+        priest: '«Молчи! Если люди решат, что над тучами нет Судей — исчезнет страх греха, и община перегрызёт себя за три дня!»',
+        master: '«Пока мы молимся рычагам, мы крутим их вслепую! Открой правду всем — пусть молодёжь учится инженерному счёту!»',
+        folk: '«Значит, древние сами построили эту гору?.. Но почему тогда их собственная страна ушла под лаву?»',
+        choices: {
+          sub: {
+            name: 'Тайный канон жрецов', side: 'sub', pts: { sub: 2 },
+            opens: 'Сохраняет покой общины и авторитет ритуала',
+            fx: '+12🙏 Милости · +4😊 · скорость науки -10%',
+            mods: { researchSpeed: -10, morale: 4 }
+          },
+          def: {
+            name: 'Просвещение Предтеч', side: 'def', pts: { def: 3 },
+            opens: 'Ускоряет науку! С Заветом Крови (F3-А) вызовет шрам X1!',
+            fx: 'Скорость науки +25% · поворот Колеса быстрее · -12🙏',
+            mods: { researchSpeed: 25 }
+          }
+        }
+      },
+      {
+        id: 'A2', x: 1465, y: 715, act: 1, ray: 'atlantis',
+        parents: [{ from: 'A1' }],
+        trigKind: 'phys', trigText: 'Факт: Изучена технология «Щит Пирамиды I»',
+        anchor: 'Штаб (бирюзовый купол над 1-м поясом)', deadline: '12ч', fallback: 'Дар Небесного Свода',
+        check: (s) => s.flags.has('shield_built'),
+        title: 'A2. Раскол у Бирюзового Щита',
+        story: 'Пылающий метеорит с оглушительным звоном рассыпался в искры о бирюзовый купол над первым кольцом! Площадь онемела: впервые жизнь людям спасла не жертва на алтаре, а синий щит древней машины.',
+        priest: '«Назови купол милостью самих Богов! Если вы противопоставите щит Небу, оно накопит бурю, которую не выдержит ни один кристалл!»',
+        master: '«Хватит кланяться грозе! Протянем ручьи к Защитным кристаллам до самого обрыва — мы закроем всё плато!»',
+        choices: {
+          sub: {
+            name: 'Дар Небесного Свода', side: 'sub', pts: { sub: 2 },
+            opens: 'Мир со староверами, но сеть Щита остаётся вспомогательной',
+            fx: 'Угодный дар Эры ×2.5🙏 · содержание кристаллов +25%⚡',
+            mods: { shieldCost: 25 }
+          },
+          def: {
+            name: 'Доктрина Богоборцев', side: 'def', pts: { def: 3 },
+            opens: 'Через 18ч вооружит A3 (Заговор жрецов) · фундамент Финала II',
+            fx: 'Сеть Щита -30%⚡ · Колесо крутится за 3ч · распад 🙏 +35%',
+            mods: { shieldCost: -30, wheelFast: true }
+          }
+        }
+      },
+      {
+        id: 'A3', x: 1700, y: 700, act: 1, ray: 'atlantis', isConsequence: true,
+        parents: [{ from: 'A2', needChoice: 'def' }],
+        trigKind: 'cons', trigText: 'Последствие: +18ч после Доктрины Богоборцев',
+        anchor: 'Здание: shield_crystal у жилого ручья', deadline: '8ч', fallback: 'Примирительный костёр дани',
+        check: (s) => (s.totalHours - (s.decidedAt['A2'] ?? 9999)) >= 18,
+        title: 'A3. Заговор Пепельных Жрецов',
+        story: 'Ночью ученики Ах-Кина пришли с базальтовыми молотами к Защитному кристаллу на третьем поясе, чтобы разбить «богохульный колпак, запирающий гнев в тучах».',
+        priest: '«Атлантида погибла именно так — они заперлись под синим колпаком, пока земля не треснула под ногами! Остановитесь!»',
+        master: '«Если они разобьют узел сети во время обстрела, выгорит целый квартал хижин. Изолируй заговорщиков!»',
+        choices: {
+          sub: {
+            name: 'Примирительный костёр дани', side: 'sub', pts: { sub: 1, exo: 1 },
+            opens: 'Бескровное примирение общины ценой запасов',
+            fx: '+15🙏 · -15🪵 дерева · раскол погашен без жертв (+5😊)',
+            mods: { morale: 5 }
+          },
+          def: {
+            name: 'Трибунал Дома Шамана', side: 'def', pts: { def: 3 },
+            opens: 'Полная власть инженеров над энергосетью плато',
+            fx: 'Кристаллы защищены · ёмкость батарей +20%⚡ · -4😊',
+            mods: { shieldCost: -10, morale: -4 }
+          }
+        }
+      },
+
+      // ==================== СЕВЕРНЫЕ ВРАТА (12 ЧАСОВ ПЛАТО · ФИНАЛ АКТА I / ДЕМО) ====================
+      {
+        id: 'A4', x: 1200, y: 505, act: 1, ray: 'gate', isGate: true,
+        parents: [{ from: 'A1' }],
+        trigKind: 'era', trigText: 'Рубеж Акта I: Изучен узел «✦ ???» у Северных Врат',
+        anchor: 'Северные Врата обрыва (12 часов плато)', deadline: 'Сюжетный рубеж', fallback: '—',
+        check: (s) => s.flags.has('mystery_gate'),
+        title: 'A4. Северные Врата: Зов Атланта',
+        story: 'Контур призыва замкнут. Из кипящей лавы у Северных Врат поднимается исполинский каменный Атлант, соединяя изолированное плато своими плечами с Большим Материком! На этом заканчивается Акт I (Демо) — и вождь объявляет народу цель похода за обрыв.',
+        priest: '«В джунглях за разломом уцелели дикие племена! Приведём чужаков к нашим Алтарям — и кровь наших детей больше никогда не прольётся!»',
+        master: '«В руинах Материка лежат чёрный Обсидиан и Осколки Сердца для армии каменных Стражей — с ними мы достроим вечный Купол!»',
+        folk: '«Посмотрите за спину Гиганта — там вдалеке зелёные предгорья без пепла! Разве этот мост построен не для того, чтобы мы ушли домой?»',
+        choices: {
+          sub: {
+            name: 'Поход за данью и пленными', side: 'sub', pts: { sub: 3 },
+            opens: 'Переход в Акт II с вектором Империи Завета',
+            fx: '+15🙏 перед маршем · готовит Клетки пленных на плато',
+            mods: {}
+          },
+          def: {
+            name: 'Экспедиция за Обсидианом и Ядром', side: 'def', pts: { def: 3 },
+            opens: 'Переход в Акт II с вектором Цитадели Атлантиды',
+            fx: '+20⚡ в ядро · наука +15% на чертежи Големов',
+            mods: { researchSpeed: 15 }
+          },
+          exo: {
+            name: 'Разведка Земли обетованной', side: 'exo', pts: { exo: 4 },
+            opens: 'Переход в Акт II с вектором Великого Исхода',
+            fx: '+12😊 Надежды · закладывает караванный путь на Материк',
+            mods: { morale: 12 }
+          }
+        }
+      },
+
+      // ==================== АКТ II (ЗА СПИНОЙ АТЛАНТА · СЕВЕРНЫЙ МАТЕРИК) ====================
+      {
+        id: 'M1', x: 880, y: 300, act: 2, ray: 'mainland',
+        parents: [{ from: 'A4' }],
+        trigKind: 'era', trigText: 'Акт II: Первый караван беженцев на спине Атланта',
+        anchor: 'Мост Древнего Атланта', deadline: '18ч', fallback: 'Закон Железных Клеток',
+        check: (s) => s.flags.has('act2_bridge'),
+        title: 'M1. Чужаки на спине Атланта',
+        story: 'По настилу через плечи каменного Гиганта к Вратам вышли сорок измождённых беженцев из сожжённых низин. Выковать для них Железные Клетки как неиссякаемый запас рабочей силы и жертв — или разделить с ними дома и пайки как с равными?',
+        priest: '«Небо услышало нас и пригнало стадо к самому порогу! Запри их в Клетки — и ступени Храма будут сыты без слёз наших матерей».',
+        master: '«Лишние сорок ртов обрушат склады за два дня, но среди них есть каменотёсы. Решай: мы строим тюрьму или общий ковчег?»',
+        folk: '«Три недели назад мы сами стояли у этой горы такими же оборванными беглецами...»',
+        choices: {
+          sub: {
+            name: 'Закон Железных Клеток', side: 'sub', pts: { sub: 3 },
+            opens: 'Открывает Клетки пленных и вооружит M2a (Бунт рабов)',
+            fx: '+20 пленников (жертва без штрафа 😊) · риск восстания',
+            mods: {}
+          },
+          exo: {
+            name: 'Кровное братство свободных', side: 'exo', pts: { exo: 4, def: 1 },
+            opens: 'Клетки запрещены навсегда · опора Великого Исхода!',
+            fx: '+15 свободных жителей · нагрузка на Кухню · +12😊',
+            mods: { morale: 12 }
+          }
+        }
+      },
+      {
+        id: 'M2a', x: 565, y: 290, act: 2, ray: 'mainland', isConsequence: true,
+        parents: [{ from: 'M1', needChoice: 'sub' }],
+        trigKind: 'cons', trigText: 'Акт II · Последствие: Восстание Клеток (+18ч)',
+        anchor: 'Здание: Клетка пленных (cage)', deadline: '8ч', fallback: 'Кровавая десятина на ступенях',
+        check: (s) => (s.totalHours - (s.decidedAt['M1'] ?? 9999)) >= 18 || s.flags.has('act3_apocalypse'),
+        title: 'M2a. Ночь сломанных решёток',
+        story: 'В полночь узники выломали балки Клеток и подожгли склад копала! Дым закрыл Пирамиду: удержать систему можно либо страшной показательной жатвой, либо правом выкупа свободы на карьерах.',
+        priest: '«Десятого из каждой клетки — под обсидиановый нож немедленно! Страх смирит живых, а Небо примет великую дань!»',
+        master: '«Мёртвые узники не рубят базальт. Дай им чёткий срок: три смены на обсидиане — и полные права общинника».',
+        choices: {
+          sub: {
+            name: 'Кровавая десятина', side: 'sub', pts: { sub: 4 },
+            opens: 'Высшая ступень Теократического Завета (к Финалу I)',
+            fx: 'Мятеж раздавлен · +45🙏 Милости · -6😊 у свободных',
+            mods: { morale: -6 }
+          },
+          def: {
+            name: 'Выкуп свободы на карьерах', side: 'def', pts: { def: 2, exo: 2 },
+            opens: 'Переводит пленников в цех каменотёсов',
+            fx: 'Добыча Обсидиана +30% · угроза бунта снята',
+            mods: { buildSpeed: 10 }
+          }
+        }
+      },
+      {
+        id: 'M2b', x: 1520, y: 300, act: 2, ray: 'mainland',
+        parents: [{ from: 'A4' }],
+        echoFrom: ['L3', 'A2'],
+        trigKind: 'phys', trigText: 'Акт II: Добыт Обсидиан Материка + Осколок Сердца 💎',
+        anchor: 'Мастерская Големов / Шахта 3-го горизонта', deadline: '14ч', fallback: 'Автоматизация Бездны',
+        check: (s) => s.flags.has('act2_golem_core'),
+        title: 'M2b. Душа Обсидиановых Стражей',
+        story: 'Первый монолитный Голем с бирюзовым Осколком в груди шагнул с помоста. Ему не страшны серный газ шахт, жар лавы и яд гадюк — но при падении энергии Пирамиды в 0⚡ Стражи мгновенно каменеют.',
+        priest: '«Поставь безмолвных колоссов у ступеней Храма и Клеток — никто более не дерзнёт нарушить Завет!»',
+        master: '«Спустим Стражей в ядовитые шахты 3-го уровня и поставим на опоры моста Атланта! Машины должны спасать людей, а не сторожить их».',
+        choices: {
+          sub: {
+            name: 'Недремлющие Стражи Храма', side: 'sub', pts: { sub: 2 },
+            opens: 'Абсолютный порядок теократии за счёт энергии ядра',
+            fx: 'Любые бунты невозможны · постоянный расход -2.5⚡/ч',
+            mods: {}
+          },
+          def: {
+            name: 'Автоматизация Бездны и Опор', side: 'def', pts: { def: 3, exo: 2 },
+            opens: 'Ключ к энергии Купола (Финал II) и арьергарду Исхода (Финал III)!',
+            fx: 'Шахты 3-го ур. без людей (+50%🟡) · при 0⚡ Стражи замирают',
+            mods: { copalBonus: 50 }
+          }
+        }
+      },
+      {
+        id: 'M3', x: 1200, y: 255, act: 2, ray: 'mainland', isGate: true,
+        parents: [{ from: 'M1' }, { from: 'M2b' }],
+        trigKind: 'end', trigText: 'Канун Акта III: Вскрыт Запечатанный Зал Предтеч',
+        anchor: 'Подземное Сердце Пирамиды', deadline: 'Финальный протокол', fallback: '—',
+        check: (s) => s.flags.has('act3_apocalypse') || (Boolean(s.decisions['M1']) && Boolean(s.decisions['M2b'])),
+        title: 'M3. Запечатанный Зал Предтеч',
+        story: 'Под ядром Пирамиды открылся последний шлюз Атлантиды — и спор веры с наукой разрешился страшной правдой. У главного рычага лежат обнявшись окаменевшие Верховный Жрец и Главный Инженер Предтеч. Атлантида утонула потому, что её жрецы сбрасывали всю мощь в небо, а инженеры одновременно качали магму в щиты — и разорвали кору континента. Магматическая камера под нашим плато дала ту же трещину! Запаса ядра хватит ровно на ОДИН финальный протокол — тот, к которому готов дух твоего народа.',
+        priest: '«Значит, древний обряд был памятью о небесном разряднике... Если весь народ един в Завете — замкнём Золотой Столп и отведём бурю!»',
+        master: '«Мы не повторим их раздвоенности! Если сеть и Големы готовы — переведём 100% мощности в сплошной Купол Атлантиды и выдержим удар!»',
+        folk: '«Скала под нами умирает, как умерла Атлантида! Перегрузите ядро в последний раз, пусть Големы удержат плечи Атланта — и уведите всех живых в зелёные долины!»',
+        choices: {
+          sub: {
+            name: 'Протокол «Золотой Столп»', side: 'sub', pts: { sub: 2 }, reqAxis: 'sub', reqMin: 3,
+            opens: 'Запускает ФИНАЛ I: Священная Жатва (нужна база Завета ≥3 → итог ≥5)',
+            fx: 'Навсегда запирает Колесо в режим Небесной Дани 🙏',
+            mods: {}
+          },
+          def: {
+            name: 'Протокол «Сплошной Свод»', side: 'def', pts: { def: 2 }, reqAxis: 'def', reqMin: 3,
+            opens: 'Запускает ФИНАЛ II: Эгида Богоборцев (нужна база Воли ≥3 → итог ≥5)',
+            fx: 'Замыкает все Осколки и кристаллы в Купол на 5 колец ⚡',
+            mods: {}
+          },
+          exo: {
+            name: 'Протокол «Арьергард Атланта»', side: 'exo', pts: { exo: 2 }, reqAxis: 'exo', reqMin: 3,
+            opens: 'Запускает ФИНАЛ III: Великий Исход (нужна база Исхода ≥3 → итог ≥5)',
+            fx: 'Ядро и Големы держат рушащийся мост 12ч до полной эвакуации 🧭',
+            mods: {}
+          }
+        }
+      },
+
+      // ==================== АКТ III: ТРИ КАНОНИЧНЫХ ФИНАЛА КАМПАНИИ ====================
+      {
+        id: 'END1', x: 470, y: 110, act: 3, isEnding: true, endKind: 'sub',
+        parents: [{ from: 'M3', needChoice: 'sub' }],
+        echoFrom: ['F3', 'M2a'],
+        trigKind: 'end', trigText: 'Акт III · Час Нисхождения (Завет ≥ 5)',
+        anchor: 'Вершина Великой Пирамиды', deadline: 'Финал I', fallback: '—',
+        check: (s) => s.pts.sub >= 5,
+        title: '🔥 ФИНАЛ I: СВЯЩЕННАЯ ЖАТВА',
+        story: 'Небо раскалывается багровым огнём, но Пирамида бьёт ответным золото-алым столбом в самое сердце бури. Под мерное пение Ах-Кина племя возносит Великую Дань — и огненный фронт расступается вокруг плато. Вы пережили Нисхождение, навсегда став жреческой кастой и заложниками древнего резонатора, требующего всё новой дани.',
+        priest: '«Завет исполнен! Пока не иссякнет дань на ступенях — эта гора простоит среди пепла до скончания времён!»',
+        master: '«Мы уцелели... но наши внуки забудут чертежи и будут вечно кормить машину собственной кровью».'
+      },
+      {
+        id: 'END3', x: 1200, y: 90, act: 3, isEnding: true, endKind: 'exo',
+        parents: [{ from: 'M3', needChoice: 'exo' }],
+        echoFrom: ['A4', 'M1'],
+        trigKind: 'end', trigText: 'Акт III · Час Нисхождения (Ковчег ≥ 5)',
+        anchor: 'Единое плато над лавой (живая вода для всех)', deadline: 'Финал III', fallback: '—',
+        check: (s) => s.pts.exo >= 5,
+        title: '🏛️ ФИНАЛ III: НОВЫЙ КОВЧЕГ',
+        story: 'За обрывом мир мёртв под засухой и отравленным дождём — уходить некуда. Иш-Чель и Ах-Кин впервые не тянут рычаг врозь: община без рабов и жертв выводит ядро в равновесие, укрепляет трещину чёрным обсидианом с Материка и открывает живую воду Пирамиды всем спасённым из низин. Плато выстояло и стало общим свободным пристанищем.',
+        priest: '«Впервые мы не делили огонь и воду — и гора удержала нас всех».',
+        folk: '«Все тридцать первых и те, кого мы привели по спине Гиганта, пьют чистую воду. Это наш дом».'
+      },
+      {
+        id: 'END2', x: 1930, y: 110, act: 3, isEnding: true, endKind: 'def',
+        parents: [{ from: 'M3', needChoice: 'def' }],
+        echoFrom: ['A2', 'M2b'],
+        trigKind: 'end', trigText: 'Акт III · Час Нисхождения (Воля Атлантиды ≥ 5)',
+        anchor: 'Сплошной бирюзовый Купол над 5 поясами', deadline: 'Финал II', fallback: '—',
+        check: (s) => s.pts.def >= 5,
+        title: '⚡ ФИНАЛ II: ЭГИДА БОГОБОРЦЕВ',
+        story: 'Шкала Милости на нуле. Алтари холодны и пусты. Все Осколки Сердца, батареи и водоводы замкнуты в единый сверхконтур — над всеми пятью кольцами плато смыкается ослепительный бирюзовый Купол Атлантиды! Небесный шторм бьёт по своду сутки напролёт, плавя базальт за кромкой, и наконец бессильно стихает. Человеческий разум завершил то, что не успели Предтечи.',
+        priest: '«Небо... отступило. Они не смогли пробить синий свод...»',
+        master: '«Запомните этот рассвет. Сегодня человек впервые пережил богов собственным умом — и никого не положил на алтарь».'
+      }
+    ];
+
+    const RAY_BANNERS = [
+      { x: 760,  y: 560,  text: '🔥 Луч I: Пламя и Завет (Алтари · Жертвы)', color: '#fb923c' },
+      { x: 1640, y: 560,  text: '⚡ Луч IV: Память Атлантиды (Наука · Щит)', color: '#38bdf8' },
+      { x: 775,  y: 1520, text: '🌾 Луч II: Плоть и Папоротник (Голод · Жар)', color: '#4ade80' },
+      { x: 1625, y: 1520, text: '🔨 Луч III: Пот, Сейба и Бездна (Труд · Шахты)', color: '#facc15' },
+      { x: 1865, y: 295,  text: '🗿 Акт II–III: За Спиной Атланта (Материк · Финалы)', color: '#c084fc' }
+    ];
+
+    const state = {
+      actFilter: 'all', // 'all' | 'demo'
+      viewMode: 'all',  // 'all' | 'grow'
+      inspectedId: 'root',
+      day: 1, hour: 7, totalHours: 0, era: 1,
+      flags: new Set(),
+      decisions: {},    // nodeId -> 'sub' | 'def' | 'exo' | 'done'
+      decidedAt: {},    // nodeId -> totalHours
+      pending: new Set(),
+      pts: { sub: 0, def: 0, exo: 0 },
+      questBonus: 0,
+      activeQuest: null,
+      cam: { x: 0, y: 0, zoom: 0.5 },
+      dragging: false,
+      dragStart: { x: 0, y: 0, cx: 0, cy: 0 }
+    };
+
+    const getNode = id => NODES.find(n => n.id === id);
+
+    function getNodeReachState(node) {
+      if (node.isRoot) return 'reached';
+      if (state.decisions[node.id]) return 'decided';
+
+      if (node.requireAllParents) {
+        let allSat = true;
+        for (const p of node.parents) {
+          const pc = state.decisions[p.from];
+          if (pc) {
+            if (p.needChoice && pc !== p.needChoice) return 'dead';
+          } else {
+            allSat = false;
+            if (getNodeReachState(getNode(p.from)) === 'dead') return 'dead';
+          }
+        }
+        return allSat ? 'armed' : 'future';
+      }
+
+      let anySat = false, anyPos = false;
+      for (const p of node.parents) {
+        if (p.from === 'root') { anySat = true; anyPos = true; continue; }
+        const pc = state.decisions[p.from];
+        if (pc) {
+          if (!p.needChoice || pc === p.needChoice) { anySat = true; anyPos = true; }
+        } else {
+          if (getNodeReachState(getNode(p.from)) !== 'dead') anyPos = true;
+        }
+      }
+      if (anySat) return 'armed';
+      if (!anyPos) return 'dead';
+      return 'future';
+    }
+
+    function isChoiceViable(node, ch) {
+      if (!ch.reqAxis) return true;
+      return ((state.pts[ch.reqAxis] || 0) >= ch.reqMin);
+    }
+
+    function evaluateTriggers() {
+      let changed = true;
+      while (changed) {
+        changed = false;
+        for (const n of NODES) {
+          if (n.isRoot || state.decisions[n.id]) continue;
+          const r = getNodeReachState(n);
+          if (r !== 'armed') { state.pending.delete(n.id); continue; }
+          if (n.check && n.check(state)) {
+            if (n.isEnding) {
+              state.decisions[n.id] = 'done';
+              state.inspectedId = n.id;
+              changed = true;
+            } else if (!state.pending.has(n.id)) {
+              state.pending.add(n.id);
+            }
+          }
+        }
+      }
+      renderAll();
+    }
+
+    function applyChoice(nodeId, key) {
+      const n = getNode(nodeId);
+      if (!n || !n.choices || !n.choices[key]) return;
+      const ch = n.choices[key];
+      if (!isChoiceViable(n, ch)) return;
+
+      state.decisions[nodeId] = key;
+      state.decidedAt[nodeId] = state.totalHours;
+      state.pending.delete(nodeId);
+      state.inspectedId = nodeId;
+      if (ch.pts) {
+        for (const [k, v] of Object.entries(ch.pts)) {
+          state.pts[k] = Math.max(0, (state.pts[k] || 0) + v);
+        }
+      }
+      if (ch.isQuest) {
+        state.activeQuest = { nodeId, title: ch.questTitle, hoursLeft: 24 };
+      }
+      document.getElementById('modal').classList.add('hidden');
+      evaluateTriggers();
+    }
+
+    function forceArmAndOpen(nodeId) {
+      const n = getNode(nodeId);
+      if (!n || !n.choices) return;
+      if (getNodeReachState(n) !== 'armed') return;
+      state.pending.add(nodeId);
+      renderAll();
+      openChoiceModal(nodeId);
+    }
+
+    function openChoiceModal(nodeId) {
+      const n = getNode(nodeId);
+      if (!n || !n.choices) return;
+      state.inspectedId = nodeId;
+      document.getElementById('m-kicker').textContent = `Акт ${n.act} · ${n.trigText} · Якорь: ${n.anchor}`;
+      document.getElementById('m-title').textContent = n.title;
+      document.getElementById('m-story').textContent = n.story;
+
+      let voicesHtml = '';
+      if (n.priest) voicesHtml += `<div class="voice-quote priest"><span class="voice-name" style="color:#fb923c;">🔥 Ах-Кин (Жрец Пепла)</span>${n.priest}</div>`;
+      if (n.master) voicesHtml += `<div class="voice-quote master"><span class="voice-name" style="color:#38bdf8;">⚡ Иш-Чель (Мастерица)</span>${n.master}</div>`;
+      if (n.folk)   voicesHtml += `<div class="voice-quote folk"><span class="voice-name" style="color:#4ade80;">🧭 Старейшина Кана (Голос общины)</span>${n.folk}</div>`;
+      document.getElementById('m-voices').innerHTML = voicesHtml;
+      document.getElementById('m-fallback-hint').textContent = n.fallback && n.fallback !== '—'
+        ? `Контракт Stories: срок ${n.deadline} → автовыбор при игноре: «${n.fallback}»`
+        : 'Сюжетный рубеж без автотаймера';
+
+      const grid = document.getElementById('m-choices');
+      grid.innerHTML = '';
+      const labels = { sub: '🔥 Ось Завета Неба', def: '⚡ Ось Воли Атлантиды', exo: '🧭 Ось Людей и Исхода' };
+      for (const [k, ch] of Object.entries(n.choices)) {
+        const viable = isChoiceViable(n, ch);
+        const btn = document.createElement('button');
+        btn.className = `choice-btn ${ch.side}`;
+        btn.disabled = !viable;
+        const lockNote = !viable
+          ? `<div style="color:#f87171; font-size:10px; font-weight:700;">🔒 Требует накопить ≥${ch.reqMin} очков по этой оси (сейчас ${state.pts[ch.reqAxis] || 0})</div>`
+          : '';
+        btn.innerHTML = `
+          <div class="choice-side">${labels[ch.side] || ch.side}</div>
+          <div class="choice-name">${ch.name}</div>
+          <div class="choice-next">↳ ${ch.opens}</div>
+          <div class="choice-fx">${ch.fx}</div>
+          ${lockNote}
+        `;
+        btn.addEventListener('click', () => applyChoice(nodeId, k));
+        grid.appendChild(btn);
+      }
+      document.getElementById('modal').classList.remove('hidden');
+      renderInspector();
+    }
+
+    function renderInspector() {
+      const n = getNode(state.inspectedId) || NODES[0];
+      const box = document.getElementById('node-inspector');
+      const dec = state.decisions[n.id];
+      const isPend = state.pending.has(n.id);
+      const reach = getNodeReachState(n);
+
+      let choicesHtml = '';
+      if (n.choices) {
+        choicesHtml = Object.entries(n.choices).map(([k, ch]) => {
+          const viable = isChoiceViable(n, ch);
+          return `
+            <div class="opt-preview ${ch.side}" style="${(dec && dec !== k) || !viable ? 'opacity:0.42;' : ''}">
+              <div class="opt-preview-head">
+                <span>${ch.side === 'sub' ? '🔥' : ch.side === 'def' ? '⚡' : '🧭'} ${ch.name}</span>
+                <span>${dec === k ? '✓ ВЫСЕЧЕНО' : (!viable ? `🔒 нужно ≥${ch.reqMin}` : '')}</span>
+              </div>
+              <div style="color:#d6d3d1;">${ch.fx}</div>
+              <div style="color:#fdba74; font-size:10px;">↳ ${ch.opens}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      let actionFooter = '';
+      if (!dec && n.choices) {
+        if (isPend) {
+          actionFooter = `<button class="btn active" id="insp-act-btn" style="margin-top:4px; padding:7px;">📜! Открыть диалог и принять решение</button>`;
+        } else if (reach === 'armed') {
+          actionFooter = `<button class="btn active" id="insp-force-btn" style="margin-top:4px; padding:7px;">⚡ Спровоцировать триггер этого узла сейчас</button>`;
+        } else if (reach === 'future') {
+          const waitingOn = (n.parents || []).filter(p => !state.decisions[p.from]).map(p => p.from).join(', ');
+          actionFooter = `<div style="font-size:10.5px; color:#fde68a; background:#151210; border:1px dashed #57534e; border-radius:6px; padding:6px 8px;">⏳ Узел спит: сначала должен решиться родительский рубеж (<b>${waitingOn}</b>).</div>`;
+        } else if (reach === 'dead') {
+          actionFooter = `<div style="font-size:10.5px; color:#a8a29e; background:#141210; border:1px dashed #44403c; border-radius:6px; padding:6px 8px;">⛔ Эта ветка отсечена твоим прошлым решением на Скрижали.</div>`;
+        }
+      }
+
+      box.innerHTML = `
+        <div class="insp-kicker">Акт ${n.act} ${n.act === 1 ? '(Плато · Кольцо Демо)' : n.act === 2 ? '(Северный Материк за Атлантом)' : '(Час Нисхождения · Финал)'}</div>
+        <div class="insp-h2">${n.title}</div>
+        <div class="insp-contract">
+          <div><b>Триггер (кромка):</b> ${n.trigText}</div>
+          <div><b>Якорь на карте:</b> ${n.anchor}</div>
+          ${!n.isRoot && !n.isEnding ? `<div><b>Срок / Запасной:</b> ${n.deadline} → <i>${n.fallback}</i></div>` : ''}
+        </div>
+        <div class="insp-story">${n.story}</div>
+        ${n.priest ? `<div class="voice-quote priest"><span class="voice-name" style="color:#fb923c;">🔥 Ах-Кин (Жрец Пепла)</span>${n.priest}</div>` : ''}
+        ${n.master ? `<div class="voice-quote master"><span class="voice-name" style="color:#38bdf8;">⚡ Иш-Чель (Мастерица)</span>${n.master}</div>` : ''}
+        ${n.folk ? `<div class="voice-quote folk"><span class="voice-name" style="color:#4ade80;">🧭 Старейшина Кана</span>${n.folk}</div>` : ''}
+        ${choicesHtml}
+        ${actionFooter}
+      `;
+      const actBtn = document.getElementById('insp-act-btn');
+      if (actBtn) actBtn.addEventListener('click', () => openChoiceModal(n.id));
+      const forceBtn = document.getElementById('insp-force-btn');
+      if (forceBtn) forceBtn.addEventListener('click', () => forceArmAndOpen(n.id));
+    }
+
+    function renderGraph() {
+      const svg = document.getElementById('graph-svg');
+      const box = document.getElementById('graph-nodes');
+
+      // Концентрические кольца Плато (Акт I) + Северные Врата на 12 часах + Дуга Материка
+      svg.innerHTML = `
+        <circle cx="${CX}" cy="${CY}" r="285" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="1.5" />
+        <circle cx="${CX}" cy="${CY}" r="485" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="1.5" />
+        <circle cx="${CX}" cy="${CY}" r="${R_ACT1}" fill="rgba(250, 204, 21, 0.015)" stroke="rgba(250, 204, 21, 0.24)" stroke-width="2.2" stroke-dasharray="10,8" />
+        <rect x="${CX - 175}" y="${CY - R_ACT1 - 15}" width="350" height="28" rx="6" fill="#14110f" stroke="rgba(56,189,248,0.55)" stroke-width="1.5" />
+        <text x="${CX}" y="${CY - R_ACT1 + 3}" fill="#67e8f9" font-size="11.5" font-weight="900" text-anchor="middle" letter-spacing="0.8">✦ СЕВЕРНЫЕ ВРАТА · МОСТ АТЛАНТА (РУБЕЖ ДЕМО → АКТ II)</text>
+        <text x="${CX}" y="${CY + R_ACT1 + 22}" fill="rgba(250,204,21,0.45)" font-size="12" font-weight="800" text-anchor="middle" letter-spacing="1">КОЛЬЦО ИЗОЛИРОВАННОГО ПЛАТО (АКТ I · ВЕРТИКАЛЬНЫЙ СРЕЗ ДЕМО)</text>
+      `;
+      box.innerHTML = RAY_BANNERS.map(b => `<div class="ray-banner" style="left:${b.x}px; top:${b.y}px; color:${b.color};">${b.text}</div>`).join('');
+
+      const vis = new Set();
+      for (const n of NODES) {
+        if (state.viewMode === 'all' || n.isRoot || state.decisions[n.id] || state.pending.has(n.id)) vis.add(n.id);
+      }
+
+      // Идеологические резонансные дуги к Финалам (тонкий пунктир)
+      for (const n of NODES) {
+        if (!n.echoFrom || !vis.has(n.id)) continue;
+        for (const eid of n.echoFrom) {
+          if (!vis.has(eid)) continue;
+          const en = getNode(eid);
+          const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          line.setAttribute('x1', en.x); line.setAttribute('y1', en.y);
+          line.setAttribute('x2', n.x);  line.setAttribute('y2', n.y);
+          const activeEcho = Boolean(state.decisions[n.id]);
+          const col = n.endKind === 'sub' ? 'rgba(249,115,22,0.35)' : n.endKind === 'def' ? 'rgba(0,229,255,0.35)' : 'rgba(74,222,128,0.35)';
+          line.setAttribute('stroke', activeEcho ? col : 'rgba(120,113,108,0.18)');
+          line.setAttribute('stroke-width', activeEcho ? '2' : '1.2');
+          line.setAttribute('stroke-dasharray', '3,7');
+          if (state.actFilter === 'demo') line.setAttribute('opacity', '0.12');
+          svg.appendChild(line);
+        }
+      }
+
+      // Причинно-следственные рёбра графа
+      for (const n of NODES) {
+        if (!n.parents || !vis.has(n.id)) continue;
+        for (const p of n.parents) {
+          if (!vis.has(p.from)) continue;
+          const pn = getNode(p.from);
+          const pc = state.decisions[p.from];
+          const sat = (p.from === 'root') || (pc && (!p.needChoice || pc === p.needChoice));
+          const dead = (pc && p.needChoice && pc !== p.needChoice) || getNodeReachState(n) === 'dead';
+
+          const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          const dx = n.x - pn.x, dy = n.y - pn.y;
+          const cx1 = pn.x + dx * 0.5 - dy * 0.05, cy1 = pn.y + dy * 0.5 + dx * 0.05;
+          path.setAttribute('d', `M ${pn.x} ${pn.y} Q ${cx1} ${cy1} ${n.x} ${n.y}`);
+          path.setAttribute('fill', 'none');
+
+          if (state.actFilter === 'demo' && (n.act > 1 || pn.act > 1)) {
+            path.setAttribute('opacity', '0.14');
+          }
+
+          if (dead && !sat) {
+            path.setAttribute('stroke', '#292524'); path.setAttribute('stroke-width', '1.4'); path.setAttribute('stroke-dasharray', '4,5');
+          } else if (sat && state.decisions[n.id]) {
+            const dSide = n.isEnding ? n.endKind : (n.choices?.[state.decisions[n.id]]?.side || state.decisions[n.id]);
+            const col = dSide === 'sub' ? '#f97316' : dSide === 'def' ? '#00e5ff' : '#4ade80';
+            path.setAttribute('stroke', col); path.setAttribute('stroke-width', '3.6');
+          } else if (n.isCross) {
+            path.setAttribute('stroke', sat ? '#f472b6' : 'rgba(244,114,182,0.45)');
+            path.setAttribute('stroke-width', sat ? '2.6' : '1.8');
+            path.setAttribute('stroke-dasharray', '7,4');
+          } else if (sat) {
+            path.setAttribute('stroke', '#eab308'); path.setAttribute('stroke-width', '2.2');
+          } else {
+            path.setAttribute('stroke', '#4a433d'); path.setAttribute('stroke-width', '1.6'); path.setAttribute('stroke-dasharray', '5,4');
+          }
+          svg.appendChild(path);
+        }
+      }
+
+      // Карточки узлов
+      for (const n of NODES) {
+        if (!vis.has(n.id)) continue;
+        const r = getNodeReachState(n), isPend = state.pending.has(n.id), dec = state.decisions[n.id];
+        const el = document.createElement('div');
+        let cls = 'g-node';
+        if (n.isRoot) cls += ' root';
+        else if (n.isEnding) cls += ' ending';
+        else if (n.isGate) cls += ' gate';
+        else if (n.isCross) cls += ' cross-scar';
+
+        const chosenSide = n.isEnding ? (dec ? n.endKind : null) : (dec && n.choices?.[dec]?.side);
+        if (chosenSide === 'sub') cls += ' chosen-sub';
+        else if (chosenSide === 'def') cls += ' chosen-def';
+        else if (chosenSide === 'exo') cls += ' chosen-exo';
+        else if (isPend) cls += ' ready';
+        else if (r === 'dead') cls += ' dead';
+
+        if (state.inspectedId === n.id) cls += ' inspected';
+        if (state.actFilter === 'demo' && n.act > 1) cls += ' dim-act';
+
+        el.className = cls;
+        el.style.left = n.x + 'px';
+        el.style.top = n.y + 'px';
+
+        if (n.isRoot) {
+          el.innerHTML = `<div style="font-size:13px; font-weight:900; color:#fef3c7;">🔺 ВЕЛИКАЯ ПИРАМИДА</div><div style="font-size:10px; color:#fde68a; margin-top:4px;">День 1 · 30 выживших</div><div style="font-size:9.5px; color:#a8a29e; margin-top:3px;">4 луча + Врата · 24 узла</div>`;
+        } else {
+          const tMap = { time: ['t-time','Время'], era: ['t-era','Рубеж'], phys: ['t-phys','Факт'], cons: ['t-cons','Послед.'], cross: ['t-cross','Шрам'], end: ['t-end','Финал'] };
+          const [tCls, tLbl] = tMap[n.trigKind] || ['t-phys','Факт'];
+          let pick = '';
+          if (n.isEnding) {
+            pick = `<div class="g-pick" style="color:${dec ? '#fef08a' : '#a8a29e'}; font-weight:${dec ? '800' : '400'};">${dec ? '🏆 ФИНАЛ ДОСТИГНУТ!' : 'Протокол M3 + Ось ≥ 5'}</div>`;
+          } else if (dec && n.choices[dec]) {
+            const ch = n.choices[dec];
+            const ic = ch.side === 'sub' ? '🔥' : ch.side === 'def' ? '⚡' : '🧭';
+            pick = `<div class="g-pick"><b>${ic} ${ch.name}</b></div>`;
+          } else if (isPend) {
+            pick = `<div class="g-pick" style="color:#fde047; font-weight:800;">📜! Ждёт решения (клик)</div>`;
+          } else if (r === 'dead') {
+            pick = `<div class="g-pick" style="color:#78716c;">Ветка отсечена</div>`;
+          }
+          el.innerHTML = `
+            <div class="g-act-badge"><span>Акт ${n.act}${n.act === 1 ? ' · Демо' : ''}</span><span>${n.id}</span></div>
+            <div class="g-head"><span>${n.title.replace(/^[A-Z0-9a-z]+\.\s*/, '')}</span><span class="tag ${tCls}">${tLbl}</span></div>
+            <div class="g-trig">${n.trigText}</div>
+            ${pick}
+          `;
+        }
+
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.inspectedId = n.id;
+          renderInspector();
+          renderGraph();
+          if (isPend) openChoiceModal(n.id);
+        });
+        box.appendChild(el);
+      }
+    }
+
+    function renderAll() {
+      document.getElementById('sim-clock').textContent = `День ${state.day} · ${String(state.hour).padStart(2,'0')}:00`;
+      document.getElementById('sim-era').textContent = `Эра ${['I','II','III'][state.era - 1] || state.era}`;
+      document.querySelectorAll('[data-flag]').forEach(b => { b.disabled = state.flags.has(b.dataset.flag); });
+
+      for (const k of ['sub', 'def', 'exo']) {
+        document.getElementById('v-' + k).textContent = `${state.pts[k]} / 5`;
+        document.getElementById('b-' + k).style.width = `${Math.min(100, (state.pts[k] / 10) * 100)}%`;
+      }
+
+      // Активный StoryQuest
+      const qw = document.getElementById('active-quest-wrap');
+      if (state.activeQuest) {
+        qw.style.display = 'block';
+        document.getElementById('quest-box').innerHTML = `
+          <div class="quest-title">${state.activeQuest.title}</div>
+          <div style="font-size:10.5px; color:#e7e5e4;">Осталось: <b>${state.activeQuest.hoursLeft}ч</b></div>
+          <div class="btn-grid">
+            <button class="btn active" id="q-win">✓ Выполнить</button>
+            <button class="btn danger" id="q-fail">✕ Провалить</button>
+          </div>
+        `;
+        document.getElementById('q-win').onclick = () => { state.pts.exo += 2; state.questBonus = 12; state.activeQuest = null; evaluateTriggers(); };
+        document.getElementById('q-fail').onclick = () => { state.questBonus = -18; state.activeQuest = null; evaluateTriggers(); };
+      } else qw.style.display = 'none';
+
+      // Плавающие значки ожидающих событий
+      const pBar = document.getElementById('pending-bar');
+      pBar.innerHTML = '';
+      for (const id of state.pending) {
+        const n = getNode(id);
+        const pill = document.createElement('button');
+        pill.className = 'pend-pill';
+        pill.textContent = `📜! ${n.title}`;
+        pill.addEventListener('click', () => openChoiceModal(id));
+        pBar.appendChild(pill);
+      }
+
+      // Суммарные модификаторы
+      const tot = { buildSpeed: 0, researchSpeed: 0, foodUse: 0, kitchenOut: 0, dayProd: 0, copalBonus: 0, morale: state.questBonus, shieldCost: 0, altar247: false, noSacrifice: false, wheelFast: false };
+      for (const [id, k] of Object.entries(state.decisions)) {
+        const m = getNode(id)?.choices?.[k]?.mods;
+        if (!m) continue;
+        for (const key of ['buildSpeed','researchSpeed','foodUse','kitchenOut','dayProd','copalBonus','morale','shieldCost']) if (m[key]) tot[key] += m[key];
+        if (m.altar247) tot.altar247 = true;
+        if (m.noSacrifice !== undefined) tot.noSacrifice = m.noSacrifice;
+        if (m.wheelFast) tot.wheelFast = true;
+      }
+      const f = (v, inv = false) => !v ? '<span class="neu">0%</span>' : `<span class="${(inv ? v < 0 : v > 0) ? 'pos' : 'neg'}">${v > 0 ? '+' : ''}${v}%</span>`;
+      document.getElementById('mods-box').innerHTML = `
+        <div class="mod-row"><span>Смены Алтарей</span><span class="${tot.altar247 ? 'pos' : 'neu'}">${tot.altar247 ? '24/7 (ночная вахта)' : 'День (06–18)'}</span></div>
+        <div class="mod-row"><span>Жертвы людей</span><span class="${tot.noSacrifice ? 'pos' : 'neu'}">${tot.noSacrifice ? 'ЗАПРЕЩЕНЫ (Клятва)' : 'Разрешены'}</span></div>
+        <div class="mod-row"><span>Скорость стройки</span>${f(tot.buildSpeed)}</div>
+        <div class="mod-row"><span>Скорость науки</span>${f(tot.researchSpeed)}</div>
+        <div class="mod-row"><span>Расход еды</span>${f(tot.foodUse, true)}</div>
+        <div class="mod-row"><span>Выход Кухни</span>${f(tot.kitchenOut)}</div>
+        <div class="mod-row"><span>Добыча Копала</span>${f(tot.copalBonus)}</div>
+        <div class="mod-row"><span>Сеть Щита (⚡)</span>${f(tot.shieldCost, true)}</div>
+        <div class="mod-row"><span>Довольство</span><span class="${tot.morale > 0 ? 'pos' : tot.morale < 0 ? 'neg' : 'neu'}">${tot.morale > 0 ? '+' : ''}${tot.morale}😊</span></div>
+      `;
+
+      renderInspector();
+      renderGraph();
+    }
+
+    function resetState() {
+      state.day = 1; state.hour = 7; state.totalHours = 0; state.era = 1;
+      state.flags.clear(); state.decisions = {}; state.decidedAt = {}; state.pending.clear();
+      state.pts = { sub: 0, def: 0, exo: 0 }; state.questBonus = 0; state.activeQuest = null; state.inspectedId = 'root';
+      document.getElementById('modal').classList.add('hidden');
+    }
+
+    function runPreset(kind) {
+      resetState();
+      state.actFilter = 'all';
+      document.getElementById('act-all').classList.add('active');
+      document.getElementById('act-demo').classList.remove('active');
+
+      const step = (flag, hrs, nodeId, choiceKey) => {
+        if (flag) state.flags.add(flag);
+        if (hrs) {
+          state.totalHours += hrs;
+          state.hour += hrs;
+          while (state.hour >= 24) { state.hour -= 24; state.day += 1; }
+        }
+        evaluateTriggers();
+        if (nodeId && choiceKey) applyChoice(nodeId, choiceKey);
+      };
+
+      if (kind === 'sub') {
+        step('altar_night', 13, 'F1', 'sub');
+        step(null, 18, 'F2', 'sub');
+        step('rations_zero', 6, 'V1', 'sub');
+        step(null, 24, 'V2b', 'sub');
+        step('builds_3', 6, 'L1', 'sub');
+        step('wheel_cyan', 6, 'A1', 'sub');
+        step('favor_danger', 6, 'F3', 'sub');
+        state.era = 2; step(null, 6, 'V3', 'sub');
+        step('mystery_gate', 12, 'A4', 'sub');
+        step('act2_bridge', 12, 'M1', 'sub');
+        step(null, 18, 'M2a', 'sub');
+        step('act3_apocalypse', 12, 'M3', 'sub');
+        state.inspectedId = 'END1';
+      } else if (kind === 'def') {
+        step('altar_night', 13, 'F1', 'def');
+        step('builds_3', 16, 'L1', 'def');
+        step('rations_zero', 6, 'V1', 'def');
+        step(null, 24, 'V2a', 'def');
+        step('ceiba_fissure', 6, 'L2', 'def');
+        step('wheel_cyan', 6, 'A1', 'def');
+        step('shield_built', 12, 'A2', 'def');
+        step(null, 18, 'A3', 'def');
+        step('mystery_gate', 12, 'A4', 'def');
+        step('act2_golem_core', 12, 'M2b', 'def');
+        step('act3_apocalypse', 12, 'M3', 'def');
+        state.inspectedId = 'END2';
+      } else if (kind === 'exo') {
+        step('altar_night', 13, 'F1', 'def');
+        step('rations_zero', 22, 'V1', 'exo');
+        state.pts.exo += 2; state.questBonus = 12; state.activeQuest = null; // выполнен квест Кухни
+        step('favor_danger', 12, 'F3', 'def');
+        step('judgment_failed', 6, 'F4', 'exo');
+        state.era = 2; step(null, 6, 'V3', 'exo');
+        step('wheel_cyan', 6, 'A1', 'def');
+        step('mystery_gate', 12, 'A4', 'exo');
+        step('act2_bridge', 12, 'M1', 'exo');
+        step('act2_golem_core', 12, 'M2b', 'def');
+        step('act3_apocalypse', 12, 'M3', 'exo');
+        state.inspectedId = 'END3';
+      } else if (kind === 'scar') {
+        // Демонстрирует все перекрёстные шрамы противоречий (L3 и X1 + готовый F4)!
+        step('builds_3', 29, 'L1', 'sub');
+        step('ceiba_fissure', 12, 'L2', 'def');
+        step(null, 4, 'L3', 'def');
+        step('wheel_cyan', 8, 'A1', 'def');
+        step('altar_night', 6, 'F1', 'sub');
+        step('favor_danger', 12, 'F3', 'sub');
+        // X1 теперь вспыхнул как активное противоречие (Просвещение + Завет Крови)!
+        state.inspectedId = 'X1';
+      }
+      renderAll();
+      fitCamera();
+    }
+
+    function advanceHours(h) {
+      state.totalHours += h; state.hour += h;
+      while (state.hour >= 24) { state.hour -= 24; state.day += 1; }
+      if (state.day >= 4 && state.era < 2) state.era = 2;
+      if (state.day >= 6 && state.era < 3) state.era = 3;
+      if (state.activeQuest) {
+        state.activeQuest.hoursLeft -= h;
+        if (state.activeQuest.hoursLeft <= 0) { state.questBonus = -18; state.activeQuest = null; }
+      }
+      evaluateTriggers();
+    }
+
+    function applyCamera() {
+      document.getElementById('viewport').style.transform = `translate(${state.cam.x}px, ${state.cam.y}px) scale(${state.cam.zoom})`;
+    }
+    function fitCamera() {
+      const w = document.getElementById('center-wrap').getBoundingClientRect();
+      if (state.actFilter === 'demo') {
+        const span = R_ACT1 * 2 + 160;
+        const z = Math.min(w.width / span, w.height / span, 0.96);
+        state.cam.zoom = Math.max(0.32, z);
+        state.cam.x = w.width / 2 - CX * state.cam.zoom;
+        state.cam.y = w.height / 2 - (CY + 15) * state.cam.zoom;
+      } else {
+        const z = Math.min(w.width / 2260, w.height / 1720, 0.95);
+        state.cam.zoom = Math.max(0.3, z);
+        state.cam.x = w.width / 2 - CX * state.cam.zoom;
+        state.cam.y = w.height / 2 - 875 * state.cam.zoom;
+      }
+      applyCamera();
+    }
+
+    document.getElementById('btn-6h').onclick = () => advanceHours(6);
+    document.getElementById('btn-1d').onclick = () => advanceHours(24);
+    document.getElementById('btn-era2').onclick = () => { state.era = Math.max(state.era, 2); if (state.day < 4) state.day = 4; evaluateTriggers(); };
+    document.getElementById('btn-era3').onclick = () => { state.era = Math.max(state.era, 3); if (state.day < 6) state.day = 6; evaluateTriggers(); };
+    document.querySelectorAll('[data-flag]').forEach(b => b.onclick = () => { state.flags.add(b.dataset.flag); evaluateTriggers(); });
+
+    document.getElementById('pre-sub').onclick = () => runPreset('sub');
+    document.getElementById('pre-def').onclick = () => runPreset('def');
+    document.getElementById('pre-exo').onclick = () => runPreset('exo');
+    document.getElementById('pre-scar').onclick = () => runPreset('scar');
+
+    document.getElementById('act-all').onclick = () => { state.actFilter = 'all'; document.getElementById('act-all').classList.add('active'); document.getElementById('act-demo').classList.remove('active'); renderGraph(); fitCamera(); };
+    document.getElementById('act-demo').onclick = () => { state.actFilter = 'demo'; document.getElementById('act-demo').classList.add('active'); document.getElementById('act-all').classList.remove('active'); renderGraph(); fitCamera(); };
+    document.getElementById('view-all').onclick = () => { state.viewMode = 'all'; document.getElementById('view-all').classList.add('active'); document.getElementById('view-grow').classList.remove('active'); renderGraph(); };
+    document.getElementById('view-grow').onclick = () => { state.viewMode = 'grow'; document.getElementById('view-grow').classList.add('active'); document.getElementById('view-all').classList.remove('active'); renderGraph(); };
+    document.getElementById('btn-fit').onclick = fitCamera;
+    document.getElementById('m-close').onclick = () => document.getElementById('modal').classList.add('hidden');
+    document.getElementById('btn-reset').onclick = () => { resetState(); renderAll(); fitCamera(); };
+
+    const wrap = document.getElementById('center-wrap');
+    wrap.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const rect = wrap.getBoundingClientRect();
+      const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+      const oldZ = state.cam.zoom;
+      const newZ = Math.max(0.28, Math.min(1.55, oldZ * (e.deltaY < 0 ? 1.13 : 1 / 1.13)));
+      state.cam.x = mx - (mx - state.cam.x) * (newZ / oldZ);
+      state.cam.y = my - (my - state.cam.y) * (newZ / oldZ);
+      state.cam.zoom = newZ;
+      applyCamera();
+    }, { passive: false });
+    wrap.addEventListener('mousedown', (e) => {
+      if (e.target.closest('.g-node') || e.target.closest('.pend-pill')) return;
+      state.dragging = true; wrap.classList.add('dragging');
+      state.dragStart = { x: e.clientX, y: e.clientY, cx: state.cam.x, cy: state.cam.y };
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!state.dragging) return;
+      state.cam.x = state.dragStart.cx + (e.clientX - state.dragStart.x);
+      state.cam.y = state.dragStart.cy + (e.clientY - state.dragStart.y);
+      applyCamera();
+    });
+    window.addEventListener('mouseup', () => { state.dragging = false; wrap.classList.remove('dragging'); });
+    window.addEventListener('resize', fitCamera);
+
+    renderAll();
+    setTimeout(fitCamera, 30);
+  </script>
+</body>
+</html>
