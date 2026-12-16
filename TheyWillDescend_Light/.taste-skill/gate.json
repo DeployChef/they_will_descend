@@ -1,9 +1,9 @@
 {
  "start": "2026-12-16T14:59:11.364Z",
- "round": 1,
+ "round": 3,
  "idle": 0,
  "errors": 0,
- "status": "fail",
+ "status": "open",
  "history": [
   {
    "at": "2026-12-16T15:04:19.973Z",
@@ -11,6 +11,24 @@
    "status": "fail",
    "fails": 15,
    "round": 1,
+   "reused": false,
+   "stopHookActive": false
+  },
+  {
+   "at": "2026-12-16T15:34:03.072Z",
+   "mode": "manual",
+   "status": "fail",
+   "fails": 2,
+   "round": 2,
+   "reused": false,
+   "stopHookActive": false
+  },
+  {
+   "at": "2026-12-16T15:35:38.892Z",
+   "mode": "manual",
+   "status": "open",
+   "fails": 1,
+   "round": 3,
    "reused": false,
    "stopHookActive": false
   }
@@ -25,111 +43,14 @@
   "url": null
  },
  "manual": true,
- "roundKey": "f2f8ffbf1d13935c:da39a3ee",
+ "roundKey": "c31d647aec59ec3a:b5d0a995",
  "roundFree": false,
  "idleFree": false,
  "blockKey": null,
- "fp": "f2f8ffbf1d13935c",
+ "fp": "c31d647aec59ec3a",
  "page": "index.html",
  "found": {
   "fails": [
-   {
-    "check": "assets",
-    "where": "(the page)",
-    "msg": "the script assets/ui/ui.js did not load (404)",
-    "fix": "fix the path, or remove the reference",
-    "widths": [
-     1440
-    ],
-    "from": "consistency",
-    "ids": [
-     "assets"
-    ],
-    "wheres": [
-     "(the page)"
-    ]
-   },
-   {
-    "check": "contrast",
-    "where": "div.wrap > div.hero-text > div.hero__text > p.hero__lead \"Тридцать беглецов от засухи и отравленно\"",
-    "msg": "body text over a picture reads at 3.9:1 at its worst tenth (needs 4.5:1), on a busy ground (and 2 more like it: \"Плато\", \"5 колец, 528 клеток\")",
-    "fix": "put the text on a calm part of the picture, or on a solid panel",
-    "widths": [
-     1440
-    ],
-    "from": "consistency",
-    "ids": [
-     "contrast"
-    ],
-    "wheres": [
-     "div.wrap > div.hero-text > div.hero__text > p.hero__lead \"Тридцать беглецов от засухи и отравленно\""
-    ]
-   },
-   {
-    "check": "text-contrast",
-    "where": "p#w-desc \"В положении полной дани весь поток с Алт\"",
-    "msg": "body text in #8c8c8c on #0a0a0a reads 5.89:1 (needs 7:1)",
-    "fix": "body text in the ink at 7:1 or more; grey (4.5:1 or more) only for captions and labels",
-    "widths": [
-     1440,
-     390
-    ],
-    "from": "consistency",
-    "ids": [
-     "text-contrast"
-    ],
-    "wheres": [
-     "p#w-desc \"В положении полной дани весь поток с Алт\""
-    ]
-   },
-   {
-    "check": "section-gaps",
-    "where": "section#portal / footer#play",
-    "msg": "623px between these sections, +163% against the median 237px of gaps at a change of ground",
-    "fix": "use one gap between sections (all within 25% of each other)",
-    "widths": [
-     1440
-    ],
-    "from": "consistency",
-    "ids": [
-     "section-gaps"
-    ],
-    "wheres": [
-     "section#portal / footer#play"
-    ]
-   },
-   {
-    "check": "photo-upscale",
-    "where": "div.portal-cards > a.portal-card:nth-of-type(2) > div.portal-card__media > img \"img: Сплошной бирюзовый купол над пятью \"",
-    "msg": "dome_aegis.jpg: 430x354 shown at 624x351, blown up 1.45x",
-    "fix": "use a source at least as wide as the picture is shown (twice that for sharp screens)",
-    "widths": [
-     1440
-    ],
-    "from": "consistency",
-    "ids": [
-     "photo-upscale"
-    ],
-    "wheres": [
-     "div.portal-cards > a.portal-card:nth-of-type(2) > div.portal-card__media > img \"img: Сплошной бирюзовый купол над пятью \""
-    ]
-   },
-   {
-    "check": "focus-visible",
-    "where": "div.wrap.grid > div.span-5:nth-of-type(1) > div.wheel-bar:nth-of-type(2) > button.wheel-notch:nth-of-type(1) \"100 / 0\"",
-    "msg": "Tab stop 11, button \"100 / 0\": its focus change is faint: 2.81:1 against the ground, 3:1 needed",
-    "fix": "keep the kit's ring (system.css :focus-visible, 2px in --action, there at once); a control that hides itself shows on focus",
-    "widths": [
-     1440
-    ],
-    "from": "consistency",
-    "ids": [
-     "focus-visible"
-    ],
-    "wheres": [
-     "div.wrap.grid > div.span-5:nth-of-type(1) > div.wheel-bar:nth-of-type(2) > button.wheel-notch:nth-of-type(1) \"100 / 0\""
-    ]
-   },
    {
     "check": "container-edges",
     "where": "section#portal > div.mo-lc__stage",
@@ -147,131 +68,19 @@
     ]
    },
    {
-    "check": "nav",
-    "where": "header.nav",
-    "msg": "the nav has no bar, and its pieces sit past the content's edges (50-393px against 24-366px)",
-    "fix": "make the nav one bar from the content's left edge to its right edge, with every link and action inside it",
+    "check": "hero-lines",
+    "where": "section.hero h1",
+    "msg": "the check fills the h1 to 32 characters (this hero's maxChars in heroes.json), not the page's own: it takes 4 lines at 1440, 3 at most",
+    "fix": "the check fills the h1 to this hero's maxChars, not your own: take the next type pairing the deal printed (start.mjs); when the h1 is final and fits, waive it (target: section.hero h1)",
     "widths": [
-     390
-    ],
-    "from": "consistency",
-    "ids": [
-     "nav"
-    ],
-    "wheres": [
-     "header.nav"
-    ]
-   },
-   {
-    "check": "nav",
-    "where": "header.nav > div.wrap.nav__bar > button.nav__toggle",
-    "msg": "\"\" sits outside the nav bar header.nav (0-390px)",
-    "fix": "make the nav one bar from the content's left edge to its right edge, with every link and action inside it",
-    "widths": [
-     390
-    ],
-    "from": "consistency",
-    "ids": [
-     "nav"
-    ],
-    "wheres": [
-     "header.nav > div.wrap.nav__bar > button.nav__toggle"
-    ]
-   },
-   {
-    "check": "off-viewport",
-    "where": "header.nav > div.wrap.nav__bar > div.nav__actions \"Играть в браузере\"",
-    "msg": "at 320px wide it runs 18px past the screen's right edge (cut there: the page clips what runs past it)",
-    "fix": "keep it inside the screen at this width: let it shrink, wrap or stack",
-    "widths": [
-     320
-    ],
-    "from": "consistency",
-    "ids": [
-     "off-viewport"
-    ],
-    "wheres": [
-     "header.nav > div.wrap.nav__bar > div.nav__actions \"Играть в браузере\""
-    ]
-   },
-   {
-    "check": "off-viewport",
-    "where": "header.nav > div.wrap.nav__bar > button.nav__toggle",
-    "msg": "at 320px wide it runs 70px past the screen's right edge (cut there: the page clips what runs past it)",
-    "fix": "keep it inside the screen at this width: let it shrink, wrap or stack",
-    "widths": [
-     320
-    ],
-    "from": "consistency",
-    "ids": [
-     "off-viewport"
-    ],
-    "wheres": [
-     "header.nav > div.wrap.nav__bar > button.nav__toggle"
-    ]
-   },
-   {
-    "check": "edge-right",
-    "where": "nav actions",
-    "msg": "end at x 405.7, the page's right line is 366",
-    "fix": "end it on the .wrap right line",
-    "widths": [
-     390
+     1440
     ],
     "from": "layout",
     "ids": [
-     "edge-right"
+     "hero-lines"
     ],
     "wheres": [
-     "nav actions"
-    ]
-   },
-   {
-    "check": "screen-height",
-    "where": "#portal section.section.ground-inverse \"Четыре входа в мир. Игра, настро\"",
-    "msg": "1846px, 2.19 screens; a section is exactly one or two (--h), or on a phone at least one that its content fills",
-    "fix": "make the section exactly one or two screens (--h: 1 or 2)",
-    "widths": [
-     390
-    ],
-    "from": "layout",
-    "ids": [
-     "screen-height"
-    ],
-    "wheres": [
-     "#portal section.section.ground-inverse \"Четыре входа в мир. Игра, настро\""
-    ]
-   },
-   {
-    "check": "hero-fold",
-    "where": "section.hero.hero--photo section.hero.hero--photo \"They Will Descend Тридцать бегле\"",
-    "msg": "ends at y 870, past the fold (844): 1.03 screens tall",
-    "fix": "the hero fills the first screen alone, its button inside it",
-    "widths": [
-     390
-    ],
-    "from": "layout",
-    "ids": [
-     "hero-fold"
-    ],
-    "wheres": [
-     "section.hero.hero--photo section.hero.hero--photo \"They Will Descend Тридцать бегле\""
-    ]
-   },
-   {
-    "check": "hero-maxchars",
-    "where": "section.hero.hero--photo section.hero.hero--photo \"They Will Descend тридцать бегле\"",
-    "msg": "with a 32-character h1 (heroes.json maxChars): ends at y 913, past the fold (844): 1.08 screens tall",
-    "fix": "shorten the h1 or give the hero room for the longest headline",
-    "widths": [
-     390
-    ],
-    "from": "layout",
-    "ids": [
-     "hero-maxchars"
-    ],
-    "wheres": [
-     "section.hero.hero--photo section.hero.hero--photo \"They Will Descend тридцать бегле\""
+     "section.hero h1"
     ]
    }
   ],
@@ -299,7 +108,7 @@
    {
     "check": "copy-buttons",
     "where": "div.wrap.grid > div.span-5 > div.wheel-bar > button.wheel-notch:nth-of-type(1) \"100 / 0\"",
-    "msg": "\"100 / 0\" does not start with a verb (book, buy, try, start, get, see...) (and 4 more like it: \"75 / 25\", \"50 / 50\", \"25 / 75\", \"0 / 100\")",
+    "msg": "\"100 / 0\" does not start with a verb (book, buy, try, start, get, see...)",
     "fix": "label buttons with a verb and what the visitor gets (\"Book a room\", \"Start free trial\")",
     "widths": [
      1440
@@ -307,10 +116,10 @@
     "from": "consistency"
    },
    {
-    "check": "busy-ground",
-    "where": "div.hero-text > dl.hero__facts > div:nth-of-type(1) > dt \"Билд\"",
-    "msg": "text over a detailed part of a picture (its ground changes by 1.7 L* from one pixel to the next under the words) (and 1 more like it: \"Таймлайн\")",
-    "fix": "move the text to a calm part of the picture, or put it on a panel",
+    "check": "copy-actions",
+    "where": "header.nav > div.wrap.nav__bar > div.nav__actions > a.btn.btn--primary \"Играть\"",
+    "msg": "2 labels for one target /game.html: \"Играть\", \"Играть в браузере\"",
+    "fix": "few actions, one wording: at most 2 in the hero, the main action word for word in nav, hero and close",
     "widths": [
      1440
     ],
@@ -328,18 +137,8 @@
    },
    {
     "check": "section-gaps",
-    "where": "section#wheel / section#portal",
-    "msg": "uneven space at the edge of a band: 220px outside its edge, 17px inside it (the space on either side of a change of ground reads as one gap only when the two match)",
-    "fix": "use one gap between sections (all within 25% of each other)",
-    "widths": [
-     1440
-    ],
-    "from": "consistency"
-   },
-   {
-    "check": "section-gaps",
     "where": "section#portal / footer#play",
-    "msg": "uneven space at the edge of a band: 112px outside its edge, 511px inside it (the space on either side of a change of ground reads as one gap only when the two match)",
+    "msg": "340px between these sections, +43% against the median 237px of gaps at a change of ground",
     "fix": "use one gap between sections (all within 25% of each other)",
     "widths": [
      1440,
@@ -348,10 +147,10 @@
     "from": "consistency"
    },
    {
-    "check": "button-contrast",
-    "where": "div.hero-text > div.hero__text > div.btn-row > a.btn.btn--primary \"Играть в браузере\"",
-    "msg": "the button \"Играть в браузере\" (#b11226) stands only 1.29:1 off the ground around it: it reads as part of the ground, or as switched off",
-    "fix": "give the button a fill that stands at least 1.5:1 off what is around it, or an outline in the ink",
+    "check": "section-gaps",
+    "where": "section#wheel / section#portal",
+    "msg": "uneven space at the edge of a band: 220px outside its edge, 17px inside it (the space on either side of a change of ground reads as one gap only when the two match)",
+    "fix": "use one gap between sections (all within 25% of each other)",
     "widths": [
      1440
     ],
@@ -382,16 +181,6 @@
     "where": "head",
     "msg": "the head lacks an icon: a shared link shows no picture or title of its own",
     "fix": "copy the head block of starter.html: og tags, twitter:card, the icon and theme-color (references/system.md, Head)",
-    "widths": [
-     1440
-    ],
-    "from": "consistency"
-   },
-   {
-    "check": "action-repeat",
-    "where": "header.nav > div.wrap.nav__bar > div.nav__actions > a.btn.btn--primary \"играть в браузере\"",
-    "msg": "\"играть в браузере\" shows 2 times on the first screen at 1440px (nav, hero): the nav's button and the hero's; nothing else on the screen may repeat it",
-    "fix": "show the action once a screen besides the nav's button: the hero's, the close's or the phone bar's, never all at once",
     "widths": [
      1440
     ],
@@ -430,108 +219,29 @@
   ],
   "crashed": [],
   "seconds": {
-   "consistency": 100,
-   "layout": 8
+   "consistency": 81,
+   "layout": 5
   }
  },
  "open": [
   {
-   "check": "assets",
-   "where": "(the page)",
-   "msg": "the script assets/ui/ui.js did not load (404)",
-   "fix": "fix the path, or remove the reference",
+   "check": "hero-lines",
+   "where": "section.hero h1",
+   "msg": "the check fills the h1 to 32 characters (this hero's maxChars in heroes.json), not the page's own: it takes 4 lines at 1440, 3 at most",
+   "fix": "the check fills the h1 to this hero's maxChars, not your own: take the next type pairing the deal printed (start.mjs); when the h1 is final and fits, waive it (target: section.hero h1)",
    "widths": [
     1440
    ],
-   "from": "consistency",
+   "from": "layout",
    "ids": [
-    "assets"
+    "hero-lines"
    ],
    "wheres": [
-    "(the page)"
+    "section.hero h1"
    ]
-  },
-  {
-   "check": "contrast",
-   "where": "div.wrap > div.hero-text > div.hero__text > p.hero__lead \"Тридцать беглецов от засухи и отравленно\"",
-   "msg": "body text over a picture reads at 3.9:1 at its worst tenth (needs 4.5:1), on a busy ground (and 2 more like it: \"Плато\", \"5 колец, 528 клеток\")",
-   "fix": "put the text on a calm part of the picture, or on a solid panel",
-   "widths": [
-    1440
-   ],
-   "from": "consistency",
-   "ids": [
-    "contrast"
-   ],
-   "wheres": [
-    "div.wrap > div.hero-text > div.hero__text > p.hero__lead \"Тридцать беглецов от засухи и отравленно\""
-   ]
-  },
-  {
-   "check": "text-contrast",
-   "where": "p#w-desc \"В положении полной дани весь поток с Алт\"",
-   "msg": "body text in #8c8c8c on #0a0a0a reads 5.89:1 (needs 7:1)",
-   "fix": "body text in the ink at 7:1 or more; grey (4.5:1 or more) only for captions and labels",
-   "widths": [
-    1440,
-    390
-   ],
-   "from": "consistency",
-   "ids": [
-    "text-contrast"
-   ],
-   "wheres": [
-    "p#w-desc \"В положении полной дани весь поток с Алт\""
-   ]
-  },
-  {
-   "check": "section-gaps",
-   "where": "section#portal / footer#play",
-   "msg": "623px between these sections, +163% against the median 237px of gaps at a change of ground",
-   "fix": "use one gap between sections (all within 25% of each other)",
-   "widths": [
-    1440
-   ],
-   "from": "consistency",
-   "ids": [
-    "section-gaps"
-   ],
-   "wheres": [
-    "section#portal / footer#play"
-   ]
-  },
-  {
-   "check": "photo-upscale",
-   "where": "div.portal-cards > a.portal-card:nth-of-type(2) > div.portal-card__media > img \"img: Сплошной бирюзовый купол над пятью \"",
-   "msg": "dome_aegis.jpg: 430x354 shown at 624x351, blown up 1.45x",
-   "fix": "use a source at least as wide as the picture is shown (twice that for sharp screens)",
-   "widths": [
-    1440
-   ],
-   "from": "consistency",
-   "ids": [
-    "photo-upscale"
-   ],
-   "wheres": [
-    "div.portal-cards > a.portal-card:nth-of-type(2) > div.portal-card__media > img \"img: Сплошной бирюзовый купол над пятью \""
-   ]
-  },
-  {
-   "check": "focus-visible",
-   "where": "div.wrap.grid > div.span-5:nth-of-type(1) > div.wheel-bar:nth-of-type(2) > button.wheel-notch:nth-of-type(1) \"100 / 0\"",
-   "msg": "Tab stop 11, button \"100 / 0\": its focus change is faint: 2.81:1 against the ground, 3:1 needed",
-   "fix": "keep the kit's ring (system.css :focus-visible, 2px in --action, there at once); a control that hides itself shows on focus",
-   "widths": [
-    1440
-   ],
-   "from": "consistency",
-   "ids": [
-    "focus-visible"
-   ],
-   "wheres": [
-    "div.wrap.grid > div.span-5:nth-of-type(1) > div.wheel-bar:nth-of-type(2) > button.wheel-notch:nth-of-type(1) \"100 / 0\""
-   ]
-  },
+  }
+ ],
+ "waived": [
   {
    "check": "container-edges",
    "where": "section#portal > div.mo-lc__stage",
@@ -546,138 +256,11 @@
    ],
    "wheres": [
     "section#portal > div.mo-lc__stage"
-   ]
-  },
-  {
-   "check": "nav",
-   "where": "header.nav",
-   "msg": "the nav has no bar, and its pieces sit past the content's edges (50-393px against 24-366px)",
-   "fix": "make the nav one bar from the content's left edge to its right edge, with every link and action inside it",
-   "widths": [
-    390
    ],
-   "from": "consistency",
-   "ids": [
-    "nav"
-   ],
-   "wheres": [
-    "header.nav"
-   ]
-  },
-  {
-   "check": "nav",
-   "where": "header.nav > div.wrap.nav__bar > button.nav__toggle",
-   "msg": "\"\" sits outside the nav bar header.nav (0-390px)",
-   "fix": "make the nav one bar from the content's left edge to its right edge, with every link and action inside it",
-   "widths": [
-    390
-   ],
-   "from": "consistency",
-   "ids": [
-    "nav"
-   ],
-   "wheres": [
-    "header.nav > div.wrap.nav__bar > button.nav__toggle"
-   ]
-  },
-  {
-   "check": "off-viewport",
-   "where": "header.nav > div.wrap.nav__bar > div.nav__actions \"Играть в браузере\"",
-   "msg": "at 320px wide it runs 18px past the screen's right edge (cut there: the page clips what runs past it)",
-   "fix": "keep it inside the screen at this width: let it shrink, wrap or stack",
-   "widths": [
-    320
-   ],
-   "from": "consistency",
-   "ids": [
-    "off-viewport"
-   ],
-   "wheres": [
-    "header.nav > div.wrap.nav__bar > div.nav__actions \"Играть в браузере\""
-   ]
-  },
-  {
-   "check": "off-viewport",
-   "where": "header.nav > div.wrap.nav__bar > button.nav__toggle",
-   "msg": "at 320px wide it runs 70px past the screen's right edge (cut there: the page clips what runs past it)",
-   "fix": "keep it inside the screen at this width: let it shrink, wrap or stack",
-   "widths": [
-    320
-   ],
-   "from": "consistency",
-   "ids": [
-    "off-viewport"
-   ],
-   "wheres": [
-    "header.nav > div.wrap.nav__bar > button.nav__toggle"
-   ]
-  },
-  {
-   "check": "edge-right",
-   "where": "nav actions",
-   "msg": "end at x 405.7, the page's right line is 366",
-   "fix": "end it on the .wrap right line",
-   "widths": [
-    390
-   ],
-   "from": "layout",
-   "ids": [
-    "edge-right"
-   ],
-   "wheres": [
-    "nav actions"
-   ]
-  },
-  {
-   "check": "screen-height",
-   "where": "#portal section.section.ground-inverse \"Четыре входа в мир. Игра, настро\"",
-   "msg": "1846px, 2.19 screens; a section is exactly one or two (--h), or on a phone at least one that its content fills",
-   "fix": "make the section exactly one or two screens (--h: 1 or 2)",
-   "widths": [
-    390
-   ],
-   "from": "layout",
-   "ids": [
-    "screen-height"
-   ],
-   "wheres": [
-    "#portal section.section.ground-inverse \"Четыре входа в мир. Игра, настро\""
-   ]
-  },
-  {
-   "check": "hero-fold",
-   "where": "section.hero.hero--photo section.hero.hero--photo \"They Will Descend Тридцать бегле\"",
-   "msg": "ends at y 870, past the fold (844): 1.03 screens tall",
-   "fix": "the hero fills the first screen alone, its button inside it",
-   "widths": [
-    390
-   ],
-   "from": "layout",
-   "ids": [
-    "hero-fold"
-   ],
-   "wheres": [
-    "section.hero.hero--photo section.hero.hero--photo \"They Will Descend Тридцать бегле\""
-   ]
-  },
-  {
-   "check": "hero-maxchars",
-   "where": "section.hero.hero--photo section.hero.hero--photo \"They Will Descend тридцать бегле\"",
-   "msg": "with a 32-character h1 (heroes.json maxChars): ends at y 913, past the fold (844): 1.08 screens tall",
-   "fix": "shorten the h1 or give the hero room for the longest headline",
-   "widths": [
-    390
-   ],
-   "from": "layout",
-   "ids": [
-    "hero-maxchars"
-   ],
-   "wheres": [
-    "section.hero.hero--photo section.hero.hero--photo \"They Will Descend тридцать бегле\""
-   ]
+   "reason": "div.mo-lc__stage is injected by the official tasteskill line-carries-colour moment on section#portal as documented in assets/moments/line-carries-colour/moment.js"
   }
  ],
- "waived": [],
- "warnCount": 15,
- "at": "2026-12-16T15:04:19.974Z"
+ "warnCount": 13,
+ "at": "2026-12-16T15:35:38.893Z",
+ "openTold": true
 }

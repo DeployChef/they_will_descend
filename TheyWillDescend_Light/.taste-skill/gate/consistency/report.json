@@ -1,7 +1,7 @@
 {
  "page": "F:\\Unity\\they_will_descend\\TheyWillDescend_Light\\index.html",
  "url": "http://127.0.0.1:5200/index.html",
- "at": "2026-12-16T15:05:36.901Z",
+ "at": "2026-12-16T15:34:13.235Z",
  "out": "F:\\Unity\\they_will_descend\\TheyWillDescend_Light\\.taste-skill\\gate\\consistency",
  "widths": [
   {
@@ -12,23 +12,13 @@
    "errors": [],
    "findings": [
     {
-     "check": "copy-fact",
-     "sev": "FAIL",
-     "sel": "h1#hero-h",
-     "text": "They Will Descend",
-     "msg": "the first screen holds no number, price, date, place, platform or genre",
-     "stop": 0,
-     "crop": "1440-01-copy-fact.jpg",
-     "fix": "put one hard fact from the brief on the first screen: a number, a price, a date, the place, the platforms it runs on or a game's genre; take it from the brief or remove the claim"
-    },
-    {
      "check": "flush",
      "sev": "WARN",
      "sel": "section#portal > div.mo-lc__stage > div.mo-lc__cover",
      "text": "",
      "msg": "its first line sits 17px under the top edge of section#portal, where the ground changes",
      "stop": 2,
-     "crop": "1440-06-flush.jpg",
+     "crop": "1440-05-flush.jpg",
      "fix": "give the section its padding at the edge where the ground changes (the closing call keeps a clear gap above the footer)"
     },
     {
@@ -38,7 +28,7 @@
      "text": "They Will Descend",
      "msg": "\"They Will Descend\": no category known to check it against (pass --category, or write the <title> as \"Name: what it is for whom\")",
      "stop": 0,
-     "crop": "1440-02-copy-headline.jpg",
+     "crop": "1440-01-copy-headline.jpg",
      "fix": "put the category noun in the h1 (and who it is for, or where), in 2 to 8 words"
     },
     {
@@ -48,7 +38,7 @@
      "text": "100 / 0",
      "msg": "\"100 / 0\" does not start with a verb (book, buy, try, start, get, see...)",
      "stop": 1,
-     "crop": "1440-04-copy-buttons.jpg",
+     "crop": "1440-03-copy-buttons.jpg",
      "fix": "label buttons with a verb and what the visitor gets (\"Book a room\", \"Start free trial\")"
     },
     {
@@ -58,7 +48,7 @@
      "text": "Играть",
      "msg": "2 labels for one target /game.html: \"Играть\", \"Играть в браузере\"",
      "stop": 0,
-     "crop": "1440-03-copy-actions.jpg",
+     "crop": "1440-02-copy-actions.jpg",
      "fix": "few actions, one wording: at most 2 in the hero, the main action word for word in nav, hero and close"
     },
     {
@@ -68,7 +58,7 @@
      "text": "",
      "stop": 1,
      "msg": "112px between these sections, -53% against the median 237px",
-     "crop": "1440-05-section-gaps.jpg",
+     "crop": "1440-04-section-gaps.jpg",
      "fix": "use one gap between sections (all within 25% of each other)"
     },
     {
@@ -78,7 +68,7 @@
      "text": "",
      "stop": 3,
      "msg": "340px between these sections, +43% against the median 237px of gaps at a change of ground",
-     "crop": "1440-08-section-gaps.jpg",
+     "crop": "1440-07-section-gaps.jpg",
      "fix": "use one gap between sections (all within 25% of each other)"
     },
     {
@@ -88,7 +78,7 @@
      "text": "",
      "stop": 2,
      "msg": "uneven space at the edge of a band: 220px outside its edge, 17px inside it (the space on either side of a change of ground reads as one gap only when the two match)",
-     "crop": "1440-07-section-gaps.jpg",
+     "crop": "1440-06-section-gaps.jpg",
      "fix": "use one gap between sections (all within 25% of each other)"
     },
     {
@@ -98,7 +88,7 @@
      "text": "",
      "stop": 3,
      "msg": "uneven space at the edge of a band: 112px outside its edge, 228px inside it (the space on either side of a change of ground reads as one gap only when the two match)",
-     "crop": "1440-09-section-gaps.jpg",
+     "crop": "1440-08-section-gaps.jpg",
      "fix": "use one gap between sections (all within 25% of each other)"
     },
     {
@@ -108,7 +98,7 @@
      "text": "Прототип",
      "msg": "\"Прототип\" is an h4 after an h2: a level is skipped (in the header or footer)",
      "stop": 4,
-     "crop": "1440-10-heading-order.jpg",
+     "crop": "1440-09-heading-order.jpg",
      "fix": "step down one level at a time (h1, h2, h3): change the tag, not the look; a footer's column heads are h3"
     },
     {
@@ -183,8 +173,18 @@
      "sel": "section#portal / footer#play",
      "text": "",
      "stop": 4,
-     "msg": "uneven space at the edge of a band: 91px outside its edge, 49px inside it (the space on either side of a change of ground reads as one gap only when the two match)",
+     "msg": "276px between these sections, +35% against the median 205px of gaps at a change of ground",
      "crop": "390-03-section-gaps.jpg",
+     "fix": "use one gap between sections (all within 25% of each other)"
+    },
+    {
+     "check": "section-gaps",
+     "sev": "WARN",
+     "sel": "section#portal / footer#play",
+     "text": "",
+     "stop": 4,
+     "msg": "uneven space at the edge of a band: 91px outside its edge, 185px inside it (the space on either side of a change of ground reads as one gap only when the two match)",
+     "crop": "390-04-section-gaps.jpg",
      "fix": "use one gap between sections (all within 25% of each other)"
     },
     {
@@ -240,8 +240,8 @@
   "findings": []
  },
  "counts": {
-  "FAIL": 2,
-  "WARN": 16
+  "FAIL": 1,
+  "WARN": 17
  },
  "checks": {
   "assets": "PASS",
@@ -292,7 +292,7 @@
   "cta": "PASS",
   "pricing-tiers": "PASS",
   "copy-headline": "WARN",
-  "copy-fact": "FAIL",
+  "copy-fact": "PASS",
   "copy-headings": "PASS",
   "copy-buttons": "WARN",
   "copy-actions": "WARN",

@@ -1,368 +1,1946 @@
 <!doctype html>
-<html lang="ru" data-type="software" data-radius="soft" data-ground="sand" data-buttons="solid" data-motion>
+<html lang="ru">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>They Will Descend — Градостроительная стратегия выживания над лавой</title>
-<meta name="description" content="Тридцать беглецов от засухи и отравленного дождя нашли чистую воду под древней Пирамидой. Играйте в браузерный прототип, настраивайте сетку, изучайте Скрижаль Истории и читайте повесть «Пятое кольцо».">
-<meta property="og:type" content="website">
-<meta property="og:title" content="They Will Descend — Портал проекта">
-<meta property="og:description" content="Браузерный прототип v0.7.1, лаборатория 5-кольцевой сетки, нелинейная Скрижаль Истории и повесть «Пятое кольцо».">
-<meta property="og:image" content="assets/plateau_keyart.jpg">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0a0a0a">
-<meta name="site-kind" content="gaming">
-<meta name="page-type" content="software">
+<title>They Will Descend — Пять колец над лавой</title>
+<meta name="description" content="Интерактивная сцена мира They Will Descend: вращай Каменное Колесо Пирамиды, переходи в прототип v0.7.1, лабораторию сетки, Скрижаль Истории и читай повесть «Пятое кольцо».">
+<meta name="theme-color" content="#060709">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@75..125,400..600&family=Geist+Mono:wght@400..500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/system.css">
-<link rel="stylesheet" href="assets/ui/cards.css">
-<link rel="stylesheet" href="assets/motion/motion.css">
-<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
-<link rel="stylesheet" href="assets/layout/layout.css">
-<link rel="stylesheet" href="assets/icons/icon.css">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
 <style>
 :root {
-  --p-bg: #0a0a0a; --p-surface: #151515; --p-ink: #efefef; --p-muted: #8c8c8c;
-  --p-accent: #b11226; --p-accent-ink: #ffffff; --p-action: #b11226; --p-action-ink: #ffffff;
-  --p-inv-bg: #efefef; --p-inv-surface: #dcdcdc; --p-inv-ink: #0a0a0a; --p-inv-muted: #565656;
-  --p-inv-accent: #b11226; --p-inv-accent-ink: #ffffff; --p-inv-action: #b11226; --p-inv-action-ink: #ffffff;
-  --font-display: "Mona Sans", system-ui, sans-serif;
-  --font-text: "Mona Sans", system-ui, sans-serif;
-  --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --display-weight: 500;
-  --display-tracking: -0.03em;
-  --display-tracking-xl: -0.04em;
-  --display-stretch: 104%;
-  --ly-scale: 0.96;
+  --bg: #060709;
+  --basalt: #0d0f13;
+  --basalt-light: #171a20;
+  --bone: #ebe4d8;
+  --bone-dim: rgba(235, 228, 216, 0.72);
+  --bone-faint: rgba(235, 228, 216, 0.54);
+  --bronze: #c29b66;
+  --bronze-line: rgba(194, 155, 102, 0.24);
+  --bronze-strong: rgba(194, 155, 102, 0.56);
+
+  /* Live scene accents — morphed smoothly by the Wheel */
+  --accent: #e0622d;
+  --accent-rgb: 224, 98, 45;
+  --accent-2: #3fe0d0;
+  --accent-2-rgb: 63, 224, 208;
+
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-roman: "Cinzel", "Cormorant Garamond", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
-</style>
 
-<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
-<script src="assets/backgrounds/backgrounds.js"></script>
-<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
-<link rel="modulepreload" href="assets/moments/moments.js">
-<link rel="modulepreload" href="assets/moments/lib.js">
-<link rel="modulepreload" href="assets/moments/liquid-hover/moment.js">
-<link rel="modulepreload" href="assets/moments/line-carries-colour/moment.js">
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+  color: var(--bone);
+  font-family: var(--font-display);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  user-select: none;
+}
 
-<style>
-  .wheel-stage-frame {
-    position: relative;
-    overflow: hidden;
-    border-radius: var(--r-lg);
-    height: min(560px, var(--ly-fit));
-    width: 100%;
+/* ==========================================================================
+   FULL-VIEWPORT LIVING STAGE (100vw x 100vh)
+   ========================================================================== */
+.stage {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+/* Layered crossfading scene artworks with parallax */
+.bg-layer {
+  position: absolute;
+  inset: -4%;
+  width: 108%;
+  height: 108%;
+  will-change: transform;
+  transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.scene-art {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  opacity: 0;
+  transform: scale(1.08);
+  filter: saturate(0.86) contrast(1.06) brightness(0.62);
+  transition:
+    opacity 1.15s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 1.5s cubic-bezier(0.16, 1, 0.3, 1),
+    filter 1.2s ease;
+  will-change: opacity, transform;
+}
+
+.scene-art.is-active {
+  opacity: 1;
+  transform: scale(1.0);
+}
+
+body.reader-open .scene-art.is-active {
+  filter: saturate(0.55) contrast(1.08) brightness(0.22) blur(4px);
+  transform: scale(1.06);
+}
+
+/* Atmospheric radial light + cinema vignette */
+.scene-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 68% 58% at 50% 108%, rgba(var(--accent-rgb), 0.24) 0%, transparent 62%),
+    radial-gradient(ellipse 52% 48% at 14% 48%, rgba(6, 7, 9, 0.84) 0%, rgba(6, 7, 9, 0.25) 68%, transparent 100%),
+    linear-gradient(180deg, rgba(6, 7, 9, 0.72) 0%, rgba(6, 7, 9, 0.14) 26%, rgba(6, 7, 9, 0.42) 64%, rgba(6, 7, 9, 0.94) 100%);
+  transition: background 1s ease;
+}
+
+/* Ambient particles & rain/ember canvas */
+#atmo-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Subtle cinema film grain */
+.film-grain {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 90;
+  opacity: 0.042;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+}
+
+/* Hairline architectural frame */
+.frame-lines {
+  position: fixed;
+  inset: 20px;
+  border: 1px solid rgba(194, 155, 102, 0.11);
+  pointer-events: none;
+  z-index: 15;
+}
+.frame-lines::before,
+.frame-lines::after {
+  content: "";
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-color: var(--bronze-strong);
+  border-style: solid;
+}
+.frame-lines::before { top: -1px; left: -1px; border-width: 1px 0 0 1px; }
+.frame-lines::after { bottom: -1px; right: -1px; border-width: 0 1px 1px 0; }
+
+/* ==========================================================================
+   MINIMAL FLOATING HEADER
+   ========================================================================== */
+.topbar {
+  position: fixed;
+  top: 20px;
+  left: 20px;
+  right: 20px;
+  height: 64px;
+  padding: 0 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 40;
+  border-bottom: 1px solid rgba(194, 155, 102, 0.11);
+  background: linear-gradient(180deg, rgba(6, 7, 9, 0.65) 0%, rgba(6, 7, 9, 0) 100%);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--bone);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.brand-sigil {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--bronze-strong);
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+.brand-sigil::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.9);
+  transition: background 0.6s ease, box-shadow 0.6s ease;
+}
+
+.brand-name {
+  font-family: var(--font-roman);
+  font-size: 13px;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.sector-counter {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  color: var(--bone-faint);
+}
+.sector-counter strong {
+  color: var(--bone);
+  font-weight: 500;
+}
+
+.top-link {
+  background: none;
+  border: none;
+  padding: 8px 4px;
+  color: var(--bone-dim);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  position: relative;
+  transition: color 0.25s ease;
+}
+.top-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4px;
+  height: 1px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), background 0.5s ease;
+}
+.top-link:hover, .top-link.is-active { color: var(--bone); }
+.top-link:hover::after, .top-link.is-active::after { transform: scaleX(1); }
+
+.top-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--bone);
+  text-decoration: none;
+  border: 1px solid var(--bronze-line);
+  background: linear-gradient(180deg, rgba(23, 26, 32, 0.82) 0%, rgba(9, 10, 13, 0.92) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 -2px 6px rgba(0, 0, 0, 0.85);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, color 0.25s ease;
+}
+.top-play:hover {
+  border-color: rgba(var(--accent-rgb), 0.75);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 20px rgba(var(--accent-rgb), 0.22);
+}
+
+/* ==========================================================================
+   CENTER EDITORIAL CONTENT (MORPHED BY WHEEL ROTATION)
+   ========================================================================== */
+.scene-hud {
+  position: fixed;
+  inset: 84px 20px 240px 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  align-items: center;
+  padding: 0 clamp(28px, 6vw, 96px);
+  z-index: 20;
+  pointer-events: none;
+  transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.reader-open .scene-hud {
+  opacity: 0;
+  transform: translateY(-28px);
+  pointer-events: none;
+}
+
+.editorial-block {
+  pointer-events: auto;
+  max-width: 640px;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--bronze);
+  margin-bottom: 18px;
+}
+.eyebrow-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.9);
+  transition: background 0.5s ease, box-shadow 0.5s ease;
+}
+
+.scene-title-wrap {
+  overflow: hidden;
+  padding-bottom: 6px;
+}
+
+.scene-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(44px, 6.2vw, 88px);
+  line-height: 0.96;
+  letter-spacing: -0.015em;
+  color: var(--bone);
+  text-shadow: 0 12px 42px rgba(0, 0, 0, 0.75);
+  transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.scene-title.is-swapping {
+  opacity: 0;
+  transform: translateY(28px);
+}
+
+.scene-subtitle {
+  margin: 18px 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(19px, 1.8vw, 24px);
+  line-height: 1.5;
+  color: var(--bone-dim);
+  max-width: 50ch;
+  transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.scene-subtitle.is-swapping {
+  opacity: 0;
+  transform: translateY(16px);
+}
+
+/* Debossed Stone Action Buttons */
+.scene-actions {
+  margin-top: 30px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  transition: opacity 0.4s ease;
+}
+.scene-actions.is-swapping { opacity: 0; }
+
+.stone-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 28px;
+  background: linear-gradient(180deg, #161920 0%, #0b0d11 100%);
+  border: 1px solid var(--bronze-strong);
+  color: var(--bone);
+  text-decoration: none;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 -3px 8px rgba(0, 0, 0, 0.9),
+    0 16px 36px rgba(0, 0, 0, 0.65);
+  transition: transform 0.22s ease, border-color 0.25s ease, box-shadow 0.3s ease;
+}
+.stone-btn::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1px solid rgba(194, 155, 102, 0.14);
+  pointer-events: none;
+}
+.stone-btn:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -3px 8px rgba(0, 0, 0, 0.9),
+    0 18px 42px rgba(var(--accent-rgb), 0.22);
+}
+.stone-btn__arrow {
+  width: 14px;
+  height: 14px;
+  stroke: var(--accent);
+  fill: none;
+  stroke-width: 1.5;
+  transition: transform 0.25s ease, stroke 0.4s ease;
+}
+.stone-btn:hover .stone-btn__arrow { transform: translateX(4px); }
+
+.stone-btn--ghost {
+  background: rgba(9, 10, 14, 0.48);
+  border-color: var(--bronze-line);
+  color: var(--bone-dim);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.stone-btn--ghost:hover {
+  color: var(--bone);
+  border-color: var(--bronze-strong);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+}
+
+/* Right-side subtle engraved dossier / telemetry plaque */
+.scene-dossier {
+  justify-self: end;
+  align-self: center;
+  width: min(330px, 100%);
+  padding: 24px 26px;
+  background: linear-gradient(160deg, rgba(13, 15, 19, 0.72) 0%, rgba(6, 7, 9, 0.84) 100%);
+  border: 1px solid rgba(194, 155, 102, 0.18);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    inset 0 -12px 24px rgba(0, 0, 0, 0.55),
+    0 24px 50px rgba(0, 0, 0, 0.55);
+  pointer-events: auto;
+  transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.scene-dossier.is-swapping {
+  opacity: 0;
+  transform: translateY(14px);
+}
+
+.dossier-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid rgba(194, 155, 102, 0.14);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--bronze);
+}
+
+.dossier-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.dossier-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.dossier-k {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--bone-faint);
+}
+.dossier-v {
+  font-family: var(--font-display);
+  font-size: 17px;
+  color: var(--bone);
+  text-align: right;
+}
+
+.dossier-bar {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(194, 155, 102, 0.12);
+}
+.dossier-bar-labels {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--bone-faint);
+  margin-bottom: 8px;
+}
+.dossier-track {
+  height: 3px;
+  background: rgba(235, 228, 216, 0.1);
+  position: relative;
+  overflow: hidden;
+}
+.dossier-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ==========================================================================
+   HALF-SUBMERGED CARVED STONE WHEEL MECHANISM (BOTTOM CENTER)
+   ========================================================================== */
+.wheel-dock {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: min(720px, 96vw);
+  height: 310px;
+  z-index: 30;
+  pointer-events: none;
+  transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease;
+}
+
+body.reader-open .wheel-dock {
+  transform: translate(-50%, 240px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Glowing recessed floor slot where the wheel emerges */
+.wheel-slot-glow {
+  position: absolute;
+  left: 50%;
+  bottom: -24px;
+  transform: translateX(-50%);
+  width: 82%;
+  height: 76px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(var(--accent-rgb), 0.42) 0%, rgba(var(--accent-rgb), 0.12) 45%, transparent 74%);
+  filter: blur(18px);
+  pointer-events: none;
+  transition: background 0.8s ease;
+}
+
+/* Top bronze pointer notch anchored at 12 o'clock */
+.wheel-index-needle {
+  position: absolute;
+  left: 50%;
+  top: 46px;
+  transform: translateX(-50%);
+  width: 2px;
+  height: 20px;
+  background: linear-gradient(180deg, var(--accent) 0%, rgba(var(--accent-rgb), 0) 100%);
+  box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.9);
+  z-index: 6;
+  pointer-events: none;
+}
+.wheel-index-needle::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  transform: translateX(-50%) rotate(45deg);
+  width: 7px;
+  height: 7px;
+  background: var(--accent);
+  box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.9);
+}
+
+/* The physical HiDPI procedural carved basalt wheel canvas */
+#wheel-canvas {
+  position: absolute;
+  left: 50%;
+  bottom: -326px;
+  transform: translateX(-50%);
+  width: 560px;
+  height: 560px;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+  filter: drop-shadow(0 -18px 42px rgba(0, 0, 0, 0.92));
+}
+#wheel-canvas:active { cursor: grabbing; }
+
+/* Tactile sector arc buttons orbiting OUTSIDE the upper wheel rim */
+.wheel-arc-nav {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  width: min(820px, 94vw);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  pointer-events: none;
+  z-index: 8;
+}
+
+.arc-tab {
+  pointer-events: auto;
+  background: rgba(8, 9, 12, 0.82);
+  border: 1px solid rgba(194, 155, 102, 0.24);
+  padding: 8px 14px;
+  color: var(--bone-dim);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 8px 20px rgba(0, 0, 0, 0.65);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+}
+.arc-tab:nth-child(1) { transform: translateY(-6px); }
+.arc-tab:nth-child(2) { transform: translateY(-148px); }
+.arc-tab:nth-child(3) { transform: translateY(-252px); }
+.arc-tab:nth-child(4) { transform: translateY(-148px); }
+.arc-tab:nth-child(5) { transform: translateY(-6px); }
+
+.arc-tab__num {
+  font-family: var(--font-roman);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  color: var(--bronze);
+}
+.arc-tab__name {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.arc-tab:hover {
+  color: var(--bone);
+  border-color: var(--bronze-strong);
+}
+.arc-tab.is-active {
+  color: var(--bone);
+  border-color: var(--accent);
+  background: linear-gradient(180deg, rgba(22, 24, 30, 0.94) 0%, rgba(10, 11, 15, 0.96) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 0 24px rgba(var(--accent-rgb), 0.28),
+    0 12px 26px rgba(0, 0, 0, 0.78);
+}
+.arc-tab.is-active .arc-tab__num { color: var(--accent); }
+
+.wheel-hint {
+  position: fixed;
+  left: 44px;
+  bottom: 34px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--bone-faint);
+  z-index: 35;
+  pointer-events: none;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+  transition: opacity 0.4s ease;
+}
+body.reader-open .wheel-hint { opacity: 0; }
+
+/* ==========================================================================
+   INTEGRATED 6-CHAPTER NOVELLA READER («ПЯТОЕ КОЛЬЦО»)
+   ========================================================================== */
+.reader-overlay {
+  position: fixed;
+  inset: 84px 20px 20px 20px;
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(36px);
+  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body.reader-open .reader-overlay {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.reader-progress {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: rgba(194, 155, 102, 0.12);
+  z-index: 5;
+}
+.reader-progress__fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--bronze), var(--accent));
+  box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.85);
+  transition: width 0.12s linear, background 0.8s ease;
+}
+
+.reader-shell {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(8, 9, 12, 0.76) 0%, rgba(6, 7, 9, 0.9) 100%);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid rgba(194, 155, 102, 0.14);
+}
+
+.reader-rail {
+  border-right: 1px solid rgba(194, 155, 102, 0.12);
+  padding: 28px 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+  overflow-y: auto;
+}
+
+.rail-title {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--bronze);
+  margin-bottom: 14px;
+}
+
+.chapter-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ch-btn {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  padding: 11px 12px;
+  color: var(--bone-faint);
+  cursor: pointer;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  transition: color 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+}
+.ch-btn:hover {
+  color: var(--bone);
+  border-color: rgba(194, 155, 102, 0.18);
+}
+.ch-btn.is-active {
+  color: var(--bone);
+  border-color: rgba(var(--accent-rgb), 0.55);
+  background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.12) 0%, transparent 100%);
+}
+.ch-btn__num {
+  font-family: var(--font-roman);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: var(--bronze);
+  min-width: 24px;
+}
+.ch-btn.is-active .ch-btn__num { color: var(--accent); }
+.ch-btn__label {
+  font-family: var(--font-display);
+  font-size: 16px;
+  line-height: 1.25;
+}
+
+.rail-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(194, 155, 102, 0.12);
+}
+
+.reader-close {
+  width: 100%;
+  padding: 11px 14px;
+  background: rgba(16, 18, 24, 0.85);
+  border: 1px solid var(--bronze-line);
+  color: var(--bone-dim);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color 0.25s ease, color 0.25s ease;
+}
+.reader-close:hover {
+  border-color: var(--bronze-strong);
+  color: var(--bone);
+}
+
+/* Literary Scroll Column */
+.reader-scroll {
+  overflow-y: auto;
+  padding: clamp(32px, 5vw, 64px) clamp(24px, 7vw, 110px) 120px;
+  scroll-behavior: smooth;
+  user-select: text;
+}
+.reader-scroll::-webkit-scrollbar { width: 6px; }
+.reader-scroll::-webkit-scrollbar-track { background: transparent; }
+.reader-scroll::-webkit-scrollbar-thumb { background: rgba(194, 155, 102, 0.24); }
+
+.book-article {
+  max-width: 64ch;
+  margin: 0 auto;
+}
+
+.book-header {
+  padding-bottom: 36px;
+  margin-bottom: 44px;
+  border-bottom: 1px solid rgba(194, 155, 102, 0.16);
+}
+.book-kicker {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 12px;
+}
+.book-h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(40px, 5vw, 64px);
+  line-height: 1;
+  color: var(--bone);
+}
+.book-meta {
+  margin-top: 14px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: var(--bone-faint);
+}
+
+.chapter-section {
+  padding-top: 24px;
+  margin-bottom: 64px;
+}
+.chapter-heading {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 0 0 28px;
+}
+.chapter-roman {
+  font-family: var(--font-roman);
+  font-size: 28px;
+  letter-spacing: 0.18em;
+  color: var(--accent);
+  transition: color 0.8s ease;
+}
+.chapter-rule {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(194, 155, 102, 0.35), transparent);
+}
+.chapter-sub {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--bone-faint);
+}
+
+.chapter-section p {
+  margin: 0 0 22px;
+  font-family: var(--font-display);
+  font-size: clamp(19px, 1.45vw, 22px);
+  line-height: 1.76;
+  color: rgba(235, 228, 216, 0.88);
+}
+.chapter-section p:first-of-type::first-letter {
+  font-family: var(--font-roman);
+  font-size: 1.85em;
+  line-height: 1;
+  padding-right: 2px;
+  color: var(--bronze);
+}
+.chapter-section em {
+  font-style: italic;
+  color: var(--bone);
+}
+.chapter-quote {
+  margin: 30px 0;
+  padding: 20px 26px;
+  border-left: 2px solid var(--accent);
+  background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.08), transparent);
+  font-style: italic;
+  color: var(--bone);
+}
+
+.book-end-cta {
+  margin-top: 56px;
+  padding-top: 36px;
+  border-top: 1px solid rgba(194, 155, 102, 0.18);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+/* ==========================================================================
+   RESPONSIVE REFINEMENT
+   ========================================================================== */
+@media (max-width: 1024px) {
+  .scene-hud {
+    grid-template-columns: 1fr;
+    align-content: start;
+    padding-top: 28px;
+    gap: 20px;
   }
-  .wheel-stage-frame img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+  .scene-dossier { display: none; }
+  .reader-shell { grid-template-columns: 1fr; }
+  .reader-rail {
+    border-right: none;
+    border-bottom: 1px solid rgba(194, 155, 102, 0.14);
+    padding: 14px 18px;
+    flex-direction: row;
+    align-items: center;
+    overflow-x: auto;
   }
-  .wheel-bar {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 6px;
-    margin-top: var(--s-5);
-  }
-  .wheel-notch {
-    background: var(--ground);
-    border: 1px solid var(--line);
-    color: var(--ink);
-    font: 500 12px/1 var(--font-mono);
-    padding: 12px 4px;
-    border-radius: var(--r-sm);
-    cursor: pointer;
-    transition: border-color .16s ease, color .16s ease, background-color .16s ease;
-  }
-  .wheel-notch:hover { border-color: var(--ink); }
-  .wheel-notch:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-  .wheel-notch.is-active {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--accent-ink);
-  }
-  .wheel-readout {
-    margin-top: var(--s-4);
-    padding-top: var(--s-4);
-    border-top: 1px solid var(--line);
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--s-4);
-  }
-  .wheel-meter__track {
-    height: 4px;
-    background: var(--line);
-    border-radius: 2px;
-    overflow: hidden;
-    margin-top: 8px;
-  }
-  .wheel-meter__fill {
-    height: 100%;
-    transition: width .35s cubic-bezier(.22,1,.36,1);
-  }
-  .portal-cards {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--s-5);
-  }
-  .portal-card {
-    display: flex;
-    flex-direction: column;
-    gap: var(--s-3);
-    text-decoration: none;
-    color: inherit;
-    transition: transform .18s ease;
-  }
-  .portal-card:hover { transform: translateY(-2px); }
-  .portal-card__media {
-    position: relative;
-    overflow: hidden;
-    border-radius: var(--r-md);
-    aspect-ratio: 4 / 3;
-    background: var(--surface);
-  }
-  .portal-card__media img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-    transition: transform .35s cubic-bezier(.22,1,.36,1);
-  }
-  .portal-card:hover .portal-card__media img { transform: scale(1.03); }
-  .portal-card__meta {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .portal-card__tag {
-    font: 500 12px/1.2 var(--font-mono);
-    color: var(--muted);
-  }
-  .portal-card__desc {
-    font-size: 0.9375rem;
-    line-height: 1.45;
-    margin: 0;
-  }
-  @media (max-width: 1023px) {
-    .wheel-stage-frame { height: auto; aspect-ratio: 16 / 10; margin-top: var(--s-6); }
-    .portal-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-  @media (max-width: 639px) {
-    .nav__logo { font-size: 0.875rem; white-space: nowrap; }
-    .nav__actions .btn { padding: 8px 12px; font-size: 0.8125rem; min-height: 36px; }
-    .hero--photo .hero__facts { gap: 10px 16px; margin-top: var(--s-4); }
-    .hero--photo .hero__lead { margin-top: var(--s-3); }
-    .hero--photo .btn-row { margin-top: var(--s-4); }
-    .portal-cards { grid-template-columns: 1fr; gap: var(--s-4); }
-    .portal-card__media { aspect-ratio: 16 / 9; }
-  }
+  .rail-title, .rail-footer { display: none; }
+  .chapter-nav { flex-direction: row; }
+  .ch-btn { width: auto; padding: 8px 12px; white-space: nowrap; }
+  .ch-btn__label { display: none; }
+}
+
+@media (max-width: 680px) {
+  .frame-lines { inset: 10px; }
+  .topbar { top: 10px; left: 10px; right: 10px; padding: 0 14px; height: 54px; }
+  .brand-name { font-size: 11px; letter-spacing: 0.18em; }
+  .sector-counter, .top-link { display: none; }
+  .scene-hud { inset: 70px 10px 210px 10px; padding: 14px 18px 0; }
+  .scene-title { font-size: 38px; }
+  .scene-subtitle { font-size: 17px; }
+  #wheel-canvas { width: 420px; height: 420px; bottom: -235px; }
+  .wheel-dock { height: 220px; }
+  .wheel-arc-nav { bottom: 12px; gap: 4px; }
+  .arc-tab { padding: 6px 8px; }
+  .arc-tab:nth-child(1),
+  .arc-tab:nth-child(2),
+  .arc-tab:nth-child(3),
+  .arc-tab:nth-child(4),
+  .arc-tab:nth-child(5) { transform: none; }
+  .arc-tab__name { display: none; }
+  .wheel-hint { display: none; }
+  .reader-overlay { inset: 66px 10px 10px 10px; }
+}
 </style>
 </head>
 <body>
-<!-- type: software (site-kind: gaming)
-     deal: hero photo, palette black-crimson, type mona, moments liquid-hover & line-carries-colour, effect gradient-mesh
-     plan: Hero (Key Art) -> Stone Wheel Chamber (liquid-hover + 5-notch interactive control) -> 4 Portal Sections (line-carries-colour on ground-inverse) -> Closing CTA & Footer -->
 
-<header class="nav">
-  <div class="wrap nav__bar">
-    <a class="skip-link" href="#top">К содержанию</a>
-    <a class="nav__logo" href="#top"><span class="mark" data-mark="ring" aria-hidden="true"></span>They Will Descend</a>
-    <nav class="nav__links" aria-label="Разделы портала">
-      <div class="nav__item"><a class="nav__link" href="#wheel">Колесо Пирамиды</a></div>
-      <div class="nav__item"><a class="nav__link" href="#portal">Разделы</a></div>
-      <div class="nav__item"><a class="nav__link" href="grid_lab.html">Сетка плато</a></div>
-      <div class="nav__item"><a class="nav__link" href="chronicle.html">Скрижаль</a></div>
-      <div class="nav__item"><a class="nav__link" href="story.html">Повесть</a></div>
-    </nav>
-    <div class="nav__actions">
-      <a class="btn btn--primary" href="game.html">Играть</a>
-    </div>
-    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Меню">
-      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-    </button>
+<div class="stage" id="stage">
+  <!-- 5 Crossfading Full-Viewport Artworks -->
+  <div class="bg-layer" id="bg-layer">
+    <div class="scene-art is-active" data-art="0" style="background-image:url('assets/plateau_keyart.jpg'); background-position: 60% 45%;"></div>
+    <div class="scene-art" data-art="1" style="background-image:url('assets/wheel_chamber.jpg'); background-position: 50% 42%;"></div>
+    <div class="scene-art" data-art="2" style="background-image:url('assets/city_rings_beam.jpg'); background-position: 50% 45%;"></div>
+    <div class="scene-art" data-art="3" style="background-image:url('assets/sealed_chamber.jpg'); background-position: 50% 38%;"></div>
+    <div class="scene-art" data-art="4" style="background-image:url('assets/atlas_bridge.jpg'); background-position: 55% 40%;"></div>
+  </div>
+
+  <div class="scene-vignette" id="scene-vignette"></div>
+  <canvas id="atmo-canvas" aria-hidden="true"></canvas>
+</div>
+
+<div class="frame-lines" aria-hidden="true"></div>
+<div class="film-grain" aria-hidden="true"></div>
+
+<!-- Minimalist Floating Top Bar -->
+<header class="topbar">
+  <div class="brand" id="brand-home" role="button" tabindex="0" aria-label="На главный сектор">
+    <span class="brand-sigil" aria-hidden="true"></span>
+    <span class="brand-name">They Will Descend</span>
+  </div>
+  <div class="topbar-right">
+    <span class="sector-counter"><strong id="top-idx">01</strong> / 05</span>
+    <button class="top-link" id="top-story-btn" type="button">Повесть</button>
+    <a class="top-play" href="game.html">Войти на плато</a>
   </div>
 </header>
 
-<main id="top">
-  <!-- ЭКРАН 1: HERO PHOTO (Full-bleed Key Art, тёмная панель на спокойной левой стороне) -->
-  <section class="hero hero--photo" data-enter data-calm="left" data-tone="dark" aria-labelledby="hero-h">
-    <img class="hero__bg" src="assets/plateau_keyart.jpg" alt="Каменное плато со ступенчатой Пирамидой и водяными каналами над лавой" style="--ly-pos: 62% 46%; --ly-pos-phone: 72% 45%" fetchpriority="high">
-    <div class="wrap"><div class="hero-text">
-      <div class="hero__text">
-        <h1 id="hero-h">They Will Descend</h1>
-        <p class="hero__lead">Тридцать беглецов нашли чистую воду под Пирамидой. Управляй каналами и удержи единственное пристанище над лавой.</p>
-        <div class="btn-row">
-          <a class="btn btn--primary" href="game.html">Играть в браузере</a>
-          <a class="btn btn--secondary" href="story.html">«Пятое кольцо»</a>
-        </div>
-      </div>
-      <dl class="hero__facts">
-        <div><dt>Билд</dt><dd>Прототип v0.7.1</dd></div>
-        <div><dt>Плато</dt><dd>5 колец, 528 клеток</dd></div>
-        <div><dt>Хроника</dt><dd>24 узла и 6 глав</dd></div>
-      </dl>
-    </div></div>
-  </section>
-
-  <!-- ЭКРАН 2: ПОЛУПОГРУЖЁННОЕ КАМЕННОЕ КОЛЕСО (с реальным WebGL liquid-hover) -->
-  <section class="section" id="wheel" aria-labelledby="wheel-h">
-    <div class="wrap grid grid--middle">
-      <div class="span-5">
-        <div class="section-head">
-          <h2 id="wheel-h">Каменное Колесо. <span class="muted">Один механизм делит добычу между небом и ядром.</span></h2>
-        </div>
-        <p id="w-desc">
-          В положении полной дани весь поток с Алтарей уходит в алый столб на вершине, рассеивая грозовой фронт и поднимая Милость выше золотой отметки Суда. Но напор воды замирает, а бирюзовые щиты не поднять.
-        </p>
-
-        <div class="wheel-bar" role="group" aria-label="Положения Каменного Колеса">
-          <button class="wheel-notch is-active" type="button" data-w="0">100 / 0</button>
-          <button class="wheel-notch" type="button" data-w="1">75 / 25</button>
-          <button class="wheel-notch" type="button" data-w="2">50 / 50</button>
-          <button class="wheel-notch" type="button" data-w="3">25 / 75</button>
-          <button class="wheel-notch" type="button" data-w="4">0 / 100</button>
-        </div>
-
-        <div class="wheel-readout">
-          <div>
-            <div class="t-small">В небо (Милость): <strong id="w-gods">100%</strong></div>
-            <div class="wheel-meter__track"><div class="wheel-meter__fill" id="wb-gods" style="width:100%; background:#b11226;"></div></div>
-          </div>
-          <div>
-            <div class="t-small">В ядро (Энергия): <strong id="w-core">0%</strong></div>
-            <div class="wheel-meter__track"><div class="wheel-meter__fill" id="wb-core" style="width:0%; background:#3fe0d0;"></div></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="span-7 start-6">
-        <figure class="wheel-stage-frame" data-moment="liquid-hover" data-moment-opts='{"strength": 0.65, "radius": 0.14}'>
-          <img src="assets/wheel_chamber.jpg" alt="Полупогружённое в базальтовый пол Каменное Колесо-шестерня в зале Пирамиды" width="1408" height="768" loading="lazy">
-        </figure>
-      </div>
+<!-- Center Editorial Stage (Morphed by the Wheel) -->
+<main class="scene-hud" id="scene-hud" aria-live="polite">
+  <section class="editorial-block">
+    <div class="eyebrow">
+      <span class="eyebrow-dot" aria-hidden="true"></span>
+      <span id="sc-eyebrow">КОЛЬЦО I · ПРИСТАНИЩЕ</span>
+    </div>
+    <div class="scene-title-wrap">
+      <h1 class="scene-title" id="sc-title">Плато над лавой</h1>
+    </div>
+    <p class="scene-subtitle" id="sc-sub">Тридцать беглецов от засухи и отравленного дождя нашли чистую воду под древней Пирамидой. Удержи единственное живое место среди огня.</p>
+    <div class="scene-actions" id="sc-actions">
+      <a class="stone-btn" id="sc-primary" href="game.html">
+        <span id="sc-primary-label">Играть в браузере</span>
+        <svg class="stone-btn__arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg>
+      </a>
+      <button class="stone-btn stone-btn--ghost" id="sc-secondary" type="button">Читать «Пятое кольцо»</button>
     </div>
   </section>
 
-  <!-- ЭКРАН 3: ЧЕТЫРЕ РАЗДЕЛА ПОРТАЛА (с реальным scroll-transition line-carries-colour) -->
-  <section class="section ground-inverse" id="portal" data-moment="line-carries-colour" data-moment-opts='{"from": "base"}' aria-labelledby="portal-h">
-    <div class="wrap">
-      <div class="section-head">
-        <h2 id="portal-h">Четыре входа в мир. <span class="muted">Игра, настройка карты, дерево законов и книга.</span></h2>
-      </div>
-
-      <div class="portal-cards">
-        <a class="portal-card" href="game.html">
-          <div class="portal-card__media">
-            <img src="assets/city_rings_beam.jpg" alt="Пять обводнённых колец плато под бирюзовым лучом Пирамиды" loading="lazy">
-          </div>
-          <div class="portal-card__meta">
-            <span class="portal-card__tag">v0.7.1 · Играть</span>
-            <h3 class="t-h3">Браузерный прототип</h3>
-          </div>
-          <p class="portal-card__desc">Цикл выживания от тридцати беглецов до пускового залпа в 140 единиц энергии.</p>
-        </a>
-
-        <a class="portal-card" href="grid_lab.html">
-          <div class="portal-card__media">
-            <img src="assets/dome_aegis.jpg" alt="Сплошной бирюзовый купол над пятью концентрическими кольцами города" loading="lazy">
-          </div>
-          <div class="portal-card__meta">
-            <span class="portal-card__tag">528 клеток · Сетка</span>
-            <h3 class="t-h3">Лаборатория сетки</h3>
-          </div>
-          <p class="portal-card__desc">Переключение между ровными кольцами и Глифом с сохранением раскладки в игру.</p>
-        </a>
-
-        <a class="portal-card" href="chronicle.html">
-          <div class="portal-card__media">
-            <img src="assets/sealed_chamber.jpg" alt="Два окаменевших скелета Первого Солнца у раздвоенного рычага под Пирамидой" loading="lazy">
-          </div>
-          <div class="portal-card__meta">
-            <span class="portal-card__tag">24 узла · 3 финала</span>
-            <h3 class="t-h3">Скрижаль Истории</h3>
-          </div>
-          <p class="portal-card__desc">Нелинейное дерево кризисных решений с отложенными шрамами и тремя финалами.</p>
-        </a>
-
-        <a class="portal-card" href="story.html">
-          <div class="portal-card__media">
-            <img src="assets/atlas_bridge.jpg" alt="Колоссальный каменный Гигант поднимается из кипящей лавы у джунглей и вулкана" loading="lazy">
-          </div>
-          <div class="portal-card__meta">
-            <span class="portal-card__tag">6 глав · Повесть</span>
-            <h3 class="t-h3">«Пятое кольцо»</h3>
-          </div>
-          <p class="portal-card__desc">Повесть о том, как Тлалок, Иш-Чель и Ах-Кин открыли затвор под Пирамидой.</p>
-        </a>
-      </div>
+  <aside class="scene-dossier" id="sc-dossier" aria-label="Параметры сектора">
+    <div class="dossier-head">
+      <span id="dos-tag">БИЛД v0.7.1</span>
+      <span id="dos-coord">000°</span>
     </div>
-  </section>
+    <div class="dossier-rows" id="dos-rows"></div>
+    <div class="dossier-bar">
+      <div class="dossier-bar-labels">
+        <span id="dos-bar-l">МИЛОСТЬ НЕБА</span>
+        <span id="dos-bar-r">ЯДРО · 100%</span>
+      </div>
+      <div class="dossier-track"><div class="dossier-fill" id="dos-fill" style="width: 24%;"></div></div>
+    </div>
+  </aside>
 </main>
 
-<footer class="footer closing" id="play" aria-labelledby="close-h">
-  <div class="wrap">
-    <div class="closing__cta close--type">
-      <div class="section-head">
-        <h2 id="close-h">Вода бьёт только здесь. <span class="muted">Удержи плато над лавой.</span></h2>
-      </div>
-      <a class="btn btn--primary btn--xl" href="game.html">Играть в браузере<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
-    </div>
+<!-- Half-Submerged Carved Basalt Wheel Mechanism -->
+<div class="wheel-dock" id="wheel-dock">
+  <div class="wheel-slot-glow" aria-hidden="true"></div>
+  <div class="wheel-index-needle" aria-hidden="true"></div>
+  <canvas id="wheel-canvas" width="1120" height="1120" aria-label="Вращающееся Каменное Колесо Пирамиды"></canvas>
 
-    <div class="closing__links">
-      <div class="grid">
-        <div class="span-6 stack-5">
-          <a class="nav__logo" href="#top"><span class="mark" data-mark="ring" aria-hidden="true"></span>They Will Descend</a>
-          <p class="footer__lede">Градостроительная стратегия выживания от DevChef Games. Вертикальный срез и материалы мира в одном портале.</p>
-        </div>
-        <div class="span-3 start-7 footer__col">
-          <h4>Прототип</h4>
-          <ul>
-            <li><a href="game.html">Играть в браузере</a></li>
-            <li><a href="grid_lab.html">Лаборатория сетки</a></li>
-          </ul>
-        </div>
-        <div class="span-3 footer__col">
-          <h4>Мир и лор</h4>
-          <ul>
-            <li><a href="chronicle.html">Скрижаль Истории</a></li>
-            <li><a href="story.html">Повесть «Пятое кольцо»</a></li>
-          </ul>
-        </div>
+  <nav class="wheel-arc-nav" aria-label="Сектора Каменного Колеса">
+    <button class="arc-tab is-active" type="button" data-sector="0">
+      <span class="arc-tab__num">I</span>
+      <span class="arc-tab__name">Плато</span>
+    </button>
+    <button class="arc-tab" type="button" data-sector="1">
+      <span class="arc-tab__num">II</span>
+      <span class="arc-tab__name">Колесо</span>
+    </button>
+    <button class="arc-tab" type="button" data-sector="2">
+      <span class="arc-tab__num">III</span>
+      <span class="arc-tab__name">Сетка</span>
+    </button>
+    <button class="arc-tab" type="button" data-sector="3">
+      <span class="arc-tab__num">IV</span>
+      <span class="arc-tab__name">Скрижаль</span>
+    </button>
+    <button class="arc-tab" type="button" data-sector="4">
+      <span class="arc-tab__num">V</span>
+      <span class="arc-tab__name">Повесть</span>
+    </button>
+  </nav>
+</div>
+
+<div class="wheel-hint" id="wheel-hint">КРУТИ КОЛЕСО МЫШЬЮ ИЛИ ТЯНИ КАМЕНЬ</div>
+
+<!-- Seamless Integrated 6-Chapter Novella Reader («Пятое кольцо») -->
+<section class="reader-overlay" id="reader-overlay" aria-label="Повесть «Пятое кольцо»">
+  <div class="reader-progress"><div class="reader-progress__fill" id="reader-prog-fill"></div></div>
+  <div class="reader-shell">
+    <aside class="reader-rail">
+      <div>
+        <div class="rail-title">Пятое кольцо · 6 глав</div>
+        <nav class="chapter-nav" id="chapter-nav">
+          <button class="ch-btn is-active" type="button" data-ch="ch-1"><span class="ch-btn__num">I</span><span class="ch-btn__label">Вода и затвор</span></button>
+          <button class="ch-btn" type="button" data-ch="ch-2"><span class="ch-btn__num">II</span><span class="ch-btn__label">Смола и Шкарет</span></button>
+          <button class="ch-btn" type="button" data-ch="ch-3"><span class="ch-btn__num">III</span><span class="ch-btn__label">Под корнями Сейбы</span></button>
+          <button class="ch-btn" type="button" data-ch="ch-4"><span class="ch-btn__num">IV</span><span class="ch-btn__label">Обсидиановый нож</span></button>
+          <button class="ch-btn" type="button" data-ch="ch-5"><span class="ch-btn__num">V</span><span class="ch-btn__label">Две воли Астлана</span></button>
+          <button class="ch-btn" type="button" data-ch="ch-6"><span class="ch-btn__num">VI</span><span class="ch-btn__label">Северные Врата</span></button>
+        </nav>
       </div>
-      <div class="footer__legal">
-        <span>&copy; 2026 DevChef Games — They Will Descend</span>
+      <div class="rail-footer">
+        <button class="reader-close" id="reader-close-btn" type="button">← Вернуться к Колесу</button>
       </div>
+    </aside>
+
+    <div class="reader-scroll" id="reader-scroll">
+      <article class="book-article">
+        <header class="book-header">
+          <div class="book-kicker">ХРОНИКА МИРА THEY WILL DESCEND</div>
+          <h2 class="book-h1">Пятое кольцо</h2>
+          <div class="book-meta">Шесть глав · ~12 минут чтения · От лавы к Северным Вратам</div>
+        </header>
+
+        <section class="chapter-section" id="ch-1" data-tone="ember">
+          <h3 class="chapter-heading"><span class="chapter-roman">I</span><span class="chapter-rule"></span><span class="chapter-sub">Вода и затвор</span></h3>
+          <p>Вода пахла медью и грозой.</p>
+          <p>Старик Тлалок первым учуял её — ещё за полдня пути, когда племя только вползло по узкому базальтовому перешейку на плоскую вершину горы. Три недели они бежали на север от великой засухи и ядовитого, жгущего кожу дождя, после которого реки почернели, а посевы сгнили на корню. На губах у всех лежала белая соляная корка. Их оставалось ровно тридцать: старики, лесорубы, две женщины с малышами на закорках, семнадцатилетний Коатль с ободранными в кровь плечами от мешков, да двое, кого племя одинаково побаивалось и слушалось, — жрец Ах-Кин и молодая резчица камня Иш-Чель.</p>
+          <p>Посреди заросшего бурым папоротником плато стояла ступенчатая гора. Не скала — именно сложенная руками каменная пирамида, серая, обросшая лишайником, опоясанная пятью широкими сухими рвами, которые расходились от неё ровными кругами, как рябь на застывшей воде.</p>
+          <p>Тлалок бросил пустой бурдюк у каменного бугра, куда люди сваливали последние мешки с маисом, и спустился к самому ближнему рву. У подножия лестницы, наполовину затянутое корнями, торчало тяжёлое бронзовое кольцо с зубчатой осью.</p>
+          <p>— Не трогай, — окликнул его Ах-Кин.</p>
+          <p>У жреца через всю левую скулу тянулся старый белёсый шрам от ожога, и говорил он тихо, без крика, отчего люди замирали быстрее, чем от ругани.</p>
+          <p>— Это затвор Первого Солнца, Тлалок. Всё, что они заперли под камнем, должно там и лежать.</p>
+          <p>— Пить надо, отец, — прохрипел Тлалок, не оборачиваясь. — Близнецы Ицмны с утра не плачут. Когда дети перестают плакать, их к ночи несут закапывать.</p>
+          <p>Он налёг на кольцо грудью. Иш-Чель шагнула следом, упёрлась плечом рядом — от неё пахло каменной пылью и полынью, на поясе тихо звякнул медный отвес. Вдвоём они стронули закисшую бронзу.</p>
+          <p>Ось провернулась с сухим, ржавым стоном. Из-под нижних ступеней Пирамиды ударила тяжёлая ледяная струя. Вода хлынула в сухой каменный жёлоб, обдала Тлалока брызгами, и папоротник вдоль кромки прямо на глазах начал распрямлять поникшие, пыльные листья. Люди бросились к рву, черпая пригоршнями.</p>
+          <p>А потом камень под коленями загудел.</p>
+          <p>Гул пришёл снизу, глухой и ровный, как далёкий барабан в глубокой пещере. За пятым, самым дальним кольцом плато треснула земля. Медленно, почти лениво, словно подмытый берег, каменный перешеек, по которому они пришли час назад, осел и рухнул вниз. Из разлома поднялся густой рыжий пар, а следом по кругу вокруг всей горы засветилось медленное, вязкое лавовое кольцо.</p>
+          <p>Обратной дороги не стало за десять ударов сердца.</p>
+          <p>Иш-Чель задрала голову. На самой макушке Пирамиды, в каменной короне, которой минуту назад никто не заметил, разгорелся гранёный кристалл величиной с человеческий рост. Он налился густым багрово-золотым светом, и облака над плато, до того серые и высокие, вдруг провисли вниз, потемнели и запахли палёным камнем.</p>
+          <p>— Вот теперь нас увидели, — тихо сказал Ах-Кин, глядя вверх. — Ставьте чаши у ступеней. Неси дрова, Коатль. Если до заката на вершине не запахнет дымом, с неба пойдёт огонь.</p>
+        </section>
+
+        <section class="chapter-section" id="ch-2" data-tone="ember">
+          <h3 class="chapter-heading"><span class="chapter-roman">II</span><span class="chapter-rule"></span><span class="chapter-sub">Смола и Шкарет</span></h3>
+          <p>Первая неделя на обрыве научила их считать всё: капли воды, шаги до кромки, часы до темноты.</p>
+          <p>Вода из Пирамиды текла слабо — сама по себе она остужала лишь два узких пояса у подножия. Дальше, ближе к лаве, базальт под ногами оставался горячим, папоротник там стоял жёлтый и ломкий, как сухая солома, а воздух дрожал над камнями. Чтобы отвоевать у жара лишний локоть земли, мужчины с рассвета до заката долбили в камне узкие канавки, пуская тонкие ручьи от рва в стороны. Там, куда доходила вода, земля шипела паром и через минуту становилась прохладной; там, где канавка обрывалась, подошвы плетёных сандалий начинали тлеть.</p>
+          <p>Спать приходилось у мешков на голой щебёнке — хижины успели сложить только для женщин с детьми и стариков. На вторую ночь в сухом папоротнике у второго кольца закричал лесоруб Балам. Когда к нему подбежали с головнями, в траву уже скользнула тонкая серая пепельная гадюка, а голень Балама налилась синей опухолью.</p>
+          <p>Иш-Чель прибежала с глиняным черепком, в котором дымилась горячая, пахнущая хвоей золотая смола — её днём нацедили из трещины в гигантской старой Сейбе.</p>
+          <p>— Положи на место, — Ах-Кин перехватил её за запястье. Пальцы у старика оказались железными. — Эту смолу собрали для утренней чаши. Небо сегодня требует янтаря. Погасишь алтарь ради одного — завтра сгорят все тридцать.</p>
+          <p>— В Шкарете, откуда ты бежал, тоже считали на одного? — огрызнулась Иш-Чель, не выпуская черепок.</p>
+          <p>Ах-Кин на миг замер. Белёсый шрам на его скуле дёрнулся в свете факела.</p>
+          <p>— В Шкарете молодые охотники посмеялись над чашей и вылили в угли воду, — сказал он глухо. — К полудню с неба посыпались камни размером с быка. Я вылез из-под завала один, с обгоревшим лицом, и три дня собирал кости своих внуков. Не смей поминать Шкарет, девчонка.</p>
+          <p>Она не ответила. Рывком высвободила руку, опустилась перед Баламом на колени и вылила половину горячей смолы прямо на чёрные точки укуса. Лесоруб завыл, вцепившись зубами в собственный рукав.</p>
+          <p>Оставшуюся половину Иш-Чель молча протянула жрецу.</p>
+          <p>С той ночи в лагере завели два порядка. Днём рубили лес, таскали сырой маис — пока не сложили первый каменный очаг, зерно приходилось размачивать в воде из рва и жевать сырым, от чего животы сводила резь, а вдова Ицмна ночами украдкой вытирала глаза, чтобы не пугать близнецов. А с шести вечера, когда солнце падало за дымный хребет, носильщики бросали корзины у алтаря и уходили спать под крыши.</p>
+          <p>Только юный Коатль по указу Ах-Кина оставался на ночной тропе. Жрец не врал: когда к рассвету чаши остывали, гроза над головой сгущалась, а с лавового озера начинали долетать шальные огненные глыбы. На четвёртую ночь Коатль приполз к нижней ступени на локтях, с распухшей от укуса ногой, но корзину с маисом не бросил — опрокинул зерно в горячие угли и только тогда ткнулся лбом в камень.</p>
+          <p>Иш-Чель стояла рядом, смотрела на его побелевшие губы и на то, как багровый кристалл наверху после вспышки дыма чуть мягче загудел, отгоняя низкую тучу.</p>
+          <p>Она впервые подумала тогда о страшной вещи: что если старик прав в том, что дым разгоняет бурю, но врёт о том, <em>кто</em> этот дым пьёт?</p>
+        </section>
+
+        <section class="chapter-section" id="ch-3" data-tone="cyan">
+          <h3 class="chapter-heading"><span class="chapter-roman">III</span><span class="chapter-rule"></span><span class="chapter-sub">Под корнями Сейбы</span></h3>
+          <p>Ответ открылся на седьмой день, когда умерла Сейба.</p>
+          <p>Ближняя к лагерю Надломленная Сейба была шире трёх хижин в обхвате — древнее, узловатое дерево, из ран которого день за днём сочилась тягучая золотая смола. Люди верили, что она держит небо своими ветвями. Но смола кончилась. Под вечер из-под коры выкатилась последняя мутная капля, ствол протяжно, почти по-человечески застонал, лопнул по всей длине и рухнул на бок, вырвав из земли огромную чашу корней.</p>
+          <p>Старики, стоявшие у сборщика, упали на колени и заголосили. Иш-Чель подошла к самому краю ямы и замерла.</p>
+          <p>Под вывернутыми корнями не было земли.</p>
+          <p>Вглубь скалы уходил идеально ровный шестигранный колодец из позеленевшей, веками окисленной меди. По его внутренним рёбрам снизу медленно поднималась горячая золотая смола, а в глубине, в темноте швов, время от времени пробегали короткие холодные голубые искры. Сейба никогда не держала небо — она просто выросла когда-то поверх лопнувшей трубы Зодчих Первого Солнца и веками пила их янтарный сок.</p>
+          <p>Той же ночью, не сказав никому ни слова, Иш-Чель спустилась с факелом в узкую щель под западной лестницей Пирамиды. Она давно заметила, что в сильный ветер оттуда тянет не дымом, а холодным озоном.</p>
+          <p>За осыпавшейся кладкой открылся круглый каменный зал. В его стену, точно вросший в базальт, был врезан огромный каменный ворот с пятью зарубками по ободу — от багрового глифа солнца слева до голубого глифа волны справа. Сейчас тяжёлая стрелка стояла в самом начале, у алого знака.</p>
+          <p>Иш-Чель достала из сумки медный отвес. Нить в её пальцах мелко дрожала — отвес тянуло не вниз, а чуть вбок, к стене, за которой глухо стучало водяное сердце горы.</p>
+          <p>Она упёрлась плечом в каменную спицу ворота.</p>
+          <p>Колесо не поддавалось. Она упёрлась сильнее, содрав кожу на ладонях, и только через долгий, бесконечный час скрежета тяжёлый каменный обод сдвинулся на два деления, а потом и до самого конца — к синему знаку.</p>
+          <p>В ту же секунду наверху что-то изменилось.</p>
+          <p>Гул Пирамиды стал выше и чище. Когда Иш-Чель выбежала наружу, на площади уже стояли люди, задрав головы. Кристалл на вершине больше не горел голодным алым огнём — он сиял чистой, спокойной бирюзой. Вода в ближнем рву и во всех прокопанных ручьях вдруг пошла полнее и светлее, а в Доме Шамана сами собой, без ветра, тихо и стройно запели подвешенные под потолком медные отвесы.</p>
+          <p>— Ты что наделала?! — голос Ах-Кина сорвался впервые за всё время. — Алтари горят впустую! Небо перестало принимать дань!</p>
+          <p>Он был прав. Над плато без привычного алого столба за полчаса скрутилась чёрная, тяжёлая туча. Вдали ударила сухая молния, и следом с неба, оставляя за собой рыжий хвост дыма, отвесно рухнула пылающая глыба размером с жилую хижину. Она летела прямо в крышу Главного склада, где сидели женщины с детьми.</p>
+          <p>Иш-Чель успела только закрыть лицо локтем.</p>
+          <p>Но удара не случилось. В десяти локтях над крышами воздух вспыхнул тонкой, полупрозрачной бирюзовой сеткой из идеальных шестиугольников. Раздался резкий звон, словно лопнула натянутая тетива, и раскалённая глыба рассыпалась о синий свод холодным серым песком, осыпав плечи онемевших людей.</p>
+          <p>Над площадью повисла тишина. Впервые с того дня, как обрушился перешеек, человека спасла не чаша на ступенях, а синий свет древней машины.</p>
+        </section>
+
+        <section class="chapter-section" id="ch-4" data-tone="cyan">
+          <h3 class="chapter-heading"><span class="chapter-roman">IV</span><span class="chapter-rule"></span><span class="chapter-sub">Обсидиановый нож</span></h3>
+          <p>Но бирюзовый купол закрывал только первое кольцо.</p>
+          <p>Через сутки небо пришло за своим долгом. Без алого столба грозовой фронт над плато не рассеялся — он копился, темнел, и к полудню ударил по внешним поясам средь бела дня. Камни били по рощам, по сухим каналам, по крайним хижинам. Загорелись две крыши у третьего кольца; люди с вёдрами метались в едком дыму, затаптывая искры голыми ногами.</p>
+          <p>Страх оказался быстрее любых слов.</p>
+          <p>Когда Иш-Чель прибежала с водой к центральной площади, толпа уже теснилась у подножия Пирамиды. Над головами мелькнуло тёмное, тускло блеснувшее лезвие обсидианового ножа. Двое мужчин тащили вверх по ступеням старого Тлалока — не со злостью, а с тем страшным, животным отчаянием, какое бывает у тонущих, когда они цепляются за чужое горло.</p>
+          <p>— Твой синий колпак не достаёт до наших домов! — закричал кто-то из толпы, и голос у него сорвался в визг. — Пусти нас к вершине!</p>
+          <p>— Тлалок сам вышел вперёд! — перекрыл шум Ах-Кин, стоя на верхней площадке. Лицо у старика было серым от пепла, глаза блестели лихорадочным огнём. — Он открыл затвор, он запер нас здесь! Одна жизнь сейчас погасит бурю — или к закату мы похороним всех!</p>
+          <p>Тлалок не вырывался. Разбитая губа у него кровоточила, но смотрел он прямо на Иш-Чель, и в глазах у старика не было ни злости, ни страха — одна усталая просьба.</p>
+          <p>— Не давай им, дочка, — прошептал он, когда его потащили мимо. — Мне всё равно недолго. Но если они сегодня положат своего на камень, завтра им уже не захочется быть людьми.</p>
+          <p>Иш-Чель шагнула на ступень перед ними. Рядом, не говоря ни слова, встала старейшина Кана — широкоплечая, седая, с обожжённым веслом в руках, которым только что сбивала огонь с крыши. За ней молча встал лесоруб Балам, хромая на перевязанную смолой ногу.</p>
+          <p>— Попробуйте пройти, — тихо сказала Кана.</p>
+          <p>Толпа качнулась и замерла. С неба снова просвистел камень, ударил в пустую скалу у третьего кольца, окатив площадь мелким щебнем, но никто не шагнул вперёд.</p>
+          <p>— Безумная! — выдохнул Ах-Кин сверху, опуская нож. — Ты отняла у них небо и дала им только половину щита! Чем ты закроешь пятое кольцо, когда придёт настоящая буря?!</p>
+          <p>Кана медленно перевела тяжёлый взгляд с жреца на Иш-Чель.</p>
+          <p>— Вы оба сошли с ума, — сказала она устало. — Нам некуда отсюда уйти: за обрывом всё выжжено засухой и отравленным дождём, живая вода бьёт только из-под этой горы. Это наш единственный дом. Но один хочет залить его кровью, а вторая ждёт, пока он треснет у нас под ногами. Ищите, как удержать этот камень, иначе мы все зря сюда дошли.</p>
+          <p>Иш-Чель замерла. Слова старейшины ударили сильнее камня.</p>
+          <p>В ту же секунду под ступенями, глубоко в недрах Пирамиды, раздался новый звук — не ровный гул насосов, а сухой, тяжёлый хруст, какой бывает, когда трескается пополам несущая балка.</p>
+        </section>
+
+        <section class="chapter-section" id="ch-5" data-tone="cyan">
+          <h3 class="chapter-heading"><span class="chapter-roman">V</span><span class="chapter-rule"></span><span class="chapter-sub">Две воли Астлана</span></h3>
+          <p>В нижнюю рубку под подошвой Пирамиды они спустились вдвоём — Иш-Чель с факелом и Ах-Кин, молча пошедший следом, когда увидел, как она сбивает зубилом медную печать с замурованного лаза.</p>
+          <p>Воздух внизу был сухим и тёплым, пахло старым пеплом и озоном. Коридор вывел их в невысокую шестигранную комнату прямо под водяным сердцем горы. Посреди каменного пола стоял главный ворот — вдвое больше верхнего, с двумя встречными рукоятями: на одной светилась потускневшая золотая резьба неба, на другой — синие линии воды.</p>
+          <p>У рычага, замерев навеки друг напротив друга на коленях, лежали два скелета, спаянных тонкой коркой древнего вулканического пепла.</p>
+          <p>На черепе левого тускло поблёскивал золотой венец с перьями из тонкой фольги. На висках правого держался позеленевший медный обруч со стеклянной линзой. Их костяные пальцы до сих пор сжимали одну и ту же рукоять — но тянули её в разные стороны.</p>
+          <p>Иш-Чель поднесла факел к базальтовой стене за их спинами. Вся плита была исписана знакомыми ей угловатыми глифами Первого Солнца — последние строки, выбитые наспех, неровной, дрожавшей рукой. Она читала вслух, запинаясь о стёртые знаки, и голос её становился всё тише:</p>
+          <blockquote class="chapter-quote">«В день, когда небо опустилось над Астланом, Хранители Пламени открыли верхние сопла до предела, чтобы рассеять бурю огненным столбом. В тот же час Мастера Воды увели всю тягу магмы в нижние своды, чтобы закрыть город щитом. Встречный удар разорвал дно под столицей. Гора не выдержала двух воль. Море огня поглотило нас за один рассвет».</blockquote>
+          <p>Факел в руке Иш-Чель дрогнул.</p>
+          <p>Ах-Кин медленно опустился на колени перед двумя скелетами. Впервые за всё время старик выглядел не грозным жрецом, а просто очень старым, уставшим человеком.</p>
+          <p>— Значит, древний обряд был памятью об их луче... — прошептал он, глядя на золотой венец. — Не было там никаких судей в тучах. Только машина, которую наши предки разучились чинить... и кормили, как умели.</p>
+          <p>— Но луч работал, — тихо ответила Иш-Чель. — Ты был прав, старик. Когда мы жгли дары, жар бил вверх и разгонял грозу. А когда я перевела колесо на щит, мы начали рвать эту гору на части, точно так же, как они.</p>
+          <p>Она приложила ладонь к стене. По базальту, прямо через выбитые знаки, тянулась свежая, ещё тёплая трещина.</p>
+          <p>— Нам некуда уходить, — сказала она тихо. — Внизу, за скалами, ядовитый дождь и гнилая вода. Живая река бьёт только здесь. Но на одном этом пятачке нам не хватит ни чёрного камня, ни кристаллов, чтобы укрепить свод и закрыть все пять колец от неба. Мы заперты в собственном ковчеге без припасов.</p>
+          <p>Ах-Кин поднял на неё глаза.</p>
+          <p>— Тогда мы обречены. Вокруг на три полёта стрелы — кипящая лава, на ту сторону не перебраться.</p>
+          <p>Иш-Чель медленно повернулась к нему. В свете факела её глаза вдруг заблестели тем самым упрямым, шальным светом, который старик ненавидел в ней с первого дня.</p>
+          <p>— Ты видел Северные Врата на пятом кольце? — спросила она шёпотом. — Я расчистила их вчера от шлака. Каменная дорога там вытерта тысячами ног. Она идёт прямо между двух чёрных столбов — и обрывается в пустоту над лавой. А в притолоку вбито бронзовое причальное кольцо в человеческий рост.</p>
+          <p>— Причальное? — нахмурился жрец. — Что может причалить к скале посреди лавы?</p>
+          <p>— Не знаю, — честно сказала Иш-Чель. — Но под мостовой Врат идёт толстый бирюзовый жёлоб прямо в озеро. И если приложить ухо к камню... там, на дне, под коркой магмы, что-то стучит. Раз в минуту. Как сердце во сне.</p>
+        </section>
+
+        <section class="chapter-section" id="ch-6" data-tone="cyan">
+          <h3 class="chapter-heading"><span class="chapter-roman">VI</span><span class="chapter-rule"></span><span class="chapter-sub">Северные Врата</span></h3>
+          <p>Чтобы пробить толщу лавы пусковым импульсом, не хватало всего чрева Пирамиды. Трое суток всё племя работало без споров и без прежнего страха: лесорубы ставили дополнительные накопители у первого кольца, носильщики без единого упрёка таскали дерево и янтарную смолу, а Балам с Коатлем протянули от северного ручья к Вратам свежий синий канал.</p>
+          <p>На четвёртый вечер, когда тучи снова обложили плато и с неба посыпались первые редкие искры, Иш-Чель и Ах-Кин спустились к Каменному Вороту вместе.</p>
+          <p>Все тридцать человек — живых, ни одного не положенного на алтарь — стояли у Северных Врат, сбившись плотным кольцом. Вдова Ицмна держала близнецов за плечи. Старый Тлалок опирался на посох у самого бронзового причального кольца и смотрел вниз, в оранжевое варево.</p>
+          <p>— Готово, — сказала Иш-Чель внизу. — Накопители полны до краёв. Если я ошиблась — мы сожжём весь запас впустую, и к утру щит погаснет.</p>
+          <p>— Я уже видел, как умирают в запертой клетке, — ответил Ах-Кин, кладя сухую, в шрамах ладонь на каменную спицу рядом с её руками. — Пора открыть дорогу за обрыв и отстоять наш дом. Крути.</p>
+          <p>Вдвоём они сорвали запорный штифт.</p>
+          <p>Наверху город замер. Вода в каналах на мгновение потемнела, факелы у хижин присели, и вся собранная мощь Пирамиды и накопителей сорвалась с вершины ослепительным бирюзовым копьём. Луч прошил ночной воздух над пятью кольцами и отвесно ударил в кипящую лаву в ста шагах за Северными Вратами.</p>
+          <p>На два удара сердца ничего не происходило.</p>
+          <p>А потом озеро вздыбилось.</p>
+          <p>Оранжевая корка разошлась чёрными лепестками, и из огненной пены, срывая с себя водопады стекающей магмы, стал медленно подниматься базальтовый хребет. Сначала показалась громадная гранёная голова без рта, с двумя узкими прорезями глаз, наливающимися холодным бирюзовым светом. Следом из лавы вырвались циклопические каменные плечи, испещрённые голубыми реками энергии, шириной в целый городской квартал.</p>
+          <p>Люди у Врат невольно отшатнулись. Тлалок опустился на колени, но не от страха — он смотрел на то, как великан, содрогая скалу глухим шагом по дну пропасти, медленно склонился, упёрся одной чудовищной каменной ладонью в край их плато прямо под бронзовым причальным кольцом, а вторую вытянул далеко вперёд, вцепившись пальцами в дальний скалистый берег.</p>
+          <p>Каменный исполин замер, превратив свою широкую спину и руки в исполинский мост через огненную бездну.</p>
+          <p>Сразу за его плечами, там, куда раньше не добивал взгляд сквозь серный пар, открылся мрачный, выцветший от ядовитых туманов край большой земли: тёмные заросли, выходы чёрного вулканического камня и далёкий дымящий конус вулкана у самого горизонта.</p>
+          <p>Ветер переменился, донеся с севера горький запах мокрой золы и далёких дождей — но позади, у подножия Пирамиды, всё так же чисто и ровно шумела их живая вода.</p>
+          <p>Старейшина Кана шагнула к самой кромке, потрогала тёплый, ещё дымящийся камень огромного запястья и оглянулась на замершее племя.</p>
+          <p>— Тащите брёвна и верёвки, — сказала она громко. — Настилаем мост. Всё, что нужно, чтобы удержать это плато, лежит там.</p>
+          <p>Никто не заметил сразу, и только Иш-Чель, прищурившись, разглядела далеко на той стороне, среди серой пелены за плечами Гиганта, три тонкие, ровные ниточки белого дыма.</p>
+          <p>Там, под отравленным небом, всё ещё горели чужие костры.</p>
+        </section>
+
+        <div class="book-end-cta">
+          <a class="stone-btn" href="game.html">
+            <span>Прожить это на плато</span>
+            <svg class="stone-btn__arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg>
+          </a>
+          <button class="stone-btn stone-btn--ghost" id="reader-close-end" type="button">Вернуться к Каменному Колесу</button>
+        </div>
+      </article>
     </div>
   </div>
-</footer>
+</section>
 
-<script type="module" src="assets/system.js"></script>
-<script type="module" src="assets/layout/layout.js"></script>
 <script>
-  const WHEEL_STATES = [
-    { gods: 100, core: 0, desc: 'В положении полной дани весь поток с Алтарей уходит в алый столб на вершине, рассеивая грозовой фронт и поднимая Милость выше золотой отметки Суда. Но напор воды замирает, а бирюзовые щиты не поднять.' },
-    { gods: 75, core: 25, desc: 'Осторожный режим первых дней: Алтари спокойно держат засечку Суда, пока в ядре понемногу копится заряд на шлюзы второго водного кольца.' },
-    { gods: 50, core: 50, desc: 'Поток разделён поровну между небом и ядром. Если любая шкала упрётся в предел, лишние ресурсы продолжат сгорать впустую — Колесо нужно поворачивать заранее.' },
-    { gods: 25, core: 75, desc: 'Хватает энергии на дальние водные кольца и Защитные кристаллы у ручьёв, но жрецы уже бьют тревогу: без дани гроза над плато сгущается.' },
-    { gods: 0, core: 100, desc: 'Полный отказ от дани небу. Вся мощь уходит в бирюзовые щиты, глубокие шахты и пусковой залп в 140 единиц энергии у Северных Врат.' }
+(() => {
+  /* ========================================================================
+     1. FIVE SECTORS OF THE LIVING SCENE
+     ======================================================================== */
+  const SECTORS = [
+    {
+      idx: '01',
+      coord: '000°',
+      eyebrow: 'КОЛЬЦО I · ПРИСТАНИЩЕ',
+      title: 'Плато над лавой',
+      sub: 'Тридцать беглецов от засухи и отравленного дождя нашли чистую воду под древней Пирамидой. Удержи единственное живое место среди огня.',
+      primaryLabel: 'Войти на плато',
+      primaryHref: 'game.html',
+      secondaryLabel: 'Читать «Пятое кольцо»',
+      secondaryAction: 'reader',
+      accent: '#e0622d',
+      accentRgb: '224, 98, 45',
+      accent2: '#3fe0d0',
+      accent2Rgb: '63, 224, 208',
+      atmo: 'embers',
+      dossierTag: 'БИЛД v0.7.1',
+      barL: 'ЖАР ЛАВЫ',
+      barR: 'ВОДА ПИРАМИДЫ',
+      barPct: 32,
+      rows: [
+        ['Поселенцы', '30 беглецов'],
+        ['Плато', '5 колец · 528 клеток'],
+        ['Залп Врат', '140 ед. энергии']
+      ]
+    },
+    {
+      idx: '02',
+      coord: '072°',
+      eyebrow: 'КОЛЬЦО II · ЗАЛ ПИРАМИДЫ',
+      title: 'Каменное Колесо',
+      sub: 'Один полупогружённый ворот делит всю добычу между небом и ядром. Накормишь алтари — замрёт вода. Отдашь всё щитам — небо ударит камнями.',
+      primaryLabel: 'Испытать баланс в игре',
+      primaryHref: 'game.html',
+      secondaryLabel: 'Открыть Скрижаль',
+      secondaryAction: 'href:chronicle.html',
+      accent: '#3fe0d0',
+      accentRgb: '63, 224, 208',
+      accent2: '#c29b66',
+      accent2Rgb: '194, 155, 102',
+      atmo: 'cyan',
+      dossierTag: 'МЕХАНИЗМ ЯДРА',
+      barL: 'НЕБО (МИЛОСТЬ)',
+      barR: 'ЯДРО (ЩИТ)',
+      barPct: 78,
+      rows: [
+        ['Положения', '5 делений ворота'],
+        ['Привод', 'Дары Алтарей'],
+        ['Риск', 'Разрыв свода горы']
+      ]
+    },
+    {
+      idx: '03',
+      coord: '144°',
+      eyebrow: 'КОЛЬЦО III · ГЕОМЕТРИЯ',
+      title: 'Лаборатория сетки',
+      sub: 'Настраивай плотность пяти колец и переключай карту между ровными кольцами и рисунком Глифа — выбранная раскладка сразу сохраняется в игру.',
+      primaryLabel: 'Настроить сетку плато',
+      primaryHref: 'grid_lab.html',
+      secondaryLabel: 'Запустить с текущей',
+      secondaryAction: 'href:game.html',
+      accent: '#5ad4c8',
+      accentRgb: '90, 212, 200',
+      accent2: '#e0622d',
+      accent2Rgb: '224, 98, 45',
+      atmo: 'dust',
+      dossierTag: 'АРХИТЕКТУРА КАРТЫ',
+      barL: 'РОВНЫЕ КОЛЬЦА',
+      barR: 'ГЛИФ-СЮРИКЕН',
+      barPct: 50,
+      rows: [
+        ['Кольца', '18 · 30 · 42 · 54'],
+        ['Ячейки', '528 строительных'],
+        ['Синхронизация', 'Прямо в прототип']
+      ]
+    },
+    {
+      idx: '04',
+      coord: '216°',
+      eyebrow: 'КОЛЬЦО IV · ЗАКОНЫ И ШРАМЫ',
+      title: 'Скрижаль Истории',
+      sub: 'Двадцать четыре нелинейных узла без кулдаунов. Каждый указ оставляет отложенный след в хрониках племени и ведёт к одной из трёх судеб пристанища.',
+      primaryLabel: 'Открыть Скрижаль',
+      primaryHref: 'chronicle.html',
+      secondaryLabel: 'Читать «Пятое кольцо»',
+      secondaryAction: 'reader',
+      accent: '#c89b5a',
+      accentRgb: '200, 155, 90',
+      accent2: '#b83228',
+      accent2Rgb: '184, 50, 40',
+      atmo: 'ash',
+      dossierTag: 'НАРРАТИВНАЯ СЕТКА',
+      barL: 'ВОЛЯ ЖРЕЦА',
+      barR: 'ВОЛЯ ЗОДЧИХ',
+      barPct: 62,
+      rows: [
+        ['Узлы', '24 развилки'],
+        ['Финалы', '3 судьбы плато'],
+        ['Связи', 'Перекрёстные шрамы']
+      ]
+    },
+    {
+      idx: '05',
+      coord: '288°',
+      eyebrow: 'КОЛЬЦО V · ПОВЕСТЬ МИРА',
+      title: 'Пятое кольцо',
+      sub: 'Шесть глав о том, как Тлалок, Иш-Чель и Ах-Кин стронули бронзовый затвор, узнали правду о гибели Астлана и разбудили каменный мост за Северными Вратами.',
+      primaryLabel: 'Читать повесть здесь',
+      primaryHref: '#story',
+      primaryIsReader: true,
+      secondaryLabel: 'Войти на плато',
+      secondaryAction: 'href:game.html',
+      accent: '#d96b38',
+      accentRgb: '217, 107, 56',
+      accent2: '#3fe0d0',
+      accent2Rgb: '63, 224, 208',
+      atmo: 'rain',
+      dossierTag: 'КНИГА · 6 ГЛАВ',
+      barL: 'ГЛАВЫ I–II · ЖАР',
+      barR: 'ГЛАВЫ III–VI · ВОДА',
+      barPct: 86,
+      rows: [
+        ['Объём', '6 глав · ~12 мин'],
+        ['Канон', 'Первое Солнце · Астлан'],
+        ['Режим', 'Встроена в сцену']
+      ]
+    }
   ];
-  document.querySelectorAll('[data-w]').forEach(btn => {
+
+  const root = document.documentElement;
+  const artNodes = [...document.querySelectorAll('.scene-art')];
+  const arcTabs = [...document.querySelectorAll('.arc-tab')];
+  const bgLayer = document.getElementById('bg-layer');
+
+  const elTopIdx = document.getElementById('top-idx');
+  const elEyebrow = document.getElementById('sc-eyebrow');
+  const elTitle = document.getElementById('sc-title');
+  const elSub = document.getElementById('sc-sub');
+  const elActions = document.getElementById('sc-actions');
+  const elPrimary = document.getElementById('sc-primary');
+  const elPrimaryLabel = document.getElementById('sc-primary-label');
+  const elSecondary = document.getElementById('sc-secondary');
+  const elDossier = document.getElementById('sc-dossier');
+  const elDosTag = document.getElementById('dos-tag');
+  const elDosCoord = document.getElementById('dos-coord');
+  const elDosRows = document.getElementById('dos-rows');
+  const elDosBarL = document.getElementById('dos-bar-l');
+  const elDosBarR = document.getElementById('dos-bar-r');
+  const elDosFill = document.getElementById('dos-fill');
+
+  let activeSector = 0;
+  let currentAngle = 0;      // radians (smooth spring)
+  let targetAngle = 0;       // radians
+  let angularVelocity = 0;
+  let swapTimer = null;
+  let wheelLockUntil = 0;
+  let currentAtmoMode = 'embers';
+
+  function setThemeColors(hex, rgb, hex2, rgb2) {
+    root.style.setProperty('--accent', hex);
+    root.style.setProperty('--accent-rgb', rgb);
+    if (hex2) root.style.setProperty('--accent-2', hex2);
+    if (rgb2) root.style.setProperty('--accent-2-rgb', rgb2);
+  }
+
+  function applySector(index, snapAngle = true) {
+    const n = ((index % 5) + 5) % 5;
+    activeSector = n;
+    const s = SECTORS[n];
+
+    if (snapAngle) {
+      const step = (Math.PI * 2) / 5;
+      const desired = -n * step;
+      // Shortest angular path from current targetAngle
+      let diff = (desired - targetAngle) % (Math.PI * 2);
+      if (diff > Math.PI) diff -= Math.PI * 2;
+      if (diff < -Math.PI) diff += Math.PI * 2;
+      targetAngle += diff;
+    }
+
+    currentAtmoMode = s.atmo;
+    setThemeColors(s.accent, s.accentRgb, s.accent2, s.accent2Rgb);
+
+    artNodes.forEach((node, i) => node.classList.toggle('is-active', i === n));
+    arcTabs.forEach((tab, i) => tab.classList.toggle('is-active', i === n));
+    elTopIdx.textContent = s.idx;
+
+    clearTimeout(swapTimer);
+    elTitle.classList.add('is-swapping');
+    elSub.classList.add('is-swapping');
+    elActions.classList.add('is-swapping');
+    elDossier.classList.add('is-swapping');
+
+    swapTimer = setTimeout(() => {
+      elEyebrow.textContent = s.eyebrow;
+      elTitle.textContent = s.title;
+      elSub.textContent = s.sub;
+      elPrimaryLabel.textContent = s.primaryLabel;
+      elPrimary.href = s.primaryHref;
+      elPrimary.dataset.reader = s.primaryIsReader ? '1' : '0';
+      elSecondary.textContent = s.secondaryLabel;
+      elSecondary.dataset.action = s.secondaryAction;
+
+      elDosTag.textContent = s.dossierTag;
+      elDosCoord.textContent = s.coord;
+      elDosBarL.textContent = s.barL;
+      elDosBarR.textContent = s.barR;
+      elDosFill.style.width = s.barPct + '%';
+      elDosRows.innerHTML = s.rows.map(([k, v]) =>
+        `<div class="dossier-row"><span class="dossier-k">${k}</span><span class="dossier-v">${v}</span></div>`
+      ).join('');
+
+      elTitle.classList.remove('is-swapping');
+      elSub.classList.remove('is-swapping');
+      elActions.classList.remove('is-swapping');
+      elDossier.classList.remove('is-swapping');
+    }, 180);
+  }
+
+  /* ========================================================================
+     2. INTEGRATED 6-CHAPTER NOVELLA READER
+     ======================================================================== */
+  const readerScroll = document.getElementById('reader-scroll');
+  const readerProgFill = document.getElementById('reader-prog-fill');
+  const topStoryBtn = document.getElementById('top-story-btn');
+  const chButtons = [...document.querySelectorAll('.ch-btn')];
+  const chSections = [...document.querySelectorAll('.chapter-section')];
+
+  function openReader() {
+    if (activeSector !== 4) applySector(4, true);
+    document.body.classList.add('reader-open');
+    topStoryBtn.classList.add('is-active');
+    if (location.hash !== '#story') history.replaceState(null, '', '#story');
+    updateReaderProgress();
+  }
+
+  function closeReader() {
+    document.body.classList.remove('reader-open');
+    topStoryBtn.classList.remove('is-active');
+    if (location.hash === '#story') history.replaceState(null, '', location.pathname);
+    const s = SECTORS[activeSector];
+    setThemeColors(s.accent, s.accentRgb, s.accent2, s.accent2Rgb);
+  }
+
+  function updateReaderProgress() {
+    if (!document.body.classList.contains('reader-open')) return;
+    const max = readerScroll.scrollHeight - readerScroll.clientHeight;
+    const pct = max > 0 ? Math.min(100, Math.max(0, (readerScroll.scrollTop / max) * 100)) : 0;
+    readerProgFill.style.width = pct.toFixed(1) + '%';
+
+    let current = chSections[0];
+    const pivot = readerScroll.scrollTop + readerScroll.clientHeight * 0.28;
+    for (const sec of chSections) {
+      if (sec.offsetTop <= pivot) current = sec;
+    }
+    chButtons.forEach(btn => btn.classList.toggle('is-active', btn.dataset.ch === current.id));
+    if (current.dataset.tone === 'cyan') {
+      setThemeColors('#3fe0d0', '63, 224, 208', '#c29b66', '194, 155, 102');
+      currentAtmoMode = 'cyan';
+    } else {
+      setThemeColors('#e0622d', '224, 98, 45', '#c29b66', '194, 155, 102');
+      currentAtmoMode = 'embers';
+    }
+  }
+
+  readerScroll.addEventListener('scroll', updateReaderProgress, { passive: true });
+  chButtons.forEach(btn => {
     btn.addEventListener('click', () => {
-      const s = WHEEL_STATES[Number(btn.dataset.w)];
-      document.querySelectorAll('[data-w]').forEach(b => b.classList.remove('is-active'));
-      btn.classList.add('is-active');
-      document.getElementById('w-desc').textContent = s.desc;
-      document.getElementById('w-gods').textContent = s.gods + '%';
-      document.getElementById('w-core').textContent = s.core + '%';
-      document.getElementById('wb-gods').style.width = s.gods + '%';
-      document.getElementById('wb-core').style.width = s.core + '%';
+      const target = document.getElementById(btn.dataset.ch);
+      if (target) readerScroll.scrollTo({ top: target.offsetTop - 24, behavior: 'smooth' });
     });
   });
+
+  topStoryBtn.addEventListener('click', () => {
+    if (document.body.classList.contains('reader-open')) closeReader();
+    else openReader();
+  });
+  document.getElementById('reader-close-btn').addEventListener('click', closeReader);
+  document.getElementById('reader-close-end').addEventListener('click', closeReader);
+  document.getElementById('brand-home').addEventListener('click', () => {
+    closeReader();
+    applySector(0, true);
+  });
+
+  elPrimary.addEventListener('click', e => {
+    if (elPrimary.dataset.reader === '1') {
+      e.preventDefault();
+      openReader();
+    }
+  });
+  elSecondary.addEventListener('click', () => {
+    const act = elSecondary.dataset.action || '';
+    if (act === 'reader') openReader();
+    else if (act.startsWith('href:')) location.href = act.slice(5);
+  });
+
+  arcTabs.forEach(tab => {
+    tab.addEventListener('click', () => applySector(Number(tab.dataset.sector), true));
+  });
+
+  /* ========================================================================
+     3. PROCEDURAL HIDPI CARVED BASALT & BRONZE WHEEL WITH LIVE LIGHTING
+     ======================================================================== */
+  const wCanvas = document.getElementById('wheel-canvas');
+  const wCtx = wCanvas.getContext('2d');
+  const W_SIZE = 1120;
+  const W_CX = W_SIZE / 2;
+  const W_CY = W_SIZE / 2;
+
+  // Pre-bake high-detail carved basalt stone texture onto an offscreen canvas
+  const stoneTex = document.createElement('canvas');
+  stoneTex.width = W_SIZE;
+  stoneTex.height = W_SIZE;
+  const sCtx = stoneTex.getContext('2d');
+
+  (function buildBasaltWheelPlate() {
+    sCtx.clearRect(0, 0, W_SIZE, W_SIZE);
+    sCtx.save();
+    sCtx.translate(W_CX, W_CY);
+
+    const outerR = 490;
+    const toothCount = 40;
+
+    // 1. Sculpted outer bronze/basalt gear teeth
+    sCtx.beginPath();
+    for (let i = 0; i < toothCount; i++) {
+      const a0 = (i / toothCount) * Math.PI * 2;
+      const a1 = a0 + (Math.PI * 2) / toothCount * 0.22;
+      const a2 = a0 + (Math.PI * 2) / toothCount * 0.56;
+      const a3 = a0 + (Math.PI * 2) / toothCount * 0.78;
+      const rIn = outerR - 18;
+      const rOut = outerR + 12;
+      if (i === 0) sCtx.moveTo(Math.cos(a0) * rIn, Math.sin(a0) * rIn);
+      else sCtx.lineTo(Math.cos(a0) * rIn, Math.sin(a0) * rIn);
+      sCtx.lineTo(Math.cos(a1) * rOut, Math.sin(a1) * rOut);
+      sCtx.lineTo(Math.cos(a2) * rOut, Math.sin(a2) * rOut);
+      sCtx.lineTo(Math.cos(a3) * rIn, Math.sin(a3) * rIn);
+    }
+    sCtx.closePath();
+    const toothGrad = sCtx.createRadialGradient(0, 0, outerR - 60, 0, 0, outerR + 16);
+    toothGrad.addColorStop(0, '#14171d');
+    toothGrad.addColorStop(0.65, '#1d2027');
+    toothGrad.addColorStop(0.88, '#362d23');
+    toothGrad.addColorStop(1, '#1a1510');
+    sCtx.fillStyle = toothGrad;
+    sCtx.fill();
+    sCtx.lineWidth = 3;
+    sCtx.strokeStyle = 'rgba(194, 155, 102, 0.36)';
+    sCtx.stroke();
+
+    // 2. Main carved wet basalt body
+    sCtx.beginPath();
+    sCtx.arc(0, 0, outerR - 22, 0, Math.PI * 2);
+    const bodyGrad = sCtx.createRadialGradient(0, 0, 60, 0, 0, outerR - 22);
+    bodyGrad.addColorStop(0, '#1c1f26');
+    bodyGrad.addColorStop(0.45, '#12141a');
+    bodyGrad.addColorStop(0.85, '#0c0e12');
+    bodyGrad.addColorStop(1, '#181a20');
+    sCtx.fillStyle = bodyGrad;
+    sCtx.fill();
+
+    // Subtle stone grain speckles clipped to disc
+    sCtx.save();
+    sCtx.beginPath();
+    sCtx.arc(0, 0, outerR - 24, 0, Math.PI * 2);
+    sCtx.clip();
+    for (let i = 0; i < 4200; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const rad = Math.sqrt(Math.random()) * (outerR - 26);
+      const x = Math.cos(ang) * rad;
+      const y = Math.sin(ang) * rad;
+      const sz = 1 + Math.random() * 2.6;
+      const light = Math.random() > 0.55;
+      sCtx.fillStyle = light ? 'rgba(235,228,216,0.032)' : 'rgba(0,0,0,0.22)';
+      sCtx.fillRect(x, y, sz, sz);
+    }
+    sCtx.restore();
+
+    // 3. Concentric debossed stone rings (5 rings echoing the plateau!)
+    const ringRadii = [446, 396, 336, 266, 188, 118];
+    ringRadii.forEach((r, idx) => {
+      sCtx.beginPath();
+      sCtx.arc(0, 0, r, 0, Math.PI * 2);
+      sCtx.lineWidth = idx === 0 || idx === 3 ? 4 : 2;
+      sCtx.strokeStyle = 'rgba(0, 0, 0, 0.78)';
+      sCtx.stroke();
+
+      sCtx.beginPath();
+      sCtx.arc(0, 0, r - 2.5, 0, Math.PI * 2);
+      sCtx.lineWidth = 1.4;
+      sCtx.strokeStyle = idx % 2 === 0 ? 'rgba(194, 155, 102, 0.28)' : 'rgba(235, 228, 216, 0.08)';
+      sCtx.stroke();
+    });
+
+    // 4. Fine degree ticks on outer calibration ring
+    for (let i = 0; i < 100; i++) {
+      const a = (i / 100) * Math.PI * 2 - Math.PI / 2;
+      const major = i % 20 === 0;
+      const mid = i % 5 === 0;
+      const r1 = 444;
+      const r2 = major ? 404 : mid ? 422 : 434;
+      sCtx.beginPath();
+      sCtx.moveTo(Math.cos(a) * r1, Math.sin(a) * r1);
+      sCtx.lineTo(Math.cos(a) * r2, Math.sin(a) * r2);
+      sCtx.lineWidth = major ? 4 : mid ? 2 : 1;
+      sCtx.strokeStyle = major ? 'rgba(194, 155, 102, 0.72)' : 'rgba(194, 155, 102, 0.22)';
+      sCtx.stroke();
+    }
+
+    // 5. Five massive carved Mesoamerican radial spokes + step-fret recesses
+    const romans = ['I', 'II', 'III', 'IV', 'V'];
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+      sCtx.save();
+      sCtx.rotate(a);
+
+      // Recessed radial spoke channel
+      sCtx.fillStyle = '#07080b';
+      sCtx.fillRect(118, -14, 278, 28);
+      sCtx.strokeStyle = 'rgba(194, 155, 102, 0.34)';
+      sCtx.lineWidth = 1.5;
+      sCtx.strokeRect(118, -14, 278, 28);
+
+      // Sculpted bevelled stone ribs flanking the channel
+      sCtx.fillStyle = '#1b1e25';
+      sCtx.fillRect(130, -24, 250, 7);
+      sCtx.fillRect(130, 17, 250, 7);
+
+      // Engraved bronze medallion at r=365
+      sCtx.beginPath();
+      sCtx.arc(366, 0, 26, 0, Math.PI * 2);
+      sCtx.fillStyle = '#101217';
+      sCtx.fill();
+      sCtx.lineWidth = 2.5;
+      sCtx.strokeStyle = 'rgba(194, 155, 102, 0.52)';
+      sCtx.stroke();
+
+      // Engraved Roman numeral oriented upright at 12 o'clock
+      sCtx.save();
+      sCtx.translate(366, 0);
+      sCtx.rotate(Math.PI / 2);
+      sCtx.fillStyle = '#d4b27e';
+      sCtx.font = '600 24px "Cinzel", Georgia, serif';
+      sCtx.textAlign = 'center';
+      sCtx.textBaseline = 'middle';
+      sCtx.fillText(romans[i], 0, 1);
+      sCtx.restore();
+
+      sCtx.restore();
+    }
+
+    // 6. Central stepped Pyramid hub
+    sCtx.beginPath();
+    sCtx.arc(0, 0, 114, 0, Math.PI * 2);
+    const hubGrad = sCtx.createRadialGradient(-20, -20, 10, 0, 0, 114);
+    hubGrad.addColorStop(0, '#272420');
+    hubGrad.addColorStop(0.6, '#13151a');
+    hubGrad.addColorStop(1, '#090a0d');
+    sCtx.fillStyle = hubGrad;
+    sCtx.fill();
+    sCtx.lineWidth = 3;
+    sCtx.strokeStyle = 'rgba(194, 155, 102, 0.5)';
+    sCtx.stroke();
+
+    // Stepped inner square (Pyramid apex)
+    [66, 44, 22].forEach((sz, idx) => {
+      sCtx.strokeStyle = idx === 2 ? 'rgba(194,155,102,0.8)' : 'rgba(194,155,102,0.32)';
+      sCtx.lineWidth = 2;
+      sCtx.strokeRect(-sz, -sz, sz * 2, sz * 2);
+    });
+
+    sCtx.restore();
+  })();
+
+  function drawLiveWheel(time) {
+    wCtx.clearRect(0, 0, W_SIZE, W_SIZE);
+
+    // 1. Rotate the pre-baked carved stone plate
+    wCtx.save();
+    wCtx.translate(W_CX, W_CY);
+    wCtx.rotate(currentAngle);
+    wCtx.drawImage(stoneTex, -W_CX, -W_CY);
+
+    // 2. Live glowing arcane conduits inside the 5 spokes (pulse with active accent!)
+    const s = SECTORS[activeSector];
+    const pulse = 0.68 + 0.32 * Math.sin(time * 0.0022);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+      const isActive = i === activeSector;
+      wCtx.save();
+      wCtx.rotate(a);
+      wCtx.beginPath();
+      wCtx.moveTo(122, 0);
+      wCtx.lineTo(334, 0);
+      wCtx.lineWidth = isActive ? 5 : 2;
+      wCtx.strokeStyle = isActive
+        ? `rgba(${s.accentRgb}, ${0.85 * pulse})`
+        : `rgba(${s.accentRgb}, 0.22)`;
+      if (isActive) {
+        wCtx.shadowColor = `rgba(${s.accentRgb}, 0.95)`;
+        wCtx.shadowBlur = 18;
+      }
+      wCtx.stroke();
+      wCtx.restore();
+    }
+
+    // Center crystal core glow
+    const coreGrad = wCtx.createRadialGradient(0, 0, 2, 0, 0, 32);
+    coreGrad.addColorStop(0, `rgba(${s.accentRgb}, ${0.95 * pulse})`);
+    coreGrad.addColorStop(0.5, `rgba(${s.accentRgb}, 0.28)`);
+    coreGrad.addColorStop(1, 'transparent');
+    wCtx.fillStyle = coreGrad;
+    wCtx.beginPath();
+    wCtx.arc(0, 0, 32, 0, Math.PI * 2);
+    wCtx.fill();
+
+    wCtx.restore();
+
+    // 3. FIXED-WORLD DIRECTIONAL RIM LIGHT (stays anchored while the stone rotates beneath!)
+    wCtx.save();
+    wCtx.beginPath();
+    wCtx.arc(W_CX, W_CY, 502, 0, Math.PI * 2);
+    wCtx.clip();
+
+    // Top-left cold moonlight rim highlight
+    const rimGrad = wCtx.createLinearGradient(120, 40, W_SIZE - 120, W_SIZE - 80);
+    rimGrad.addColorStop(0, 'rgba(255, 244, 224, 0.14)');
+    rimGrad.addColorStop(0.32, 'rgba(255, 255, 255, 0.02)');
+    rimGrad.addColorStop(0.65, 'rgba(0, 0, 0, 0.28)');
+    rimGrad.addColorStop(1, 'rgba(0, 0, 0, 0.72)');
+    wCtx.fillStyle = rimGrad;
+    wCtx.fillRect(0, 0, W_SIZE, W_SIZE);
+
+    // Subtle colored underglow along the top 12 o'clock notch
+    const topGlow = wCtx.createRadialGradient(W_CX, W_CY - 440, 10, W_CX, W_CY - 420, 210);
+    topGlow.addColorStop(0, `rgba(${s.accentRgb}, 0.26)`);
+    topGlow.addColorStop(1, 'transparent');
+    wCtx.fillStyle = topGlow;
+    wCtx.fillRect(0, 0, W_SIZE, W_SIZE);
+    wCtx.restore();
+  }
+
+  /* ========================================================================
+     4. PHYSICAL WHEEL DRAG + MOUSE WHEEL + KEYBOARD CONTROLS
+     ======================================================================== */
+  let isDragging = false;
+  let dragLastAngle = 0;
+
+  function pointerAngle(e) {
+    const rect = wCanvas.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    return Math.atan2(e.clientY - cy, e.clientX - cx);
+  }
+
+  wCanvas.addEventListener('pointerdown', e => {
+    if (document.body.classList.contains('reader-open')) return;
+    isDragging = true;
+    dragLastAngle = pointerAngle(e);
+    angularVelocity = 0;
+    wCanvas.setPointerCapture(e.pointerId);
+  });
+
+  wCanvas.addEventListener('pointermove', e => {
+    if (!isDragging) return;
+    const a = pointerAngle(e);
+    let delta = a - dragLastAngle;
+    if (delta > Math.PI) delta -= Math.PI * 2;
+    if (delta < -Math.PI) delta += Math.PI * 2;
+    dragLastAngle = a;
+    currentAngle += delta;
+    targetAngle = currentAngle;
+
+    // Preview nearest sector live while dragging
+    const step = (Math.PI * 2) / 5;
+    const snapped = Math.round(-currentAngle / step);
+    const norm = ((snapped % 5) + 5) % 5;
+    if (norm !== activeSector) applySector(norm, false);
+  });
+
+  function endDrag() {
+    if (!isDragging) return;
+    isDragging = false;
+    const step = (Math.PI * 2) / 5;
+    const snapped = Math.round(-currentAngle / step);
+    targetAngle = -snapped * step;
+    applySector(((snapped % 5) + 5) % 5, false);
+  }
+  wCanvas.addEventListener('pointerup', endDrag);
+  wCanvas.addEventListener('pointercancel', endDrag);
+
+  // Scroll wheel anywhere on the stage spins the Stone Wheel
+  window.addEventListener('wheel', e => {
+    if (document.body.classList.contains('reader-open')) return;
+    const now = performance.now();
+    if (now < wheelLockUntil) return;
+    if (Math.abs(e.deltaY) < 12 && Math.abs(e.deltaX) < 12) return;
+    const dir = (Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX) > 0 ? 1 : -1;
+    wheelLockUntil = now + 420;
+    applySector(activeSector + dir, true);
+  }, { passive: true });
+
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && document.body.classList.contains('reader-open')) {
+      closeReader();
+      return;
+    }
+    if (document.body.classList.contains('reader-open')) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') applySector(activeSector + 1, true);
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') applySector(activeSector - 1, true);
+  });
+
+  // Subtle mouse parallax on background artwork
+  window.addEventListener('pointermove', e => {
+    if (document.body.classList.contains('reader-open')) return;
+    const nx = (e.clientX / innerWidth - 0.5) * -22;
+    const ny = (e.clientY / innerHeight - 0.5) * -14;
+    bgLayer.style.transform = `translate3d(${nx.toFixed(1)}px, ${ny.toFixed(1)}px, 0)`;
+  }, { passive: true });
+
+  /* ========================================================================
+     5. LIVE ATMOSPHERIC PARTICLE SYSTEM (EMBERS / CYAN MIST / ASH / RAIN)
+     ======================================================================== */
+  const aCanvas = document.getElementById('atmo-canvas');
+  const aCtx = aCanvas.getContext('2d');
+  let aW = 0, aH = 0;
+
+  function resizeAtmo() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    aW = innerWidth;
+    aH = innerHeight;
+    aCanvas.width = aW * dpr;
+    aCanvas.height = aH * dpr;
+    aCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resizeAtmo();
+  window.addEventListener('resize', resizeAtmo);
+
+  const particles = Array.from({ length: 68 }, () => ({
+    x: Math.random() * innerWidth,
+    y: Math.random() * innerHeight,
+    r: 0.9 + Math.random() * 2.1,
+    vx: (Math.random() - 0.5) * 0.4,
+    vy: 0.25 + Math.random() * 0.8,
+    alpha: 0.18 + Math.random() * 0.55,
+    phase: Math.random() * Math.PI * 2
+  }));
+
+  function tick(time) {
+    // Spring-damper physics for the heavy stone wheel
+    if (!isDragging) {
+      const stiffness = 0.085;
+      const damping = 0.78;
+      const force = (targetAngle - currentAngle) * stiffness;
+      angularVelocity = (angularVelocity + force) * damping;
+      currentAngle += angularVelocity;
+    }
+    drawLiveWheel(time);
+
+    // Draw atmosphere
+    aCtx.clearRect(0, 0, aW, aH);
+    const mode = currentAtmoMode;
+    for (const p of particles) {
+      if (mode === 'embers') {
+        p.y -= p.vy * 0.9;
+        p.x += Math.sin(time * 0.001 + p.phase) * 0.45 + 0.15;
+        if (p.y < -10) { p.y = aH + 10; p.x = Math.random() * aW; }
+        aCtx.fillStyle = `rgba(232, 114, 52, ${p.alpha * 0.75})`;
+        aCtx.beginPath();
+        aCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        aCtx.fill();
+      } else if (mode === 'cyan') {
+        p.y -= p.vy * 0.32;
+        p.x += Math.sin(time * 0.0008 + p.phase) * 0.35;
+        if (p.y < -10) { p.y = aH + 10; p.x = Math.random() * aW; }
+        aCtx.fillStyle = `rgba(63, 224, 208, ${p.alpha * 0.52})`;
+        aCtx.beginPath();
+        aCtx.arc(p.x, p.y, p.r * 1.15, 0, Math.PI * 2);
+        aCtx.fill();
+      } else if (mode === 'rain') {
+        p.y += p.vy * 9.5;
+        p.x -= 2.2;
+        if (p.y > aH + 20) { p.y = -20; p.x = Math.random() * (aW + 200); }
+        aCtx.strokeStyle = `rgba(180, 210, 215, ${p.alpha * 0.24})`;
+        aCtx.lineWidth = 1;
+        aCtx.beginPath();
+        aCtx.moveTo(p.x, p.y);
+        aCtx.lineTo(p.x - 4, p.y + 18);
+        aCtx.stroke();
+      } else {
+        p.y += p.vy * 0.42;
+        p.x += Math.cos(time * 0.0007 + p.phase) * 0.35;
+        if (p.y > aH + 10) { p.y = -10; p.x = Math.random() * aW; }
+        const col = mode === 'dust' ? '194, 218, 214' : '212, 185, 148';
+        aCtx.fillStyle = `rgba(${col}, ${p.alpha * 0.38})`;
+        aCtx.beginPath();
+        aCtx.arc(p.x, p.y, p.r * 0.95, 0, Math.PI * 2);
+        aCtx.fill();
+      }
+    }
+
+    requestAnimationFrame(tick);
+  }
+
+  // Init
+  applySector(0, true);
+  if (location.hash === '#story') openReader();
+  requestAnimationFrame(tick);
+})();
 </script>
 </body>
 </html>
