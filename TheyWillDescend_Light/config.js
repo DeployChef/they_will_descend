@@ -67,23 +67,40 @@ window.TWD_CONFIG = {
   // Милость богов
   FAVOR_DECAY_PER_HOUR: 0.55,
 
-  // Ночные опасности (откалибровано под 6-минутный день на 1x)
+  // Ночные опасности (змеи — ночью для бездомных) и дневные лавовые камни + пожары
   ENABLE_ROCKS: true,
   ENABLE_SNAKES: true,
   BASE_ROCK_INTERVAL_SEC: 42.0,
   SNAKE_CHECK_INTERVAL_HOURS: 3,
   BASE_SNAKE_BITE_CHANCE: 0.08,
+  FIRE_START_PROGRESS: 35,
+  FIRE_GROW_PER_HOUR: 22,
+  FIRE_EXTINGUISH_PER_WORKER_HOUR: 30,
 
   // Температура земли (0 = прохладная, 1 = раскалённая; остывает быстрее, нагревается медленнее)
   GROUND_COOL_SEC: 4.0,
   GROUND_HEAT_SEC: 18.0,
   GROUND_COOL_THRESHOLD: 0.55,
+  HOT_WALK_SPEED_MULT: 0.65,
+  HOT_WORK_SPEED_MULT: 0.55,
+  OVERHEAT_GAIN_PER_HOUR: 42,
+  OVERHEAT_COOL_PER_HOUR: 60,
+  OVERHEAT_BURN_SICK_HOURS: 6,
 
-  // Строительство и пространственная экономика
-  STREAM_BUILD_TIME: 6.0,
-  FIELD_BUILD_TIME: 3.5,
+  // Скорость ходьбы жителей (весомый шаг по кольцам: ~35–40 игровых минут до 4-го кольца)
+  CITIZEN_SPEED_MIN: 22,
+  CITIZEN_SPEED_MAX: 26,
+
+  // Строительство (в человеко-часах как во Frostpunk: 1x1=10ч, 2x1=15ч, 2x2=22ч) и пространственная экономика
+  STREAM_BUILD_TIME: 18.0,       // 1.2 игрового часа (1 строитель)
+  FIELD_BUILD_TIME: 22.5,        // 1.5 чел-часа
+  BUILD_HOURS_BY_AREA: { 1: 10, 2: 15, 4: 22 },
   BUILDING_MAX_BUILDERS: 5,
-  ALTAR_TRIP_COOLDOWN_HOURS: 0.75,
+  ALTAR_TRIP_COOLDOWN_HOURS: 0.5,
+  SAWMILL_CARRY_AMOUNT: 5,
+  SAWMILL_CHOP_HOURS: 1.1,
+  COPAL_CARRY_AMOUNT: 3,
+  COPAL_HARVEST_HOURS: 1.4,
   SAWMILL_RADIUS: 68,
   COPAL_COLLECTOR_RADIUS: 78,
   FARM_RADIUS: 64,
@@ -366,13 +383,13 @@ window.TWD_CONFIG = {
     // Ур. 0
     {
       id: 'tech_energy_crystals', tab: 'pyramid', tier: 0, col: 0,
-      name: 'Сосуды Атлантиды', icon: '💎', durationHours: 5, cost: { wood: 10, copal: 0, energy: 0 },
+      name: 'Сосуды Атлантиды', icon: '💎', durationHours: 6, cost: { wood: 10, copal: 0, energy: 0 },
       prereqs: [], unlocks: ['crystal_bank'],
       desc: 'Древние конденсаторы: открывает Кристалл-накопитель (+80 к лимиту Энергии Пирамиды).'
     },
     {
       id: 'tech_water_pressure_1', tab: 'pyramid', tier: 0, col: 1,
-      name: 'Шлюзы напора I', icon: '🌊', durationHours: 5, cost: { wood: 10, copal: 0, energy: 0 },
+      name: 'Шлюзы напора I', icon: '🌊', durationHours: 6, cost: { wood: 10, copal: 0, energy: 0 },
       prereqs: [], unlocks: [], effectLabel: 'Напор воды Пирамиды: ур. 2–3',
       desc: 'Схемы древних шлюзов: открывает Уровни воды 2 и 3 на Пирамиде (Кольца 3 и 4).'
     },
@@ -508,7 +525,7 @@ window.TWD_CONFIG = {
     // Ур. 0
     {
       id: 'tech_forestry', tab: 'resources', tier: 0, col: 0,
-      name: 'Глифы лесорубов', icon: '🌲', durationHours: 5, cost: { wood: 8, copal: 0, energy: 0 },
+      name: 'Глифы лесорубов', icon: '🌲', durationHours: 6, cost: { wood: 8, copal: 0, energy: 0 },
       prereqs: [], unlocks: ['sawmill'],
       desc: 'Открывает Лесопилку для вырубки бесшовных лесных рощ и расчистки места под город.'
     },
@@ -526,7 +543,7 @@ window.TWD_CONFIG = {
     },
     {
       id: 'tech_kitchen', tab: 'resources', tier: 0, col: 3,
-      name: 'Каменный очаг', icon: '🔥', durationHours: 5, cost: { wood: 8, copal: 0, energy: 0 },
+      name: 'Каменный очаг', icon: '🔥', durationHours: 6, cost: { wood: 8, copal: 0, energy: 0 },
       prereqs: [], unlocks: ['kitchen'],
       desc: 'Открывает Кухню! Без неё люди едят сырой маис 1:1 и запасы тают; Кухня превращает 1 маис в 2 пайка.'
     },

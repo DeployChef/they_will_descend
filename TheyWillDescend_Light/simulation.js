@@ -24,7 +24,9 @@ window.TWDSim = (function () {
         isChild: false, growTimer: 0, hungerDays: 0, sickTimer: 0, rioting: false,
         assignedBuildingId: null, targetPileId: null, buildTargetId: null, buildSegKey: null,
         homeBuildingId: null, sleepingInside: false, sleepSpot: null,
-        state: 'idle', carryType: null, workTimer: Math.random() * 2, speed: 34 + Math.random() * 8
+        state: 'idle', carryType: null, workTimer: Math.random() * 2,
+        speed: (C.CITIZEN_SPEED_MIN || 22) + Math.random() * ((C.CITIZEN_SPEED_MAX || 26) - (C.CITIZEN_SPEED_MIN || 22)),
+        heatExposure: 0, sawmillCarry: 0, sawmillChopTimer: 0
       });
     }
 
@@ -763,9 +765,13 @@ window.TWDSim = (function () {
     }
 
     const g = check.geom;
+    const secPerHour = (window.TWD_CONFIG.SECONDS_PER_DAY || 360) / 24;
+    const area = (def.spanW || 1) * (def.spanH || 1);
+    const hoursMap = window.TWD_CONFIG.BUILD_HOURS_BY_AREA || { 1: 10, 2: 15, 4: 22 };
+    const bHours = hoursMap[area] || (8 + area * 3.5);
     const bTime = def.isField
-      ? (window.TWD_CONFIG.FIELD_BUILD_TIME || 3.5)
-      : (6 + (def.spanW || 1) * (def.spanH || 1) * 3);
+      ? (window.TWD_CONFIG.FIELD_BUILD_TIME || 22.5)
+      : (bHours * secPerHour);
     const b = {
       id: 'b-' + (++state._nextId), typeId,
       x: g.x, y: g.y, beltId: g.beltId, geom: g,
@@ -887,7 +893,7 @@ window.TWDSim = (function () {
 
     let spd = c.speed;
     const loc = M.getPointBeltAndRow(c.x, c.y);
-    if (loc && !M.isCellCooled(loc.b, loc.colIdx, loc.rowIdx, state)) spd *= 0.72;
+    if (loc && !M.isCellCooled(loc.b, loc.colIdx, loc.rowIdx, state)) spd *= (window.TWD_CONFIG.HOT_WALK_SPEED_MULT || 0.65);
     let remStep = spd * dt;
 
     while (remStep > 0.001 && c.path && c.path.length > 0) {
@@ -1010,7 +1016,7 @@ window.TWDSim = (function () {
       const def = C.BUILDINGS[b.typeId];
       if (b.onFire) {
         const fireMult = (b.typeId === 'hut' && hasTech(state, 'tech_sturdy_roofs')) ? 0.5 : 1.0;
-        b.fireProgress += dt * 4.5 * fireMult;
+        b.fireProgress += (C.FIRE_GROW_PER_HOUR || 22) * dtHours * fireMult;
         if (b.fireProgress >= 100) {
           addLog(state, `${def.name} сгорела дотла!`, 'danger');
           for (const c of state.citizens) { if (c.assignedBuildingId === b.id) { c.assignedBuildingId = null; c.state = 'idle'; } }
@@ -1029,50 +1035,9 @@ window.TWDSim = (function () {
       if (activeWorkers <= 0) continue;
 
       if (b.typeId === 'sawmill') {
-        const sm = getSawmillStatus(b, state);
-        const freeW = getFreeStorage(state, 'wood');
-        if (sm.nearestCell && freeW > 0.001) {
-          const fc = sm.nearestCell;
-          const sawMult = hasTech(state, 'tech_sharp_saws') ? 1.35 : 1.0;
-          const want = Math.min(freeW, activeWorkers * def.prodPerWorkerHour * sawMult * dtHours);
-          const take = Math.min(fc.wood, want);
-          fc.wood -= take;
-          state.res.wood += take;
-          if (fc.wood <= 0.05) {
-            state.forestCells.delete(fc.key);
-            navDirty = true;
-            for (let k = 0; k < 7; k++) {
-              const a = Math.random() * Math.PI * 2;
-              state.particles.push({ x: fc.x, y: fc.y, vx: Math.cos(a) * (18 + Math.random() * 24), vy: Math.sin(a) * (18 + Math.random() * 24), life: 0.7, maxLife: 0.7, color: '#a16207', size: 2.8 });
-            }
-            if (M.getForestInRadius(state, b.x, b.y).length === 0) {
-              addLog(state, '🌲 Лес вокруг Лесопилки полностью вырублен — место расчищено под застройку!', 'warn');
-            }
-          }
-        }
+        // Добыча в Лесопилке физическая: лесорубы рубят партию у дерева и несут её обратно в Лесопилку-хаб
       } else if (b.typeId === 'copal_collector') {
-        const cs = getCopalCollectorStatus(b, state);
-        const freeC = getFreeStorage(state, 'copal');
-        if (cs.ceiba && freeC > 0.001) {
-          const cb = cs.ceiba;
-          const want = Math.min(freeC, activeWorkers * def.prodPerWorkerHour * dtHours);
-          const take = Math.min(cb.amount, want);
-          cb.amount -= take;
-          state.res.copal += take;
-          if (Math.random() < activeWorkers * (def.crystalChancePerHour || 0) * dtHours) {
-            state.res.crystals += 1; addLog(state, 'В корнях Сейбы найден древний Кристалл энергии!', 'good');
-          }
-          if (cb.amount <= 0.05) {
-            cb.amount = 0;
-            cb.phase = 'fissure';
-            navDirty = true;
-            for (let k = 0; k < 16; k++) {
-              const a = Math.random() * Math.PI * 2;
-              state.particles.push({ x: cb.x, y: cb.y, vx: Math.cos(a) * (25 + Math.random() * 40), vy: Math.sin(a) * (25 + Math.random() * 40), life: 1.0, maxLife: 1.0, color: '#f59e0b', size: 3.5 });
-            }
-            addLog(state, `🌳 ${cb.name} иссякла! Под ней вскрылся Янтарный разлом — изучи «Глубинные копи» и построй Шахту копала.`, 'warn');
-          }
-        }
+        // Добыча в Сборщике копала тоже физическая: рабочие собирают партию у Сейбы и несут её обратно в Сборщик-хаб
       } else if (b.typeId === 'copal_mine') {
         const freeC = getFreeStorage(state, 'copal');
         if (freeC > 0.001) {
@@ -1203,7 +1168,8 @@ window.TWDSim = (function () {
     }
 
     // 7. Камни и Змеи (при 100%-м гневе после проваленного Суда камни бьют даже днём!)
-    if (C.ENABLE_ROCKS && (night || era.cataclysm === 'rockfall' || wrathActive)) {
+    // Лавовые камни вылетают только ДНЁМ (ночью люди спят — там работают змеи по бездомным!)
+    if (C.ENABLE_ROCKS && !night && (era.cataclysm === 'rockfall' || wrathActive || state.favor < 55)) {
       const dayEsc = 1 + (state.day - 1) * 0.12;
       const catMult = (era.cataclysm === 'rockfall' || wrathActive) ? (1.8 * wrathFactor) : (0.7 + 0.5 * wrathFactor);
       state._rockTimer -= dt;
@@ -1263,7 +1229,7 @@ window.TWDSim = (function () {
         for (let k = 0; k < 10; k++) { const a = Math.random() * Math.PI * 2; state.particles.push({ x: r.tx, y: r.ty, vx: Math.cos(a) * (25 + Math.random() * 35), vy: Math.sin(a) * (25 + Math.random() * 35), life: 0.6, maxLife: 0.6, color: '#f97316', size: 3 }); }
         const hitB = state.buildings.find(b => !C.BUILDINGS[b.typeId].indestructible && Math.hypot(b.x - r.tx, b.y - r.ty) < 22);
         if (hitB) {
-          if (!hitB.onFire) { hitB.onFire = true; hitB.fireProgress = 15; addLog(state, `Лавовый камень поджёг ${C.BUILDINGS[hitB.typeId].name}!`, 'danger'); }
+          if (!hitB.onFire) { hitB.onFire = true; hitB.fireProgress = C.FIRE_START_PROGRESS || 35; addLog(state, `Лавовый камень поджёг ${C.BUILDINGS[hitB.typeId].name}!`, 'danger'); }
         } else {
           const victim = state.citizens.find(c => !c.sleepingInside && Math.hypot(c.x - r.tx, c.y - r.ty) < 22);
           if (victim) { removeCitizen(state, victim, 'rock'); addLog(state, 'Лавовый камень убил жителя под открытым небом!', 'danger'); }
@@ -1329,11 +1295,27 @@ window.TWDSim = (function () {
 
     for (let i = state.citizens.length - 1; i >= 0; i--) {
       const c = state.citizens[i];
-      if (c.isChild) { c.growTimer += dtDays; if (c.growTimer >= C.CHILD_GROW_DAYS) { c.isChild = false; c.speed = 36; addLog(state, 'Ребёнок вырос и готов к работе!', 'good'); } }
+      if (c.isChild) { c.growTimer += dtDays; if (c.growTimer >= C.CHILD_GROW_DAYS) { c.isChild = false; c.speed = C.CITIZEN_SPEED_MIN || 24; addLog(state, 'Ребёнок вырос и готов к работе!', 'good'); } }
       if (fedRatio < 0.85) {
         c.hungerDays += dtDays * (1 - fedRatio);
         if (c.hungerDays >= C.STARVATION_DAYS_TO_DIE) { removeCitizen(state, c, 'hunger'); addLog(state, 'Житель умер от голода!', 'danger'); continue; }
       } else c.hungerDays = Math.max(0, c.hungerDays - dtDays * 2);
+
+      // Перегрев на раскалённой земле (вместо запрета стройки)
+      if (!c.isChild && !c.sleepingInside && c.sickTimer <= 0) {
+        const cLoc = M.getPointBeltAndRow(c.x, c.y);
+        const onHotGround = cLoc && !M.isCellCooled(cLoc.b, cLoc.colIdx, cLoc.rowIdx, state);
+        if (onHotGround) {
+          c.heatExposure = (c.heatExposure || 0) + (C.OVERHEAT_GAIN_PER_HOUR || 42) * dtHours;
+          if (c.heatExposure >= 100) {
+            c.heatExposure = 0;
+            c.sickTimer = C.OVERHEAT_BURN_SICK_HOURS || 6;
+            addLog(state, `🔥 Житель получил тепловой ожог на раскалённой земле (отлёживается ${c.sickTimer} ч).`, 'warn');
+          }
+        } else if (c.heatExposure > 0) {
+          c.heatExposure = Math.max(0, c.heatExposure - (C.OVERHEAT_COOL_PER_HOUR || 60) * dtHours);
+        }
+      }
 
       if (c.sickTimer > 0) {
         c.sickTimer -= dtHours;
@@ -1352,7 +1334,7 @@ window.TWDSim = (function () {
         if (fb) {
           c.sleepingInside = false;
           if (moveCitizenToward(c, fb.x, fb.y, dt, state, fb.id)) {
-            fb.fireProgress -= dt * 16;
+            fb.fireProgress -= (C.FIRE_EXTINGUISH_PER_WORKER_HOUR || 30) * dtHours;
             if (fb.fireProgress <= 0 && fb.onFire) { fb.onFire = false; fb.fireProgress = 0; state.stats.firesPutOut++; addLog(state, `Пожар потушен (${C.BUILDINGS[fb.typeId].name})!`, 'good'); }
           }
           continue;
@@ -1418,7 +1400,9 @@ window.TWDSim = (function () {
           if (!seg) { c.buildSegKey = null; }
           else {
             if (moveCitizenToward(c, seg.x, seg.y, dt, state)) {
-              seg.progress += dt;
+              const sLoc = M.getPointBeltAndRow(seg.x, seg.y);
+              const sMult = (sLoc && !M.isCellCooled(sLoc.b, sLoc.colIdx, sLoc.rowIdx, state)) ? (C.HOT_WORK_SPEED_MULT || 0.55) : 1.0;
+              seg.progress += dt * sMult;
               if (seg.progress >= seg.buildTime) {
                 state.buildingSegs.delete(seg.key);
                 state.builtSegs.add(seg.key);
@@ -1434,7 +1418,9 @@ window.TWDSim = (function () {
           if (!b || !b.constructing) { c.buildTargetId = null; }
           else {
             if (moveCitizenToward(c, b.x + Math.sin(i * 1.3) * 6, b.y + Math.cos(i * 1.3) * 6, dt, state, b.id)) {
-              b.buildProgress += dt;
+              const bLoc = M.getPointBeltAndRow(b.x, b.y);
+              const bMult = (bLoc && !M.isCellCooled(bLoc.b, bLoc.colIdx, bLoc.rowIdx, state)) ? (C.HOT_WORK_SPEED_MULT || 0.55) : 1.0;
+              b.buildProgress += dt * bMult;
               if (b.buildProgress >= b.buildTime) {
                 b.constructing = false;
                 b.buildProgress = b.buildTime;
@@ -1480,7 +1466,9 @@ window.TWDSim = (function () {
         const seg = state.buildingSegs.get(c.buildSegKey);
         if (!seg) { c.buildSegKey = null; c.state = 'idle'; continue; }
         if (moveCitizenToward(c, seg.x, seg.y, dt, state)) {
-          seg.progress += dt;
+          const sLoc = M.getPointBeltAndRow(seg.x, seg.y);
+          const sMult = (sLoc && !M.isCellCooled(sLoc.b, sLoc.colIdx, sLoc.rowIdx, state)) ? (C.HOT_WORK_SPEED_MULT || 0.55) : 1.0;
+          seg.progress += dt * sMult;
           if (seg.progress >= seg.buildTime) {
             state.buildingSegs.delete(seg.key);
             state.builtSegs.add(seg.key);
@@ -1495,7 +1483,9 @@ window.TWDSim = (function () {
         const b = state.buildings.find(x => x.id === c.buildTargetId);
         if (!b || !b.constructing) { c.buildTargetId = null; c.state = 'idle'; continue; }
         if (moveCitizenToward(c, b.x + Math.sin(i * 1.3) * 6, b.y + Math.cos(i * 1.3) * 6, dt, state, b.id)) {
-          b.buildProgress += dt;
+          const bLoc = M.getPointBeltAndRow(b.x, b.y);
+          const bMult = (bLoc && !M.isCellCooled(bLoc.b, bLoc.colIdx, bLoc.rowIdx, state)) ? (C.HOT_WORK_SPEED_MULT || 0.55) : 1.0;
+          b.buildProgress += dt * bMult;
           if (b.buildProgress >= b.buildTime) {
             b.constructing = false;
             b.buildProgress = b.buildTime;
@@ -1528,17 +1518,89 @@ window.TWDSim = (function () {
           }
         } else if (b.typeId === 'sawmill') {
           const sm = getSawmillStatus(b, state);
-          if (sm.nearestCell) {
-            if (moveCitizenToward(c, sm.nearestCell.x + Math.sin(state.timeSec + i) * 4, sm.nearestCell.y + Math.cos(state.timeSec + i) * 4, dt, state)) c.state = 'work';
+          if (c.sawmillCarry > 0) {
+            c.state = 'haul_to_sawmill';
+            c.carryType = 'wood';
+            if (moveCitizenToward(c, b.x, b.y, dt, state, b.id)) {
+              const freeW = getFreeStorage(state, 'wood');
+              if (freeW > 0.001) state.res.wood += Math.min(freeW, c.sawmillCarry);
+              c.sawmillCarry = 0;
+              c.carryType = null;
+              c.state = 'work';
+            }
+          } else if (sm.nearestCell && getFreeStorage(state, 'wood') > 0.001) {
+            const fc = sm.nearestCell;
+            if (moveCitizenToward(c, fc.x + Math.sin(i * 1.7) * 4, fc.y + Math.cos(i * 1.7) * 4, dt, state)) {
+              c.state = 'work';
+              const sawMult = hasTech(state, 'tech_sharp_saws') ? 1.35 : 1.0;
+              const fLoc = M.getPointBeltAndRow(fc.x, fc.y);
+              const fHeat = (fLoc && !M.isCellCooled(fLoc.b, fLoc.colIdx, fLoc.rowIdx, state)) ? (C.HOT_WORK_SPEED_MULT || 0.55) : 1.0;
+              c.sawmillChopTimer = (c.sawmillChopTimer || 0) + dtHours * sawMult * fHeat;
+              if (c.sawmillChopTimer >= (C.SAWMILL_CHOP_HOURS || 1.1)) {
+                c.sawmillChopTimer = 0;
+                const take = Math.min(fc.wood, C.SAWMILL_CARRY_AMOUNT || 5);
+                fc.wood -= take;
+                c.sawmillCarry = take;
+                c.carryType = 'wood';
+                if (fc.wood <= 0.05) {
+                  state.forestCells.delete(fc.key);
+                  navDirty = true;
+                  for (let k = 0; k < 7; k++) {
+                    const a = Math.random() * Math.PI * 2;
+                    state.particles.push({ x: fc.x, y: fc.y, vx: Math.cos(a) * (18 + Math.random() * 24), vy: Math.sin(a) * (18 + Math.random() * 24), life: 0.7, maxLife: 0.7, color: '#a16207', size: 2.8 });
+                  }
+                  if (M.getForestInRadius(state, b.x, b.y).length === 0) {
+                    addLog(state, '🌲 Лес вокруг Лесопилки полностью вырублен — место расчищено под застройку!', 'warn');
+                  }
+                }
+              }
+            }
           } else {
             if (moveCitizenToward(c, b.x + Math.sin(state.timeSec + i) * 6, b.y + Math.cos(state.timeSec + i) * 6, dt, state, b.id)) c.state = 'work';
           }
         } else if (b.typeId === 'copal_collector') {
           const cs = getCopalCollectorStatus(b, state);
-          if (cs.ceiba) {
+          if (c.copalCarry > 0) {
+            c.state = 'haul_to_copal';
+            c.carryType = 'copal';
+            if (moveCitizenToward(c, b.x, b.y, dt, state, b.id)) {
+              const freeC = getFreeStorage(state, 'copal');
+              if (freeC > 0.001) state.res.copal += Math.min(freeC, c.copalCarry);
+              c.copalCarry = 0;
+              c.carryType = null;
+              c.state = 'work';
+            }
+          } else if (cs.ceiba && getFreeStorage(state, 'copal') > 0.001) {
+            const cb = cs.ceiba;
             const ang = (i * 1.9 + state.timeSec * 0.4);
-            const tx = cs.ceiba.x + Math.cos(ang) * 14, ty = cs.ceiba.y + Math.sin(ang) * 14;
-            if (moveCitizenToward(c, tx, ty, dt, state)) c.state = 'work';
+            const tx = cb.x + Math.cos(ang) * 14, ty = cb.y + Math.sin(ang) * 14;
+            if (moveCitizenToward(c, tx, ty, dt, state)) {
+              c.state = 'work';
+              const cLoc = M.getPointBeltAndRow(cb.x, cb.y);
+              const cHeat = (cLoc && !M.isCellCooled(cLoc.b, cLoc.colIdx, cLoc.rowIdx, state)) ? (C.HOT_WORK_SPEED_MULT || 0.55) : 1.0;
+              c.copalHarvestTimer = (c.copalHarvestTimer || 0) + dtHours * cHeat;
+              if (c.copalHarvestTimer >= (C.COPAL_HARVEST_HOURS || 1.4)) {
+                c.copalHarvestTimer = 0;
+                const take = Math.min(cb.amount, C.COPAL_CARRY_AMOUNT || 3);
+                cb.amount -= take;
+                c.copalCarry = take;
+                c.carryType = 'copal';
+                const cDef = C.BUILDINGS.copal_collector;
+                if (Math.random() < (cDef.crystalChancePerHour || 0.03) * (C.COPAL_HARVEST_HOURS || 1.4)) {
+                  state.res.crystals += 1; addLog(state, 'В корнях Сейбы найден древний Кристалл энергии!', 'good');
+                }
+                if (cb.amount <= 0.05) {
+                  cb.amount = 0;
+                  cb.phase = 'fissure';
+                  navDirty = true;
+                  for (let k = 0; k < 16; k++) {
+                    const a = Math.random() * Math.PI * 2;
+                    state.particles.push({ x: cb.x, y: cb.y, vx: Math.cos(a) * (25 + Math.random() * 40), vy: Math.sin(a) * (25 + Math.random() * 40), life: 1.0, maxLife: 1.0, color: '#f59e0b', size: 3.5 });
+                  }
+                  addLog(state, `🌳 ${cb.name} иссякла! Под ней вскрылся Янтарный разлом — изучи «Глубинные копи» и построй Шахту копала.`, 'warn');
+                }
+              }
+            }
           } else {
             if (moveCitizenToward(c, b.x, b.y, dt, state, b.id)) c.state = 'work';
           }
