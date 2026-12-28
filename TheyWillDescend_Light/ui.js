@@ -8,7 +8,7 @@
     let layout = 'even', counts = [36, 60, 84, 108], rows = [6, 6, 8, 8], savedObj = {};
     try {
       const saved = JSON.parse(localStorage.getItem('twd_map_cfg') || 'null');
-      if (saved && typeof saved === 'object' && Array.isArray(saved.editorCounts)) {
+      if (saved && saved.schemaVer === 2 && typeof saved === 'object' && Array.isArray(saved.editorCounts)) {
         savedObj = saved;
         if (saved.layout === 'glyph' || saved.layout === 'even') layout = saved.layout;
         if (Array.isArray(saved.counts) && saved.counts.length === 4) counts = saved.counts.map(Number);
@@ -168,7 +168,7 @@
     bar.appendChild(chrBtn);
 
     // Наполняем всплывающую панель строительства (#build-drawer-grid)
-    const order = ['stream', 'delete_stream', 'bridge', 'hut', 'healer_hut', 'depot', 'shaman_hut', 'altar', 'sawmill', 'farm', 'field', 'kitchen', 'copal_collector', 'copal_mine', 'bathhouse', 'crystal_bank', 'shield_crystal'];
+    const order = ['stream', 'delete_stream', 'bridge', 'hut', 'healer_hut', 'depot', 'shaman_hut', 'idol', 'altar', 'sawmill', 'farm', 'field', 'kitchen', 'copal_collector', 'copal_mine', 'bathhouse', 'crystal_bank', 'shield_crystal'];
     for (const id of order) {
       const def = window.TWD_CONFIG.BUILDINGS[id];
       const btn = document.createElement('button');

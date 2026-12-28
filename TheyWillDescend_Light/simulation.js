@@ -90,7 +90,7 @@ window.TWDSim = (function () {
         kind: 'intro',
         autoOpen: true,
         title: '🌋 Плато над лавой — День 1',
-        text: 'Двадцать два беглеца от засухи и отравленного дождя нашли живую воду под древней Пирамидой. Путь назад рухнул в лаву. У вас 0 энергии и 22 бездомных (в хижине по 2 места): к ночи стройте хижины от змей, наладьте дрова, Алтарь и Знахаря — и удержите баланс Каменного Колеса.',
+        text: 'Двадцать два беглеца нашли живую воду под древней Пирамидой. В Ядре тлеют последние 650⚡, а Милость богов полна (100%) — но обратный отсчёт уже пошёл! Стройте хижины от ночных змей, ставьте Малых Идолов, чтобы пережить старт, изучите «Древние Алтари» в Доме Шамана и запустите Большой Алтарь, пока энергия не иссякла.',
         cta: 'Начать выживание (ОК)'
       },
       pendingStoryEvents: [],
@@ -517,6 +517,13 @@ window.TWDSim = (function () {
     const b = state.buildings[idx];
     const def = window.TWD_CONFIG.BUILDINGS[b.typeId];
     if (def && def.indestructible) return { ok: false, reason: 'Главный стартовый склад нельзя снести!' };
+    if (b.typeId === 'idol' && !b.constructing) {
+      const fPen = (def && def.demolishFavorPenalty) || 26;
+      const mPen = (def && def.demolishMoralePenalty) || 12;
+      state.favor = Math.max(0, state.favor - fPen);
+      state.morale = Math.max(0, state.morale - mPen);
+      addLog(state, `⚡ Святотатство! Снесён Малый Идол: −${fPen} Милости и −${mPen} Морали!`, 'danger');
+    }
 
     for (const c of state.citizens) {
       if (c.assignedBuildingId === b.id) { c.assignedBuildingId = null; c.state = 'idle'; c.carryType = null; }
@@ -1095,7 +1102,10 @@ window.TWDSim = (function () {
 
     // 2. Распад Милости и гнев богов на 0%
     const favorDecayMult = (state.chronicleFlags && state.chronicleFlags.godsPath) ? 0.75 : 1.0;
-    state.favor = Math.max(0, state.favor - C.FAVOR_DECAY_PER_HOUR * favorDecayMult * dtHours);
+    const idolsCount = state.buildings.filter(b => b.typeId === 'idol' && !b.constructing).length;
+    const idolSlow = Math.min(0.48, idolsCount * ((C.BUILDINGS.idol && C.BUILDINGS.idol.favorDecayReduction) || 0.12));
+    const effDecay = Math.max(0.25, C.FAVOR_DECAY_PER_HOUR * favorDecayMult - idolSlow);
+    state.favor = Math.max(0, state.favor - effDecay * dtHours);
     if (state.favor <= 0.01) {
       if (!state._favorZeroWarned) {
         state._favorZeroWarned = true;
@@ -1602,6 +1612,10 @@ window.TWDSim = (function () {
                 for (const x of state.citizens) { if (x.buildTargetId === b.id) { x.buildTargetId = null; x.state = 'rest'; } }
                 recalcMaxEnergy(state);
                 const bDef = C.BUILDINGS[b.typeId];
+                if (bDef && bDef.favorOnBuild) {
+                  state.favor = Math.min(100, state.favor + bDef.favorOnBuild);
+                  addLog(state, `🗿 Возведён Малый Идол: +${bDef.favorOnBuild} Милости богов!`, 'good');
+                }
                 if (!bDef.isField) {
                   addLog(state, `Построено: ${bDef.name}!${bDef.maxWorkers > 0 ? ' Кликни, чтобы назначить рабочих.' : ''}`, 'good');
                 }
@@ -1667,6 +1681,10 @@ window.TWDSim = (function () {
             for (const x of state.citizens) { if (x.buildTargetId === b.id) { x.buildTargetId = null; x.state = 'idle'; } }
             recalcMaxEnergy(state);
             const bDef = C.BUILDINGS[b.typeId];
+            if (bDef && bDef.favorOnBuild) {
+              state.favor = Math.min(100, state.favor + bDef.favorOnBuild);
+              addLog(state, `🗿 Возведён Малый Идол: +${bDef.favorOnBuild} Милости богов!`, 'good');
+            }
             if (!bDef.isField) {
               addLog(state, `Построено: ${bDef.name}!${bDef.maxWorkers > 0 ? ' Кликни, чтобы назначить рабочих.' : ''}`, 'good');
             }
@@ -1808,7 +1826,7 @@ window.TWDSim = (function () {
           const loc = M.getPointBeltAndRow(pile.x, pile.y);
           const cool = !loc || M.isCellCooled(loc.b, loc.colIdx, loc.rowIdx, state);
           const gatherMult = hasTech(state, 'tech_faster_gathering') ? 1.35 : 1.0;
-          const rate = (cool ? 1.0 : 0.55) * 1.9 * gatherMult * dtHours;
+          const rate = (cool ? 1.0 : 0.55) * 0.95 * gatherMult * dtHours;
           if (pile.type === 'crystal') {
             pile.amount -= dtHours * 0.45 * gatherMult;
             if (pile.amount <= 0) {

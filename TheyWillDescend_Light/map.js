@@ -645,17 +645,18 @@ window.TWDMap = (function () {
 
     encaseCeiba(ceibas[1]);
     encaseCeiba(ceibas[3]);
-    addForestBrush(2, 0.14, 4.2, 0.2, 2.3);
-    addForestRibbon(2, 0.58, 7.5, 1.0, 0.8, 1.4);
-    addForestRibbon(2, 0.82, 4.5, 0.4, 0.5, 1.1);
-    addScatter(2, 0.36, 0.6, 4);
-    addScatter(2, 0.48, 2.0, 3);
+    // Пояс 2: компактные рощи с чёткими проходами-разрывами (не запирают кольцо!)
+    addForestBrush(2, 0.15, 3.2, 0.4, 1.8);
+    addForestRibbon(2, 0.54, 3.0, 1.0, 0.5, 1.1);
+    addForestRibbon(2, 0.72, 3.2, 1.2, 0.5, 1.1);
+    addForestRibbon(2, 0.85, 2.6, 0.4, 0.4, 1.0);
+    addScatter(2, 0.36, 0.8, 3);
     addForestBrush(3, 0.49, 4.5, 0.2, 2.4);
-    addScatter(3, 0.08, 2.2, 3);
-    addScatter(3, 0.72, 0.5, 3);
+    addScatter(3, 0.08, 2.2, 4);
+    addScatter(3, 0.72, 0.5, 4);
     addForestRibbon(4, 0.03, 7.5, 0.5, 0.7, 1.2);
-    addForestBrush(4, 0.39, 5.2, 0.0, 1.6);
-    addForestRibbon(4, 0.67, 8.0, 0.8, 0.8, 1.2);
+    addForestBrush(4, 0.39, 5.5, 0.0, 1.8);
+    addForestRibbon(4, 0.67, 8.2, 0.8, 0.8, 1.2);
     addScatter(4, 0.27, 0.6, 4);
     addScatter(4, 0.89, 1.0, 4);
 
@@ -698,7 +699,7 @@ window.TWDMap = (function () {
   function getSavedEditorMap() {
     try {
       const saved = JSON.parse(localStorage.getItem('twd_map_cfg') || 'null');
-      if (saved && saved.editor && typeof saved.editor === 'object') {
+      if (saved && saved.schemaVer === 2 && saved.editor && typeof saved.editor === 'object') {
         const curC = BELTS.map(b => b.count).join(',');
         const curR = BELTS.map(b => b.rows).join(',');
         const edC = Array.isArray(saved.editorCounts) ? saved.editorCounts.join(',') : '';
@@ -1174,8 +1175,8 @@ window.TWDMap = (function () {
         // Сортируем секции от центра кластера к краям — при сборе .pop() всегда будет откусывать крайнюю секцию!
         cells.sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy));
         const dFact = Math.max(1, (BELTS[0].rows / 3) * (BELTS[0].count / 18));
-        const unitWeight = (item.type === 'foodRaw' ? 12 : 18) / dFact;
-        const amt = Math.max(10, Math.round(unitWeight * cells.length));
+        const unitWeight = (item.type === 'foodRaw' ? 22 : 34) / dFact;
+        const amt = Math.max(24, Math.round(unitWeight * cells.length));
         const maxW = Math.min(8, Math.max(3, Math.round(cells.length / Math.sqrt(dFact)) + 1));
         out.push({
           id: 'pile-' + (clusterIdx++),

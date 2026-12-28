@@ -626,7 +626,7 @@ window.TWDRenderer = (function () {
       const B_ICONS = {
         warehouse: '📦', depot: '📦', hut: '🏠', healer_hut: '🩹', sawmill: '🪵',
         copal_collector: '🟡', copal_mine: '⛏️', farm: '🌾', field: '🌱', kitchen: '🍲',
-        bathhouse: '♨️', shaman_hut: '🔮', altar: '🏛️', crystal_bank: '💎', shield_crystal: '🛡️'
+        bathhouse: '♨️', shaman_hut: '🔮', idol: '🗿', altar: '🏛️', crystal_bank: '💎', shield_crystal: '🛡️'
       };
       const bIcon = B_ICONS[b.typeId] || def.short.slice(0, 3);
       ctx.fillStyle = '#ffffff'; ctx.font = (b.typeId === 'field' ? '9px' : '12px') + ' sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';

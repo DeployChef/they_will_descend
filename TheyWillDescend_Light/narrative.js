@@ -22,25 +22,39 @@ window.TWDNarrative = (function () {
       onSuccess: (s, S) => { s.morale = Math.min(100, s.morale + 10); S.addLog(s, '✅ Обещание выполнено: крыши готовы! (+10 Довольства)', 'good'); },
       onFail:    (s, S) => { s.morale = Math.max(0, s.morale - 12); S.addLog(s, '❌ Обещание сорвано: люди снова ночуют на камне (−12 Довольства).', 'danger'); }
     },
+    q_shaman_and_idol: {
+      id: 'q_shaman_and_idol',
+      title: 'Знания и Малый Идол',
+      speaker: 'ixchel',
+      durationHours: 32,
+      goalText: 'Построить Дом Шамана и возвести Малого Идола',
+      progress: (s) => {
+        const hasSh = s.buildings.some(b => b.typeId === 'shaman_hut' && !b.constructing);
+        const hasIdol = s.buildings.some(b => b.typeId === 'idol' && !b.constructing);
+        return { cur: (hasSh ? 1 : 0) + (hasIdol ? 1 : 0), target: 2, done: hasSh && hasIdol, label: `${hasSh ? 'Шаман ✓' : 'Нужен Шаман'} · ${hasIdol ? 'Идол ✓' : 'Нужен Идол'}` };
+      },
+      onSuccess: (s, S) => { s.morale = Math.min(100, s.morale + 8); s.favor = Math.min(100, s.favor + 6); S.addLog(s, '✅ Шаманы принялись за Манускрипты, а Идол утихомирил небо! (+8 Довольства, +6 Милости)', 'good'); },
+      onFail:    (s, S) => { s.favor = Math.max(0, s.favor - 6); S.addLog(s, '❌ Племя ропщет: без Дома Шамана и Идола мы слепы (−6 Милости).', 'warn'); }
+    },
     q_first_altar: {
       id: 'q_first_altar',
       title: 'Дым на ступенях',
       speaker: 'ahkin',
-      durationHours: 28,
-      goalText: 'Построить Алтарь и поднять Милость до 70%',
+      durationHours: 56,
+      goalText: 'Изучить «Древние Алтари» и построить Большой Алтарь',
       progress: (s) => {
         const hasA = s.buildings.some(b => b.typeId === 'altar' && !b.constructing);
         const fav = Math.round(s.favor);
-        return { cur: fav, target: 70, done: hasA && fav >= 70, label: `${hasA ? 'Алтарь ✓' : 'Нужен Алтарь'} · Милость ${fav}% / 70%` };
+        return { cur: hasA ? 1 : 0, target: 1, done: hasA, label: `${hasA ? 'Алтарь ✓' : 'Нужен Алтарь (П3)'} · Милость ${fav}%` };
       },
-      onSuccess: (s, S) => { s.favor = Math.min(100, s.favor + 10); S.addLog(s, '✅ Обещание жрецу выполнено: небо утихло (+10 Милости).', 'good'); },
+      onSuccess: (s, S) => { s.favor = Math.min(100, s.favor + 12); s.morale = Math.min(100, s.morale + 6); S.addLog(s, '✅ Обещание жрецу выполнено: сердце Пирамиды снова питается (+12 Милости, +6 Довольства).', 'good'); },
       onFail:    (s, S) => { s.favor = Math.max(0, s.favor - 8); s.morale = Math.max(0, s.morale - 6); S.addLog(s, '❌ Обещание жрецу сорвано (−8 Милости, −6 Довольства).', 'danger'); }
     },
     q_build_kitchen: {
       id: 'q_build_kitchen',
       title: 'Горячая похлёбка',
       speaker: 'kana',
-      durationHours: 36,
+      durationHours: 44,
       goalText: 'Построить Кухню (изучить «Каменный очаг»)',
       progress: (s) => {
         const n = s.buildings.filter(b => b.typeId === 'kitchen' && !b.constructing).length;
@@ -137,18 +151,33 @@ window.TWDNarrative = (function () {
       ]
     },
     {
-      id: 'sc_act1_altar',
-      priority: 85,
+      id: 'sc_act1_shaman',
+      priority: 86,
       category: 'story',
-      title: 'Голодное небо над Пирамидой',
-      condition: (s) => (s.day === 1 && s.hour >= 14.0) || s.day >= 2,
+      title: 'Угасающее ядро и Манускрипты',
+      condition: (s) => (s.day === 1 && s.hour >= 15.0) || s.day >= 2,
       dialogue: [
-        { speaker: 'ahkin',  text: 'В Шкарете молодые охотники посмеялись над чашей. К полудню с неба посыпались камни размером с быка. Я вылез из-под завала один.' },
-        { speaker: 'ixchel', text: 'Старик пугает племя, но багровый кристалл наверху и правда загудел громче. Без Алтаря к концу Эры нас накроет.' }
+        { speaker: 'ixchel', text: 'В Пирамиде ещё тлеет остаток древней энергии, но он тает с каждым часом. Чтобы понять, как запустить Большие Алтари, нам нужен Дом Шамана.' },
+        { speaker: 'ahkin',  text: 'А пока шаманы роются в свитках, поставь хотя бы Малого Идола — небо стерпит отсрочку. Только помни: сносить Идола нельзя, боги не простят.' }
       ],
       choices: [
-        { label: 'Пообещать Алтарь и Милость 70%', desc: 'Квест на 28 ч · Успех: +10 Милости · Провал: −8 Милости', questId: 'q_first_altar', favor: 4 },
-        { label: '«Сначала крыша и еда — небо подождёт»', desc: '+4 Довольства · −5 Милости', morale: 4, favor: -5 }
+        { label: 'Построить Дом Шамана и Идола (32 ч)', desc: 'Квест на 32 ч · Успех: +8 Довольства, +6 Милости', questId: 'q_shaman_and_idol', morale: 2 },
+        { label: '«Разберёмся сами, без обещаний»', desc: 'Без штрафа за срок · −2 Милости', favor: -2 }
+      ]
+    },
+    {
+      id: 'sc_act1_altar',
+      priority: 82,
+      category: 'story',
+      title: 'Голодное небо над Пирамидой',
+      condition: (s) => (s.day >= 3) || (s.day >= 2 && s.hour >= 16.0 && s.buildings.some(b => b.typeId === 'shaman_hut' && !b.constructing)),
+      dialogue: [
+        { speaker: 'ahkin',  text: 'В Шкарете молодые охотники посмеялись над чашей. К полудню с неба посыпались камни размером с быка. Малых Идолов надолго не хватит!' },
+        { speaker: 'ixchel', text: 'Изучи в Доме Шамана «Древние Алтари» и возведи Большой Алтарь на одном из постаментов 3-го кольца — только он сможет пополнять Энергию Пирамиды.' }
+      ],
+      choices: [
+        { label: 'Пообещать Большой Алтарь (56 ч)', desc: 'Квест на 56 ч · Успех: +12 Милости, +6 Довольства', questId: 'q_first_altar', favor: 4 },
+        { label: '«Сначала укрепим лагерь — небо подождёт»', desc: '+4 Довольства · −5 Милости', morale: 4, favor: -5 }
       ]
     },
     {

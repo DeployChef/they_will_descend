@@ -16,9 +16,9 @@ window.TWD_CONFIG = {
   START_RATIONS: 2,
   START_COPAL: 0,
   START_CRYSTALS: 0,
-  START_ENERGY: 0,
-  BASE_MAX_ENERGY: 120,
-  START_FAVOR: 52,
+  START_ENERGY: 650,
+  BASE_MAX_ENERGY: 1200,
+  START_FAVOR: 100,
   START_MORALE: 72,
 
   // Вместимость Главного стартового склада (как Stockpile во Frostpunk) и бонус от Склада (Resource Depot) на 1 выбранный ресурс
@@ -46,13 +46,13 @@ window.TWD_CONFIG = {
   // Мощность воды Пирамиды (уровни 0..4) и сетевой Щит Пирамиды (Пояс 1 + Защитные кристаллы у ручьёв)
   WATER_ENERGY_COST_PER_HOUR: {
     0: 0,
-    1: 1.2,
-    2: 2.5,
-    3: 4.2,
-    4: 6.4
+    1: 12,
+    2: 25,
+    3: 42,
+    4: 64
   },
-  SHIELD_BASE_ENERGY_PER_HOUR: 3.0,
-  SHIELD_CRYSTAL_ENERGY_PER_HOUR: 1.6,
+  SHIELD_BASE_ENERGY_PER_HOUR: 30,
+  SHIELD_CRYSTAL_ENERGY_PER_HOUR: 16,
   SHIELD_CRYSTAL_RADIUS: 48,
 
   // Жертвы (2 режима дилеммы) и Кристалл
@@ -62,7 +62,7 @@ window.TWD_CONFIG = {
     volunteer: { favorGain: 26, moraleDrop: 10, label: 'Призвать добровольца' },
     forced:    { favorGain: 42, moraleDrop: 24, label: 'Назначить силой' }
   },
-  CRYSTAL_ENERGY_BURST: 90,
+  CRYSTAL_ENERGY_BURST: 900,
 
   // Милость богов (реальное давление — за ночь ощутимо проседает)
   FAVOR_DECAY_PER_HOUR: 1.35,
@@ -93,9 +93,9 @@ window.TWD_CONFIG = {
   GROUND_COOL_THRESHOLD: 0.55,
   HOT_WALK_SPEED_MULT: 0.65,
   HOT_WORK_SPEED_MULT: 0.55,
-  OVERHEAT_GAIN_PER_HOUR: 24,
-  OVERHEAT_WALK_MULT: 0.42,
-  OVERHEAT_COOL_PER_HOUR: 65,
+  OVERHEAT_GAIN_PER_HOUR: 3.8,
+  OVERHEAT_WALK_MULT: 0.35,
+  OVERHEAT_COOL_PER_HOUR: 8.5,
   OVERHEAT_BURN_SICK_HOURS: 5,
 
   // Скорость ходьбы жителей (весомый шаг по кольцам: ~35–40 игровых минут до 4-го кольца)
@@ -135,9 +135,9 @@ window.TWD_CONFIG = {
 
   // Ценность ресурсов на Алтаре (сбалансировано под давление Милости: шкала не улетает мгновенно в 100%)
   ALTAR_OFFERINGS: {
-    wood:    { energy: 9,  favorBase: 2.4, favoredMult: 2.0, amountPerTrip: 4 },
-    foodRaw: { energy: 11, favorBase: 3.0, favoredMult: 2.0, amountPerTrip: 4 },
-    copal:   { energy: 24, favorBase: 4.8, favoredMult: 2.0, amountPerTrip: 3 }
+    wood:    { energy: 90,  favorBase: 2.4, favoredMult: 2.0, amountPerTrip: 4 },
+    foodRaw: { energy: 110, favorBase: 3.0, favoredMult: 2.0, amountPerTrip: 4 },
+    copal:   { energy: 240, favorBase: 4.8, favoredMult: 2.0, amountPerTrip: 3 }
   },
 
   // Каталог построек (spanW = ширина в ячейках, spanH = глубина в рядах)
@@ -153,7 +153,7 @@ window.TWD_CONFIG = {
       id: 'depot', name: 'Склад ресурсов', short: 'Склад',
       cost: { wood: 14, copal: 0, energy: 0 },
       maxWorkers: 0, housing: 0, needsWater: false, buildable: true,
-      spanW: 4, spanH: 2, color: '#a16207',
+      spanW: 3, spanH: 2, color: '#a16207',
       desc: 'Расширяет лимит хранения одного выбранного ресурса (1×2, без рабочих). Ресурс можно переключить в любой момент.'
     },
     stream: {
@@ -181,7 +181,7 @@ window.TWD_CONFIG = {
       id: 'hut', name: 'Жилая хижина', short: 'Хижина',
       cost: { wood: 10, copal: 0, energy: 0 },
       maxWorkers: 0, housing: 2, needsWater: false, buildable: true,
-      spanW: 4, spanH: 2, color: '#b47b48',
+      spanW: 3, spanH: 2, color: '#b47b48',
       desc: '2 спальных места (2×1). Базовое укрытие у Пирамиды; позже откроются Дома 2×2 на дальние кольца.'
     },
     healer_hut: {
@@ -264,22 +264,31 @@ window.TWD_CONFIG = {
       spanW: 4, spanH: 4, color: '#0f766e',
       desc: 'Центр знаний (до 3 шаманов · 2×2). Исследования идут только пока здесь кто-то работает в дневную смену!'
     },
+    idol: {
+      id: 'idol', name: 'Малый Идол', short: 'Идол',
+      cost: { wood: 8, copal: 0, energy: 0 },
+      maxWorkers: 0, housing: 0, needsWater: false, buildable: true,
+      favorOnBuild: 18, favorDecayReduction: 0.12, demolishFavorPenalty: 26, demolishMoralePenalty: 12,
+      spanW: 2, spanH: 2, color: '#a855f7',
+      desc: 'Дешёвый временный идол (2×2): сразу даёт +18 Милости и тормозит её падение (−0.12/ч), чтобы пережить старт до Алтаря. Внимание: снос Идола = святотатство (−26 Милости, −12 Морали)!'
+    },
     altar: {
       id: 'altar', name: 'Алтарь даров', short: 'Алтарь',
       cost: { wood: 14, copal: 0, energy: 0 },
       maxWorkers: 2, housing: 0, needsWater: false, buildable: true,
+      requiredTech: 'tech_altars',
       onPedestalOnly: true,
       spanW: 6, spanH: 6, color: '#9b51e0',
-      desc: 'Ставится только на древний Священный постамент (🏛️ · 3×3). Носильщики несут дары прямо к Пирамиде — строй прямые пути и мосты!'
+      desc: 'Открывается через Манускрипты («Древние Алтари»). Ставится на Священный постамент (🏛️ · 6×6) и питает Ядро Пирамиды Энергией!'
     },
     crystal_bank: {
       id: 'crystal_bank', name: 'Кристалл-накопитель', short: 'Накоп.',
       cost: { wood: 16, copal: 6, energy: 0 },
       maxWorkers: 0, housing: 0, needsWater: false, buildable: true,
       requiredTech: 'tech_energy_crystals',
-      energyCapBonus: 80,
+      energyCapBonus: 800,
       spanW: 2, spanH: 2, color: '#00d4ff',
-      desc: 'Увеличивает максимум хранимой Энергии на +80 (1×1).'
+      desc: 'Увеличивает максимум хранимой Энергии на +800⚡.'
     },
     shield_crystal: {
       id: 'shield_crystal', name: 'Защитный кристалл', short: 'Защ.кр',
@@ -288,15 +297,15 @@ window.TWD_CONFIG = {
       requiredTech: 'tech_shields_1',
       shieldRadius: 48,
       spanW: 2, spanH: 2, color: '#06b6d4',
-      desc: 'Ставится на орошённой земле у ручьёв (1×1). При включённой поддержке Щита в Пирамиде тянет Энергию по воде (+1.4⚡/ч) и поднимает локальный мини-купол на внешних поясах. Не остужает плато.'
+      desc: 'Ставится на орошённой земле у ручьёв. При включённой поддержке Щита в Пирамиде тянет Энергию по воде (+16⚡/ч) и поднимает локальный мини-купол.'
     },
     atlas: {
       id: 'atlas', name: '???', short: '???',
-      cost: { wood: 60, copal: 25, energy: 140 },
+      cost: { wood: 60, copal: 25, energy: 1400 },
       maxWorkers: 0, housing: 0, needsWater: false, buildable: true, isAtlas: true,
       requiredTech: 'tech_atlas_blueprint',
       spanW: 1, spanH: 1, color: '#00f5d4',
-      desc: 'Древний чертёж Атлантиды. Требует 140⚡ (больше базового лимита Пирамиды 120⚡ — нужен Кристалл-накопитель!).'
+      desc: 'Древний чертёж Атлантиды. Требует 1400⚡ (больше базового лимита Пирамиды 1200⚡ — нужен Кристалл-накопитель!).'
     }
   },
 
@@ -418,6 +427,12 @@ window.TWD_CONFIG = {
       name: 'Шлюзы напора I', icon: '🌊', durationHours: 6, cost: { wood: 10, copal: 0, energy: 0 },
       prereqs: [], unlocks: [], effectLabel: 'Напор воды Пирамиды: ур. 2–3',
       desc: 'Схемы древних шлюзов: открывает Уровни воды 2 и 3 на Пирамиде (Кольца 3 и 4).'
+    },
+    {
+      id: 'tech_altars', tab: 'pyramid', tier: 0, col: 3,
+      name: 'Древние Алтари', icon: '🏛️', durationHours: 4, cost: { wood: 10, copal: 0, energy: 0 },
+      prereqs: [], unlocks: ['altar'],
+      desc: 'Расшифровка ритуалов Предтеч: открывает Большой Алтарь на постаментах П3 для восполнения Энергии Пирамиды и Милости богов.'
     },
     // Тир I (граница демо)
     {
@@ -849,7 +864,7 @@ window.TWD_CONFIG = {
 // Подхватываем кастомные размеры зданий из редактора сетки (grid_lab.html -> localStorage.twd_map_cfg.buildingSizes)
 try {
   const _savedCfg = JSON.parse(localStorage.getItem('twd_map_cfg') || 'null');
-  if (_savedCfg && Array.isArray(_savedCfg.editorCounts) && _savedCfg.buildingSizes && typeof _savedCfg.buildingSizes === 'object') {
+  if (_savedCfg && _savedCfg.schemaVer === 2 && Array.isArray(_savedCfg.editorCounts) && _savedCfg.buildingSizes && typeof _savedCfg.buildingSizes === 'object') {
     for (const [bId, pair] of Object.entries(_savedCfg.buildingSizes)) {
       if (window.TWD_CONFIG.BUILDINGS[bId] && Array.isArray(pair) && pair.length === 2) {
         const w = Math.max(1, Math.min(8, Math.round(Number(pair[0]) || 1)));
