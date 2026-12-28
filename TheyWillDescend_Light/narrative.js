@@ -9,6 +9,19 @@ window.TWDNarrative = (function () {
 
   // Квесты-обещания с живым прогрессом и таймером (как во Frostpunk)
   const QUEST_DEFS = {
+    q_turn_on_water: {
+      id: 'q_turn_on_water',
+      title: 'Остуди плато водой',
+      speaker: 'tlaloc',
+      durationHours: 18,
+      goalText: 'Кликни на Пирамиду и подними подачу воды до Уровня 1+',
+      progress: (s) => {
+        const wl = s.waterLevel || 0;
+        return { cur: Math.min(1, wl), target: 1, done: wl >= 1, label: `Вода Пирамиды: Ур. ${wl} / 1` };
+      },
+      onSuccess: (s, S) => { s.morale = Math.min(100, s.morale + 8); S.addLog(s, '✅ Поток воды хлынул по первому кольцу — камень остывает! (+8 Довольства)', 'good'); },
+      onFail:    (s, S) => { s.morale = Math.max(0, s.morale - 8); S.addLog(s, '❌ Люди изнемогают от жара без воды из Пирамиды (−8 Довольства).', 'warn'); }
+    },
     q_first_roof: {
       id: 'q_first_roof',
       title: 'Крыша до первой ночи',
@@ -148,6 +161,22 @@ window.TWDNarrative = (function () {
       choices: [
         { label: 'Построить Дом Шамана и начать расшифровку (28 ч)', desc: 'Первый квест (28 ч) · Успех: +8 Довольства, +5 Милости', questId: 'q_shaman_and_idol', morale: 2 },
         { label: '«Понял, займусь этим сам»', desc: 'Без таймера', morale: 0 }
+      ]
+    },
+    {
+      id: 'sc_act1_heat_creep',
+      priority: 94,
+      category: 'story',
+      anchor: 'pyramid',
+      title: '🔥 Жар ползёт от лавы к центру!',
+      condition: (s) => ((s.day === 1 && s.hour >= 12.0) || s.day >= 2) && (s.waterLevel || 0) === 0,
+      dialogue: [
+        { speaker: 'tlaloc', text: 'Шеф, смотри на камень под ногами! Прохлада отступила от краёв, и раскалённый жар уже подполз прямо к нашему лагерю — людям очень жарко, стройка замедлилась.' },
+        { speaker: 'ixchel', text: 'Кликни по центральной Пирамиде и включи подачу воды на Уровень 1! В Ядре ещё есть запас энергии — поток остудит всё первое кольцо и даст воду ручьям.' }
+      ],
+      choices: [
+        { label: 'Включить подачу воды на Пирамиде (18 ч)', desc: 'Квест: поднять воду до Ур. 1+ · Успех: +8 Довольства', questId: 'q_turn_on_water', morale: 2 },
+        { label: '«Потерпим, пока экономим энергию»', desc: 'Без квеста · −4 Довольства', morale: -4 }
       ]
     },
     {
@@ -447,10 +476,55 @@ window.TWDNarrative = (function () {
     state.narrativeCooldownHours = 5.0;
   }
 
+  function makeDialogueEvent(sc) {
+    // Важные сюжетные и Законы Скрижали — по истечении таймера открывают диалог ФОРСОМ; кризисы/последствия — автоматом выбирают негативный исход!
+    const isImportant = sc.forceOpenOnExpire != null
+      ? Boolean(sc.forceOpenOnExpire)
+      : (sc.category === 'story' || sc.category === 'chronicle');
+    const hrs = sc.responseHours || (isImportant ? 10 : 7);
+    return {
+      kind: 'dialogue',
+      autoOpen: false,
+      scene: sc,
+      title: sc.title,
+      responseRemainingHours: hrs,
+      responseTotalHours: hrs,
+      forceOpenOnExpire: isImportant
+    };
+  }
+
   function stepNarrative(state, dtHours, S) {
     state.totalHours = (state.totalHours || 0) + dtHours;
     if (state.narrativeCooldownHours > 0) {
       state.narrativeCooldownHours = Math.max(0, state.narrativeCooldownHours - dtHours);
+    }
+
+    // 0. Таймер ожидания решения по текущему входящему событию (! / ✦ на карте)
+    if (state.activeEvent && state.activeEvent.kind !== 'intro' && state.activeEvent.responseRemainingHours != null && !state.activeEvent.forcedExpired) {
+      const ev = state.activeEvent;
+      ev.responseRemainingHours -= dtHours;
+      if (ev.responseRemainingHours <= 0) {
+        ev.responseRemainingHours = 0;
+        if (ev.forceOpenOnExpire) {
+          // Важный квест/Закон Скрижали — принудительно открываем диалог!
+          ev.forcedExpired = true;
+          ev.autoOpen = true;
+          S.addLog(state, `⏰ Время на раздумье вышло — «${ev.title}» требует немедленного решения!`, 'warn');
+        } else if (ev.scene && Array.isArray(ev.scene.choices) && ev.scene.choices.length > 0) {
+          // Обычный кризис/событие — автоматически выбирается худший (негативный) исход!
+          const negChoice = ev.scene.choices[ev.scene.choices.length - 1];
+          S.addLog(state, `⏰ Вы не успели ответить на «${ev.title}» — принят негативный исход: «${negChoice.label}».`, 'danger');
+          applySceneChoice(state, ev.scene, negChoice, S);
+          state.activeEvent = null;
+          if (S.promotePendingStory) S.promotePendingStory(state);
+        } else {
+          // Прочие уведомления (например, укус змеи без ответа) — лёгкий штраф за игнор и закрытие
+          state.morale = Math.max(0, state.morale - 4);
+          S.addLog(state, `⏰ Событие «${ev.title}» осталось без внимания (−4 Довольства).`, 'warn');
+          state.activeEvent = null;
+          if (S.promotePendingStory) S.promotePendingStory(state);
+        }
+      }
     }
 
     // 1. Проверяем прогресс и таймеры активных квестов
@@ -487,8 +561,9 @@ window.TWDNarrative = (function () {
         const sc = SCENES.find(x => x.id === se.sceneId);
         if (sc && !seen.has(sc.id)) {
           seen.add(sc.id);
-          state.activeEvent = { kind: 'dialogue', autoOpen: false, scene: sc, title: sc.title };
-          S.addLog(state, `❗ Новое событие: «${sc.title}» — кликни по знаку ! на карте.`, 'warn');
+          const ev = makeDialogueEvent(sc);
+          state.activeEvent = ev;
+          S.addLog(state, `❗ Новое событие: «${sc.title}» (⏳ ${ev.responseTotalHours} ч) — кликни по знаку ! на карте.`, 'warn');
           return;
         }
       }
@@ -502,8 +577,9 @@ window.TWDNarrative = (function () {
       candidates.sort((a, b) => (b.priority || 0) - (a.priority || 0));
       const pick = candidates[0];
       seen.add(pick.id);
-      state.activeEvent = { kind: 'dialogue', autoOpen: false, scene: pick, title: pick.title };
-      S.addLog(state, `❗ Новое событие: «${pick.title}» — кликни по знаку ! на карте.`, 'warn');
+      const ev = makeDialogueEvent(pick);
+      state.activeEvent = ev;
+      S.addLog(state, `❗ Новое событие: «${pick.title}» (⏳ ${ev.responseTotalHours} ч) — кликни по знаку ! на карте.`, 'warn');
     }
   }
 

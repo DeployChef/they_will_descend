@@ -112,32 +112,37 @@ window.TWDMap = (function () {
   }
 
   function getHalfSpanDeg(waterLevel, ringNum) {
-    const steps = waterLevel - (ringNum - 1);
-    if (steps < 0) return -1;
-    return Math.min(180, (steps + 1) * 45);
+    // Плавный разлив дуги воды по кольцам (непрерывный рост при изменении waterFlowLevel!)
+    const t = waterLevel - (ringNum - 1);
+    if (t <= 0.01) return -1;
+    return Math.min(180, t * 54);
   }
 
-  // Полный расчёт водной сети по текущим builtSegs, waterLevel и mapLayout
+  // Полный расчёт водной сети по текущим builtSegs, плавному waterFlowLevel и mapLayout
   function computeWaterState(state) {
-    const { builtSegs, waterLevel, mapLayout } = state;
+    const { builtSegs, mapLayout } = state;
+    const effLevel = (state.waterFlowLevel != null) ? state.waterFlowLevel : (state.waterLevel || 0);
+    const waterLevel = effLevel;
+    const waterFlowR = PYRAMID_RADIUS + MOAT_W + effLevel * 64;
     const wateredSegs = new Set();
     const b1 = BELTS[0], b2 = BELTS[1], b3 = BELTS[2], b4 = BELTS[3];
 
-    if (waterLevel <= 0) {
+    if (effLevel <= 0.01) {
       // На уровне 0 вода есть только у Пирамиды (ров) и пробивает ручьи максимум на 1 секцию (ряд 0 Пояса 1)
       for (let i = 0; i < b1.count; i++) {
         const k = keySeg(1, i, 0);
         if (builtSegs.has(k)) wateredSegs.add(k);
       }
       return {
-        wateredSegs, fedArcs2: new Set(), fedBlades: new Set(),
+        wateredSegs, fedArcs2: new Set(), fedBlades: new Set(), effLevel, waterFlowR,
         isR2At: () => false, isR3At: () => false, isR4At: () => false, isR5At: () => false
       };
     }
 
-    // 1. Пояс 1 (от Кольца 1 наружу)
+    // 1. Пояс 1 (от Кольца 1 наружу, плавно по мере продвижения фронта waterFlowR!)
+    const maxR1 = effLevel >= 0.98 ? b1.rows : Math.max(1, Math.ceil(effLevel * b1.rows));
     for (let i = 0; i < b1.count; i++) {
-      for (let r = 0; r < b1.rows; r++) {
+      for (let r = 0; r < maxR1; r++) {
         const k = keySeg(1, i, r);
         if (builtSegs.has(k)) wateredSegs.add(k); else break;
       }
@@ -271,13 +276,18 @@ window.TWDMap = (function () {
       return false;
     };
 
-    return { wateredSegs, fedArcs2, fedBlades, isR2At, isR3At, isR4At, isR5At };
+    return { wateredSegs, fedArcs2, fedBlades, effLevel, waterFlowR, isR2At, isR3At, isR4At, isR5At };
   }
 
   // Мгновенная проверка: остужается ли клетка водой прямо сейчас (целевая температура 0 или 1)
   function isCellWaterCooled(b, colIdx, rowIdx, state) {
-    if (state.waterLevel <= 0) return b.id === 1 && rowIdx < 2;
-    if (b.id === 1) return true;
+    const effLevel = (state.waterFlowLevel != null) ? state.waterFlowLevel : (state.waterLevel || 0);
+    if (effLevel <= 0.01) return b.id === 1 && rowIdx < 2;
+    if (b.id === 1) {
+      if (effLevel >= 0.98) return true;
+      const openRows = 2 + Math.floor(effLevel * (b.rows - 2));
+      return rowIdx < openRows;
+    }
     const ws = state.waterCache;
     const ang = getCellAngles(b, colIdx, b.rIn + (rowIdx + 0.5) * b.rowH);
     const midDeg = (ang.a0 + ang.a1) / 2;
@@ -314,10 +324,18 @@ window.TWDMap = (function () {
 
   function initCellTemps(state) {
     state.cellTemp = {};
+    const isFreshStart = (state.totalHours || 0) < 0.1 && (state.waterLevel || 0) === 0;
     for (const b of BELTS) {
       for (let r = 0; r < b.rows; r++) {
         for (let c = 0; c < b.count; c++) {
-          state.cellTemp[keyCell(b.id, c, r)] = isCellWaterCooled(b, c, r, state) ? 0 : 1;
+          if (isFreshStart) {
+            // На старте Дня 1 плато ещё хранит прохладу, а жар только начинает подступать от самого края лавы!
+            const rMid = b.rIn + (r + 0.5) * b.rowH;
+            const edgeFactor = Math.max(0, (rMid - BELTS[2].rOut) / (PLATEAU_RADIUS - BELTS[2].rOut));
+            state.cellTemp[keyCell(b.id, c, r)] = b.id === 4 ? edgeFactor * 0.55 : 0;
+          } else {
+            state.cellTemp[keyCell(b.id, c, r)] = isCellWaterCooled(b, c, r, state) ? 0 : 1;
+          }
         }
       }
     }
@@ -326,14 +344,20 @@ window.TWDMap = (function () {
   function updateCellTemps(state, dt, heatMult = 1.0, forceCoolAll = false) {
     if (!state.cellTemp) initCellTemps(state);
     const C = window.TWD_CONFIG;
-    const coolStep = dt / (C.GROUND_COOL_SEC || 4.0);
-    const heatStep = (dt * heatMult) / (C.GROUND_HEAT_SEC || 18.0);
+    const coolStep = dt / (C.GROUND_COOL_SEC || 3.5);
+    const heatStep = (dt * heatMult) / 10.0;
+    // В первые ~4.8 часа Дня 1 (07:00 → 11:50) волна жара бодро наползает от лавового края к центру!
+    const introProgress = Math.min(1, (state.totalHours || 0) / 4.8);
+    const innerSafeR = BELTS[0].rIn + 2 * BELTS[0].rowH;
+    const heatFrontR = PLATEAU_RADIUS - introProgress * (PLATEAU_RADIUS - innerSafeR);
     for (const b of BELTS) {
       for (let r = 0; r < b.rows; r++) {
+        const rMid = b.rIn + (r + 0.5) * b.rowH;
+        const reachedByIntroWave = introProgress >= 1 || rMid >= heatFrontR;
         for (let c = 0; c < b.count; c++) {
           const k = keyCell(b.id, c, r);
           const cur = state.cellTemp[k] ?? 1;
-          const target = (forceCoolAll || isCellWaterCooled(b, c, r, state)) ? 0 : 1;
+          const target = (forceCoolAll || !reachedByIntroWave || isCellWaterCooled(b, c, r, state)) ? 0 : 1;
           if (cur > target) state.cellTemp[k] = Math.max(target, cur - coolStep);
           else if (cur < target) state.cellTemp[k] = Math.min(target, cur + heatStep);
         }

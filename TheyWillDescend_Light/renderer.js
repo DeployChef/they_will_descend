@@ -109,15 +109,13 @@ window.TWDRenderer = (function () {
 
     // 5. (Маска приминания папоротника отключена для чистой читаемости карты в тестах)
 
-    // 6. Кольца 2, 3, 4 (либо Ровные замкнутые + 6 островов, либо Глиф: 3 дуги + Сюрикен 6)
-    for (let c = 0; c < 24; c++) {
-      const a0 = -90 + c * 15, a1 = a0 + 15, w2 = ws.isR2At(a0 + 7.5);
+    // 6. Кольца 2, 3, 4 (мелкий шаг 3° для идеально плавного разлива воды по окружности!)
+    for (let c = 0; c < 120; c++) {
+      const a0 = -90 + c * 3, a1 = a0 + 3.2;
+      const w2 = ws.isR2At(a0 + 1.5), w3 = ws.isR3At(a0 + 1.5), w4 = ws.isR4At(a0 + 1.5);
       traceArcSector(ctx, M.C2_IN, M.C2_OUT, a0, a1);
       ctx.fillStyle = state.mapLayout === 'even' ? (w2 ? '#00d4ff' : '#38322e') : (w2 ? '#255942' : '#7a4526');
       ctx.fill();
-    }
-    for (let c = 0; c < 36; c++) {
-      const a0 = -90 + c * 10, a1 = a0 + 10, w3 = ws.isR3At(a0 + 5), w4 = ws.isR4At(a0 + 5);
       traceArcSector(ctx, M.C3_IN, M.C3_OUT, a0, a1);
       ctx.fillStyle = state.mapLayout === 'even' ? (w3 ? '#00d4ff' : '#38322e') : (w3 ? '#2d6a4f' : '#7a4526');
       ctx.fill();
@@ -197,8 +195,14 @@ window.TWDRenderer = (function () {
       ctx.strokeStyle = '#292524'; ctx.lineWidth = 5.2; ctx.lineCap = 'butt';
       ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
       if (watered) {
-        ctx.strokeStyle = '#00d4ff'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+        const flowR = ws.waterFlowR != null ? ws.waterFlowR : 9999;
+        const frac = Math.max(0, Math.min(1, (flowR - r0) / Math.max(1, r1 - r0)));
+        if (frac > 0.02) {
+          const px2 = p1.x + (p2.x - p1.x) * frac;
+          const py2 = p1.y + (p2.y - p1.y) * frac;
+          ctx.strokeStyle = '#00d4ff'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(px2, py2); ctx.stroke();
+        }
       }
     }
 
@@ -901,17 +905,31 @@ window.TWDRenderer = (function () {
       ctx.arc(evPin.x, evPin.y, pulseR, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Указатель-кружок с восклицательным знаком над головой
+      // Указатель-кружок с восклицательным знаком над головой + круговой таймер ожидания!
+      const ev = state.activeEvent;
+      const hasTimer = ev && ev.responseTotalHours > 0 && ev.responseRemainingHours != null;
+      const timerRatio = hasTimer ? Math.max(0, Math.min(1, ev.responseRemainingHours / ev.responseTotalHours)) : 1;
+      const urgent = hasTimer && timerRatio < 0.28;
+      const pinColor = urgent ? '#ef4444' : evPin.color;
+
       ctx.globalAlpha = 1;
       ctx.fillStyle = '#1c1917';
-      ctx.strokeStyle = evPin.color;
-      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+      ctx.lineWidth = 2.6;
       ctx.beginPath();
-      ctx.arc(px, py, 11.5, 0, Math.PI * 2);
+      ctx.arc(px, py, 12, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = evPin.color;
+      // Круговая дуга оставшегося времени (тает по часовой стрелке, без лишнего текста)
+      ctx.strokeStyle = pinColor;
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(px, py, 12.5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * timerRatio, false);
+      ctx.stroke();
+
+      ctx.fillStyle = pinColor;
       ctx.font = 'bold 14px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';

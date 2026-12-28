@@ -41,6 +41,7 @@ window.TWDSim = (function () {
 
       mapLayout,                 // 'even' (Ровные кольца + 6 островов) | 'glyph' (3 дуги + Сюрикен 6)
       waterLevel: 0,             // 0..4 (старт с 0 — самотёк у Пирамиды)
+      waterFlowLevel: 0,         // Плавный текущий уровень разлива воды (тянется к waterLevel)
       shieldActive: false,       // Активный энергетический купол Пирамиды (открывается через Щит Пирамиды I)
       wheelCurrent: C.WHEEL_START_POS != null ? C.WHEEL_START_POS : 0.5, // 0 = 100% Богам, 1 = 100% В Ядро (плавный поворот)
       wheelTarget: C.WHEEL_START_POS != null ? C.WHEEL_START_POS : 0.5,
@@ -1070,6 +1071,20 @@ window.TWDSim = (function () {
     const shieldNet = getShieldNetworkStatus(state);
     updateHomeAssignments(state);
 
+    // 0. Плавный разлив/отток воды из Пирамиды (волна разливается по ручьям и кольцам!)
+    const targetWL = state.waterLevel || 0;
+    if (state.waterFlowLevel == null) state.waterFlowLevel = targetWL;
+    if (Math.abs(state.waterFlowLevel - targetWL) > 0.002) {
+      const flowStep = dt * 0.28; // ~3.5 сек на один уровень напора
+      if (state.waterFlowLevel < targetWL) state.waterFlowLevel = Math.min(targetWL, state.waterFlowLevel + flowStep);
+      else state.waterFlowLevel = Math.max(targetWL, state.waterFlowLevel - flowStep);
+      state.waterCache = M.computeWaterState(state);
+      if (Math.abs(state.waterFlowLevel - targetWL) <= 0.002) {
+        state.waterFlowLevel = targetWL;
+        refreshWater(state);
+      }
+    }
+
     // 1. Расход Энергии на воду и сеть Щита (Пояс 1 + каждый активный Защитный кристалл у воды). Щит НЕ остужает плато!
     const isAcidRain = (era.cataclysm === 'acid_rain');
     M.updateCellTemps(state, dt, era.cataclysm === 'heatwave' ? 1.8 : 1.0, isAcidRain);
@@ -1312,6 +1327,9 @@ window.TWDSim = (function () {
             state.activeEvent = {
               id: 'snake-' + (++state._nextId),
               citizenId: c.id,
+              responseRemainingHours: 6,
+              responseTotalHours: 6,
+              forceOpenOnExpire: false,
               title: '🐍 Змея укусила жителя!',
               text: era.cataclysm === 'snakes'
                 ? 'В разгар нашествия змей гадюка пробралась в лагерь и ужалила одного из паломников. Он выбыл из строя, пока не спадёт жар.'
