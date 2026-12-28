@@ -276,7 +276,7 @@ window.TWDMap = (function () {
 
   // Мгновенная проверка: остужается ли клетка водой прямо сейчас (целевая температура 0 или 1)
   function isCellWaterCooled(b, colIdx, rowIdx, state) {
-    if (state.waterLevel <= 0) return b.id === 1 && rowIdx < Math.ceil(b.rows * 0.67);
+    if (state.waterLevel <= 0) return b.id === 1 && rowIdx < 2;
     if (b.id === 1) return true;
     const ws = state.waterCache;
     const ang = getCellAngles(b, colIdx, b.rIn + (rowIdx + 0.5) * b.rowH);

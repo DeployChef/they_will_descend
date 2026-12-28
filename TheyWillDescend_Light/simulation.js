@@ -55,7 +55,7 @@ window.TWDSim = (function () {
       scheduledEvents: [],       // Отложенные последствия прошлых выборов
       triggeredScenes: new Set(),
       totalHours: 0,
-      narrativeCooldownHours: 1.5,
+      narrativeCooldownHours: 0.35,
       weatherOverride: null,     // null = авто по Эре | 'calm' | 'heatwave' | 'rockfall' | 'acid_rain'
       waterCache: null,
 
@@ -848,7 +848,7 @@ window.TWDSim = (function () {
     const densityFactor = Math.max(1, (M.BELTS[0].rows / 3) * (M.BELTS[0].count / 18));
     const area = Math.max(1, Math.round(((def.spanW || 1) * (def.spanH || 1)) / densityFactor));
     const hoursMap = window.TWD_CONFIG.BUILD_HOURS_BY_AREA || { 1: 10, 2: 15, 4: 22 };
-    const bHours = hoursMap[area] || (8 + area * 3.5);
+    const bHours = hoursMap[area] || (5 + area * 2.0);
     const bTime = def.isField
       ? (window.TWD_CONFIG.FIELD_BUILD_TIME || 22.5)
       : (bHours * secPerHour);
@@ -1308,7 +1308,7 @@ window.TWDSim = (function () {
         for (const c of targets) {
           if (c.sickTimer > 0) continue;
           if (Math.random() < C.BASE_SNAKE_BITE_CHANCE * snakeMult) {
-            c.sickTimer = 14;
+            c.sickTimer = C.SNAKE_BITE_SICK_HOURS || 5;
             state.activeEvent = {
               id: 'snake-' + (++state._nextId),
               citizenId: c.id,

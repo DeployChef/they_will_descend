@@ -73,6 +73,7 @@ window.TWD_CONFIG = {
   BASE_ROCK_INTERVAL_SEC: 26.0,
   SNAKE_CHECK_INTERVAL_HOURS: 2.5,
   BASE_SNAKE_BITE_CHANCE: 0.18,
+  SNAKE_BITE_SICK_HOURS: 5,
   FIRE_START_PROGRESS: 35,
   FIRE_GROW_PER_HOUR: 22,
   FIRE_EXTINGUISH_PER_WORKER_HOUR: 30,
@@ -104,8 +105,8 @@ window.TWD_CONFIG = {
 
   // Строительство (в человеко-часах как во Frostpunk: 1x1=10ч, 2x1=15ч, 2x2=22ч) и пространственная экономика
   STREAM_BUILD_TIME: 18.0,       // 1.2 игрового часа (1 строитель)
-  FIELD_BUILD_TIME: 22.5,        // 1.5 чел-часа
-  BUILD_HOURS_BY_AREA: { 1: 10, 2: 15, 3: 18, 4: 22, 6: 26, 9: 32 },
+  FIELD_BUILD_TIME: 15,          // 1 чел-час
+  BUILD_HOURS_BY_AREA: { 1: 5, 2: 8, 3: 10, 4: 13, 6: 16, 9: 20 },
   BUILDING_MAX_BUILDERS: 5,
   ALTAR_TRIP_COOLDOWN_HOURS: 0.5,
   SAWMILL_CARRY_AMOUNT: 5,

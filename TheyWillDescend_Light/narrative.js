@@ -24,17 +24,17 @@ window.TWDNarrative = (function () {
     },
     q_shaman_and_idol: {
       id: 'q_shaman_and_idol',
-      title: 'Знания и Малый Идол',
+      title: 'Расшифровка знаков',
       speaker: 'ixchel',
-      durationHours: 32,
-      goalText: 'Построить Дом Шамана и возвести Малого Идола',
+      durationHours: 28,
+      goalText: 'Построить Дом Шамана и назначить хотя бы 1 шамана',
       progress: (s) => {
-        const hasSh = s.buildings.some(b => b.typeId === 'shaman_hut' && !b.constructing);
-        const hasIdol = s.buildings.some(b => b.typeId === 'idol' && !b.constructing);
-        return { cur: (hasSh ? 1 : 0) + (hasIdol ? 1 : 0), target: 2, done: hasSh && hasIdol, label: `${hasSh ? 'Шаман ✓' : 'Нужен Шаман'} · ${hasIdol ? 'Идол ✓' : 'Нужен Идол'}` };
+        const active = s.buildings.some(b => b.typeId === 'shaman_hut' && !b.constructing && b.workers > 0);
+        const built = s.buildings.some(b => b.typeId === 'shaman_hut' && !b.constructing);
+        return { cur: active ? 2 : built ? 1 : 0, target: 2, done: active, label: `${built ? 'Дом Шамана ✓' : 'Нужен Дом Шамана'} · ${active ? 'Шаман на смене ✓' : 'Назначь шамана'}` };
       },
-      onSuccess: (s, S) => { s.morale = Math.min(100, s.morale + 8); s.favor = Math.min(100, s.favor + 6); S.addLog(s, '✅ Шаманы принялись за Манускрипты, а Идол утихомирил небо! (+8 Довольства, +6 Милости)', 'good'); },
-      onFail:    (s, S) => { s.favor = Math.max(0, s.favor - 6); S.addLog(s, '❌ Племя ропщет: без Дома Шамана и Идола мы слепы (−6 Милости).', 'warn'); }
+      onSuccess: (s, S) => { s.morale = Math.min(100, s.morale + 8); s.favor = Math.min(100, s.favor + 5); S.addLog(s, '✅ Шаманы приступили к расшифровке Манускриптов! (+8 Довольства, +5 Милости)', 'good'); },
+      onFail:    (s, S) => { s.morale = Math.max(0, s.morale - 6); S.addLog(s, '❌ Без Дома Шамана мы слепы перед древними механизмами (−6 Довольства).', 'warn'); }
     },
     q_first_altar: {
       id: 'q_first_altar',
@@ -122,10 +122,10 @@ window.TWDNarrative = (function () {
       title: 'Залп Северных Врат',
       speaker: 'ixchel',
       durationHours: 0, // Бессрочная сюжетная цель
-      goalText: 'Накопить 140⚡ (нужен Кристалл-накопитель) и активировать «???»',
+      goalText: 'Накопить 1400⚡ (нужен Кристалл-накопитель) и активировать «???»',
       progress: (s) => {
         const en = Math.floor(s.res.energy || 0);
-        return { cur: Math.min(140, en), target: 140, done: Boolean(s.victory || s.atlasCutscene.active), label: `Энергия: ${en} / 140⚡ (лимит ${s.res.maxEnergy})` };
+        return { cur: Math.min(1400, en), target: 1400, done: Boolean(s.victory || s.atlasCutscene.active), label: `Энергия: ${en} / 1400⚡ (лимит ${s.res.maxEnergy})` };
       },
       onSuccess: (s, S) => { S.addLog(s, '✅ Пусковой импульс ушёл в лаву!', 'good'); },
       onFail:    () => {}
@@ -135,12 +135,28 @@ window.TWDNarrative = (function () {
   // Сцены-диалоги (сюжетные вехи + кризисы + законы Скрижали + отложенные последствия)
   const SCENES = [
     {
+      id: 'sc_act1_shaman',
+      priority: 100,
+      category: 'story',
+      anchor: 'pyramid',
+      title: 'Древние знаки на Пирамиде',
+      condition: (s) => (s.day === 1 && s.hour >= 7.3) || s.day >= 2,
+      dialogue: [
+        { speaker: 'ixchel', text: 'Шеф, смотри на барельефы у подножия! В Ядре Пирамиды ещё тлеет остаток энергии, но без расшифровки этих знаков мы не откроем технологии и не узнаем, как возвести Алтари.' },
+        { speaker: 'ahkin',  text: 'Поставь первым делом Дом Шамана и посади туда писца. А если небо начнёт хмуриться раньше — всегда можно поставить дешёвого Малого Идола, чтобы выиграть время.' }
+      ],
+      choices: [
+        { label: 'Построить Дом Шамана и начать расшифровку (28 ч)', desc: 'Первый квест (28 ч) · Успех: +8 Довольства, +5 Милости', questId: 'q_shaman_and_idol', morale: 2 },
+        { label: '«Понял, займусь этим сам»', desc: 'Без таймера', morale: 0 }
+      ]
+    },
+    {
       id: 'sc_act1_roof',
       priority: 90,
       category: 'story',
       anchor: 'warehouse',
       title: 'Первая ночь на голом камне',
-      condition: (s) => s.day === 1 && s.hour >= 9.0 && s.buildings.filter(b => b.typeId === 'hut').length < 3,
+      condition: (s) => s.day === 1 && s.hour >= 11.5 && s.buildings.filter(b => b.typeId === 'hut').length < 3,
       dialogue: [
         { speaker: 'kana',   text: 'Двадцать два человека сидят у мешков под открытым небом. К девяти вечера из папоротника выползут пепельные гадюки.' },
         { speaker: 'tlaloc', text: 'Не трать всё дерево на дальние тропы. Дай людям хотя бы три хижины до завтрашнего утра — и они пойдут за тобой куда угодно.' }
@@ -148,21 +164,6 @@ window.TWDNarrative = (function () {
       choices: [
         { label: 'Пообещать 3 хижины за 22 часа', desc: 'Квест: 3 хижины · Успех: +10 Довольства · Провал: −12', questId: 'q_first_roof', morale: 3 },
         { label: '«Обещать не стану, но начнём стройку»', desc: 'Без штрафа за срок · −2 Довольства', morale: -2 }
-      ]
-    },
-    {
-      id: 'sc_act1_shaman',
-      priority: 86,
-      category: 'story',
-      title: 'Угасающее ядро и Манускрипты',
-      condition: (s) => (s.day === 1 && s.hour >= 15.0) || s.day >= 2,
-      dialogue: [
-        { speaker: 'ixchel', text: 'В Пирамиде ещё тлеет остаток древней энергии, но он тает с каждым часом. Чтобы понять, как запустить Большие Алтари, нам нужен Дом Шамана.' },
-        { speaker: 'ahkin',  text: 'А пока шаманы роются в свитках, поставь хотя бы Малого Идола — небо стерпит отсрочку. Только помни: сносить Идола нельзя, боги не простят.' }
-      ],
-      choices: [
-        { label: 'Построить Дом Шамана и Идола (32 ч)', desc: 'Квест на 32 ч · Успех: +8 Довольства, +6 Милости', questId: 'q_shaman_and_idol', morale: 2 },
-        { label: '«Разберёмся сами, без обещаний»', desc: 'Без штрафа за срок · −2 Милости', favor: -2 }
       ]
     },
     {
