@@ -849,11 +849,11 @@ window.TWD_CONFIG = {
 // Подхватываем кастомные размеры зданий из редактора сетки (grid_lab.html -> localStorage.twd_map_cfg.buildingSizes)
 try {
   const _savedCfg = JSON.parse(localStorage.getItem('twd_map_cfg') || 'null');
-  if (_savedCfg && _savedCfg.buildingSizes && typeof _savedCfg.buildingSizes === 'object') {
+  if (_savedCfg && Array.isArray(_savedCfg.editorCounts) && _savedCfg.buildingSizes && typeof _savedCfg.buildingSizes === 'object') {
     for (const [bId, pair] of Object.entries(_savedCfg.buildingSizes)) {
       if (window.TWD_CONFIG.BUILDINGS[bId] && Array.isArray(pair) && pair.length === 2) {
-        const w = Math.max(1, Math.min(4, Math.round(Number(pair[0]) || 1)));
-        const h = Math.max(1, Math.min(4, Math.round(Number(pair[1]) || 1)));
+        const w = Math.max(1, Math.min(8, Math.round(Number(pair[0]) || 1)));
+        const h = Math.max(1, Math.min(8, Math.round(Number(pair[1]) || 1)));
         window.TWD_CONFIG.BUILDINGS[bId].spanW = w;
         window.TWD_CONFIG.BUILDINGS[bId].spanH = h;
       }
