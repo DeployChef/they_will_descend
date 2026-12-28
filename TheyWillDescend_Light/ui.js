@@ -8,7 +8,7 @@
     let layout = 'even', counts = [36, 60, 84, 108], rows = [6, 6, 8, 8], savedObj = {};
     try {
       const saved = JSON.parse(localStorage.getItem('twd_map_cfg') || 'null');
-      if (saved && saved.schemaVer === 2 && typeof saved === 'object' && Array.isArray(saved.editorCounts)) {
+      if (saved && saved.schemaVer === 3 && typeof saved === 'object' && Array.isArray(saved.editorCounts)) {
         savedObj = saved;
         if (saved.layout === 'glyph' || saved.layout === 'even') layout = saved.layout;
         if (Array.isArray(saved.counts) && saved.counts.length === 4) counts = saved.counts.map(Number);

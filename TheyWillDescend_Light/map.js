@@ -112,10 +112,13 @@ window.TWDMap = (function () {
   }
 
   function getHalfSpanDeg(waterLevel, ringNum) {
-    // Плавный разлив дуги воды по кольцам (непрерывный рост при изменении waterFlowLevel!)
-    const t = waterLevel - (ringNum - 1);
-    if (t <= 0.01) return -1;
-    return Math.min(180, t * 54);
+    // Кольцо 2 плавно разливается при подходе к Ур. 1 (0.65 → 1.0 = 0° → 45°), Ур. 2 = 90°, Ур. 3 = 135°, Ур. 4 = 180°
+    const startLvl = ringNum - 1.35;
+    if (waterLevel <= startLvl) return -1;
+    if (waterLevel < ringNum - 1) {
+      return ((waterLevel - startLvl) / 0.35) * 45;
+    }
+    return Math.min(180, (waterLevel - (ringNum - 1) + 1) * 45);
   }
 
   // Полный расчёт водной сети по текущим builtSegs, плавному waterFlowLevel и mapLayout
@@ -723,7 +726,7 @@ window.TWDMap = (function () {
   function getSavedEditorMap() {
     try {
       const saved = JSON.parse(localStorage.getItem('twd_map_cfg') || 'null');
-      if (saved && saved.schemaVer === 2 && saved.editor && typeof saved.editor === 'object') {
+      if (saved && saved.schemaVer === 3 && saved.editor && typeof saved.editor === 'object') {
         const curC = BELTS.map(b => b.count).join(',');
         const curR = BELTS.map(b => b.rows).join(',');
         const edC = Array.isArray(saved.editorCounts) ? saved.editorCounts.join(',') : '';

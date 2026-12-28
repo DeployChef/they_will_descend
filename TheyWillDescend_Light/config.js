@@ -113,7 +113,7 @@ window.TWD_CONFIG = {
   SAWMILL_CHOP_HOURS: 1.1,
   COPAL_CARRY_AMOUNT: 3,
   COPAL_HARVEST_HOURS: 1.4,
-  SAWMILL_RADIUS: 68,
+  SAWMILL_RADIUS: 96,
   COPAL_COLLECTOR_RADIUS: 78,
   FARM_RADIUS: 64,
   FOREST_WOOD_PER_CELL: 24,
@@ -198,7 +198,7 @@ window.TWD_CONFIG = {
       maxWorkers: 3, housing: 0, needsWater: false, buildable: true,
       requiredTech: 'tech_forestry',
       prodPerWorkerHour: 2.6,
-      spanW: 6, spanH: 4, color: '#7c5e3c',
+      spanW: 5, spanH: 4, color: '#7c5e3c',
       desc: 'Ставится рядом с лесным массивом (3×2). Прорубает просеки и освобождает место под город.'
     },
     copal_collector: {
@@ -865,7 +865,7 @@ window.TWD_CONFIG = {
 // Подхватываем кастомные размеры зданий из редактора сетки (grid_lab.html -> localStorage.twd_map_cfg.buildingSizes)
 try {
   const _savedCfg = JSON.parse(localStorage.getItem('twd_map_cfg') || 'null');
-  if (_savedCfg && _savedCfg.schemaVer === 2 && Array.isArray(_savedCfg.editorCounts) && _savedCfg.buildingSizes && typeof _savedCfg.buildingSizes === 'object') {
+  if (_savedCfg && _savedCfg.schemaVer === 3 && Array.isArray(_savedCfg.editorCounts) && _savedCfg.buildingSizes && typeof _savedCfg.buildingSizes === 'object') {
     for (const [bId, pair] of Object.entries(_savedCfg.buildingSizes)) {
       if (window.TWD_CONFIG.BUILDINGS[bId] && Array.isArray(pair) && pair.length === 2) {
         const w = Math.max(1, Math.min(8, Math.round(Number(pair[0]) || 1)));

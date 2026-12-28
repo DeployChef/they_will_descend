@@ -155,7 +155,7 @@ window.TWDNarrative = (function () {
       title: 'Древние знаки на Пирамиде',
       condition: (s) => (s.day === 1 && s.hour >= 7.3) || s.day >= 2,
       dialogue: [
-        { speaker: 'ixchel', text: 'Шеф, смотри на барельефы у подножия! В Ядре Пирамиды ещё тлеет остаток энергии, но без расшифровки этих знаков мы не откроем технологии и не узнаем, как возвести Алтари.' },
+        { speaker: 'ixchel', text: 'Вождь, смотри на барельефы у подножия! В Ядре Пирамиды ещё тлеет остаток энергии, но без расшифровки этих знаков мы не откроем технологии и не узнаем, как возвести Алтари.' },
         { speaker: 'ahkin',  text: 'Поставь первым делом Дом Шамана и посади туда писца. А если небо начнёт хмуриться раньше — всегда можно поставить дешёвого Малого Идола, чтобы выиграть время.' }
       ],
       choices: [
@@ -171,7 +171,7 @@ window.TWDNarrative = (function () {
       title: '🔥 Жар ползёт от лавы к центру!',
       condition: (s) => ((s.day === 1 && s.hour >= 12.0) || s.day >= 2) && (s.waterLevel || 0) === 0,
       dialogue: [
-        { speaker: 'tlaloc', text: 'Шеф, смотри на камень под ногами! Прохлада отступила от краёв, и раскалённый жар уже подполз прямо к нашему лагерю — людям очень жарко, стройка замедлилась.' },
+        { speaker: 'tlaloc', text: 'Смотри на камень под ногами! Прохлада отступила от краёв, и раскалённый жар уже подполз прямо к нашему лагерю — людям очень жарко, стройка замедлилась.' },
         { speaker: 'ixchel', text: 'Кликни по центральной Пирамиде и включи подачу воды на Уровень 1! В Ядре ещё есть запас энергии — поток остудит всё первое кольцо и даст воду ручьям.' }
       ],
       choices: [
@@ -181,11 +181,11 @@ window.TWDNarrative = (function () {
     },
     {
       id: 'sc_act1_roof',
-      priority: 90,
+      priority: 96,
       category: 'story',
       anchor: 'warehouse',
       title: 'Первая ночь на голом камне',
-      condition: (s) => s.day === 1 && s.hour >= 11.5 && s.buildings.filter(b => b.typeId === 'hut').length < 3,
+      condition: (s) => s.day === 1 && s.hour >= 9.5 && s.buildings.filter(b => b.typeId === 'hut' && !b.constructing).length < 3,
       dialogue: [
         { speaker: 'kana',   text: 'Двадцать два человека сидят у мешков под открытым небом. К девяти вечера из папоротника выползут пепельные гадюки.' },
         { speaker: 'tlaloc', text: 'Не трать всё дерево на дальние тропы. Дай людям хотя бы три хижины до завтрашнего утра — и они пойдут за тобой куда угодно.' }
@@ -473,7 +473,7 @@ window.TWDNarrative = (function () {
         triggerTotalHours: (state.totalHours || 0) + choice.followUp.delayHours
       });
     }
-    state.narrativeCooldownHours = 5.0;
+    state.narrativeCooldownHours = (state.day <= 1) ? 2.0 : 4.5;
   }
 
   function makeDialogueEvent(sc) {

@@ -1313,30 +1313,34 @@ window.TWDSim = (function () {
       if (state._rockTimer <= 0) { state._rockTimer = Math.max(1.8, C.BASE_ROCK_INTERVAL_SEC / (dayEsc * catMult)) * (0.7 + Math.random() * 0.6); spawnLavaRock(state); }
     }
     if (C.ENABLE_SNAKES && !state.activeEvent && (night || era.cataclysm === 'snakes')) {
-      state._snakeTimerHours += dtHours;
-      if (state._snakeTimerHours >= C.SNAKE_CHECK_INTERVAL_HOURS) {
-        state._snakeTimerHours = 0;
-        const snakeMult = era.cataclysm === 'snakes' ? (2.2 * wrathFactor) : 1.0;
-        const targets = era.cataclysm === 'snakes'
-          ? state.citizens
-          : state.citizens.filter(c => !c.sleepingInside && !c.homeBuildingId);
-        for (const c of targets) {
-          if (c.sickTimer > 0) continue;
-          if (Math.random() < C.BASE_SNAKE_BITE_CHANCE * snakeMult) {
-            c.sickTimer = C.SNAKE_BITE_SICK_HOURS || 5;
-            state.activeEvent = {
-              id: 'snake-' + (++state._nextId),
-              citizenId: c.id,
-              responseRemainingHours: 6,
-              responseTotalHours: 6,
-              forceOpenOnExpire: false,
-              title: '🐍 Змея укусила жителя!',
-              text: era.cataclysm === 'snakes'
-                ? 'В разгар нашествия змей гадюка пробралась в лагерь и ужалила одного из паломников. Он выбыл из строя, пока не спадёт жар.'
-                : 'Ночью в папоротнике бездомного паломника укусила змея. Без крыши над головой люди беззащитны — он не сможет работать, пока яд не отпустит.'
-            };
-            addLog(state, '❗ Событие: змея укусила жителя (кликни по «!»).', 'warn');
-            break;
+      const hutsBuilt = state.buildings.filter(b => b.typeId === 'hut' && !b.constructing).length;
+      const safeFirstNight = (state.day === 1 && hutsBuilt >= 3 && era.cataclysm !== 'snakes');
+      if (!safeFirstNight) {
+        state._snakeTimerHours += dtHours;
+        if (state._snakeTimerHours >= C.SNAKE_CHECK_INTERVAL_HOURS) {
+          state._snakeTimerHours = 0;
+          const snakeMult = era.cataclysm === 'snakes' ? (2.2 * wrathFactor) : 1.0;
+          const targets = era.cataclysm === 'snakes'
+            ? state.citizens
+            : state.citizens.filter(c => !c.sleepingInside && !c.homeBuildingId);
+          for (const c of targets) {
+            if (c.sickTimer > 0) continue;
+            if (Math.random() < C.BASE_SNAKE_BITE_CHANCE * snakeMult) {
+              c.sickTimer = C.SNAKE_BITE_SICK_HOURS || 5;
+              state.activeEvent = {
+                id: 'snake-' + (++state._nextId),
+                citizenId: c.id,
+                responseRemainingHours: 6,
+                responseTotalHours: 6,
+                forceOpenOnExpire: false,
+                title: '🐍 Змея укусила жителя!',
+                text: era.cataclysm === 'snakes'
+                  ? 'В разгар нашествия змей гадюка пробралась в лагерь и ужалила одного из паломников. Он выбыл из строя, пока не спадёт жар.'
+                  : 'Ночью в папоротнике бездомного паломника укусила змея. Без крыши над головой люди беззащитны — он не сможет работать, пока яд не отпустит.'
+              };
+              addLog(state, '❗ Событие: змея укусила жителя (кликни по «!»).', 'warn');
+              break;
+            }
           }
         }
       }

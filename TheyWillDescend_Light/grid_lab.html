@@ -606,7 +606,7 @@
         sizes: {
           altar: [6,6], hut: [3,2], stone_house: [4,4], birthing_house: [4,4], child_shelter: [4,4],
           healer_hut: [4,4], shaman_hut: [4,4], observatory: [6,4], ritual_plaza: [4,4],
-          fire_post: [4,3], water_tower: [4,3], kitchen: [4,4], sawmill: [6,4], farm: [6,4],
+          fire_post: [4,3], water_tower: [4,3], kitchen: [4,4], sawmill: [5,4], farm: [6,4],
           animal_pen: [6,4], copal_collector: [4,4], copal_mine: [4,4], bathhouse: [4,4],
           depot: [3,2], scout_camp: [6,4], ext_lumber: [6,4], hunter_hut: [4,4],
           prison_cage: [4,4], obsidian_works: [6,4], ruin_camp: [4,4], resonator: [6,4],
@@ -1892,7 +1892,7 @@
     function persistConfig() {
       try {
         localStorage.setItem('twd_map_cfg', JSON.stringify({
-          schemaVer: 2,
+          schemaVer: 3,
           layout: state.layout,
           counts: state.counts,
           rows: state.rows,
@@ -1958,7 +1958,7 @@
     function loadInitialConfig() {
       try {
         const saved = JSON.parse(localStorage.getItem('twd_map_cfg') || 'null');
-        if (saved && saved.schemaVer === 2 && Array.isArray(saved.rows) && saved.rows.length === 4 && Array.isArray(saved.editorCounts)) {
+        if (saved && saved.schemaVer === 3 && Array.isArray(saved.rows) && saved.rows.length === 4 && Array.isArray(saved.editorCounts)) {
           if (saved.layout === 'glyph' || saved.layout === 'even') state.layout = saved.layout;
           if (Array.isArray(saved.counts) && saved.counts.length === 4) state.counts = saved.counts.map(Number);
           state.rows = saved.rows.map(Number);
