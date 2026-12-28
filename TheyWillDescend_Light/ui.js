@@ -8,7 +8,7 @@
     let layout = 'even', counts = [36, 60, 84, 108], rows = [6, 6, 8, 8], savedObj = {};
     try {
       const saved = JSON.parse(localStorage.getItem('twd_map_cfg') || 'null');
-      if (saved && typeof saved === 'object') {
+      if (saved && typeof saved === 'object' && Array.isArray(saved.editorCounts)) {
         savedObj = saved;
         if (saved.layout === 'glyph' || saved.layout === 'even') layout = saved.layout;
         if (Array.isArray(saved.counts) && saved.counts.length === 4) counts = saved.counts.map(Number);
@@ -1947,6 +1947,89 @@
   }
 
   document.getElementById('btn-debug-toggle').addEventListener('click', () => document.getElementById('debug-panel').classList.toggle('hidden'));
+  const btnCheatToggle = document.getElementById('btn-cheat-toggle');
+  if (btnCheatToggle) {
+    btnCheatToggle.addEventListener('click', () => document.getElementById('cheat-panel').classList.toggle('hidden'));
+  }
+  const btnCheatUnlock = document.getElementById('cheat-unlock-all');
+  if (btnCheatUnlock) {
+    btnCheatUnlock.addEventListener('click', () => {
+      S.unlockAllTechs(state);
+      showToast('🔓 Все технологии и здания (Тиры 0–V) открыты!');
+      updateUI();
+    });
+  }
+  const btnCheatFree = document.getElementById('cheat-free-build');
+  if (btnCheatFree) {
+    btnCheatFree.addEventListener('click', () => {
+      state.cheatFreeBuild = !state.cheatFreeBuild;
+      btnCheatFree.textContent = `💎 Бесплатная стройка: ${state.cheatFreeBuild ? 'ВКЛ ✅' : 'ВЫКЛ'}`;
+      btnCheatFree.style.borderColor = state.cheatFreeBuild ? '#22c55e' : '';
+      showToast(state.cheatFreeBuild ? '💎 Всё строительство и апгрейды теперь бесплатны!' : '💎 Бесплатная стройка выключена');
+      updateUI();
+    });
+  }
+  const btnCheatInst = document.getElementById('cheat-instant-build');
+  if (btnCheatInst) {
+    btnCheatInst.addEventListener('click', () => {
+      state.cheatInstantBuild = !state.cheatInstantBuild;
+      btnCheatInst.textContent = `⚡ Мгновенная стройка: ${state.cheatInstantBuild ? 'ВКЛ ✅' : 'ВЫКЛ'}`;
+      btnCheatInst.style.borderColor = state.cheatInstantBuild ? '#22c55e' : '';
+      // Сразу достраиваем уже стоящие стройки
+      if (state.cheatInstantBuild) {
+        for (const b of state.buildings) { if (b.constructing) { b.constructing = false; b.buildProgress = 1; } }
+        for (const seg of state.buildingSegs.values()) state.builtSegs.add(seg.key);
+        state.buildingSegs.clear();
+        S.refreshWater(state);
+      }
+      showToast(state.cheatInstantBuild ? '⚡ Мгновенная стройка включена!' : '⚡ Мгновенная стройка выключена');
+      updateUI();
+    });
+  }
+  const btnCheatRes = document.getElementById('cheat-all-res');
+  if (btnCheatRes) {
+    btnCheatRes.addEventListener('click', () => {
+      state.res.wood += 500; state.res.foodRaw += 500; state.res.rations += 500;
+      state.res.copal += 500; state.res.crystals += 20;
+      state.res.maxEnergy = Math.max(state.res.maxEnergy, 1000);
+      state.res.energy = state.res.maxEnergy;
+      state.favor = 100; state.morale = 100;
+      showToast('📦 +500 всех ресурсов, полная энергия, 100% Милость и Мораль!');
+      updateUI();
+    });
+  }
+  const btnCheatWater = document.getElementById('cheat-max-water');
+  if (btnCheatWater) {
+    btnCheatWater.addEventListener('click', () => {
+      S.unlockAllTechs(state);
+      state.waterLevel = 4;
+      S.refreshWater(state);
+      M.initCellTemps(state);
+      showToast('💧 Вода поднята до максимума (Ур. 4) — кольца залиты!');
+      updateUI();
+    });
+  }
+  const btnCheatPop = document.getElementById('cheat-add-pop');
+  if (btnCheatPop) {
+    btnCheatPop.addEventListener('click', () => {
+      const C = window.TWD_CONFIG;
+      for (let i = 0; i < 15; i++) {
+        const p = M.polar(56 + Math.random() * 24, Math.random() * 360);
+        const fp = M.findFreePointNear(state, p.x, p.y);
+        state.citizens.push({
+          id: 'c-ch-' + (++state._nextId), x: fp.x, y: fp.y, tx: fp.x, ty: fp.y,
+          isChild: false, growTimer: 0, hungerDays: 0, sickTimer: 0, rioting: false,
+          assignedBuildingId: null, targetPileId: null, buildTargetId: null, buildSegKey: null,
+          homeBuildingId: null, sleepingInside: false, sleepSpot: null,
+          state: 'idle', carryType: null, workTimer: 0,
+          speed: (C.CITIZEN_SPEED_MIN || 22) + Math.random() * 4,
+          heatExposure: 0, sawmillCarry: 0, sawmillChopTimer: 0
+        });
+      }
+      showToast('👥 +15 новых жителей прибыли к Пирамиде!');
+      updateUI();
+    });
+  }
   function bindRange(id, labelId, getter, setter, fmt) {
     const inp = document.getElementById(id), lbl = document.getElementById(labelId);
     inp.value = getter(); lbl.textContent = fmt(getter());

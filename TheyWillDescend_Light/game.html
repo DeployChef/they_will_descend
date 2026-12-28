@@ -1108,6 +1108,7 @@
         <button class="sp-btn active" data-speed="1">1x</button>
         <button class="sp-btn" data-speed="2">2x</button>
         <button class="sp-btn" data-speed="5" title="Очень быстро (как 3-я скорость во Frostpunk)">5x</button>
+        <button id="btn-cheat-toggle" class="sp-btn" style="border-color:#a855f7; color:#e9d5ff;" title="Чит-панель для быстрого теста">🧪 Читы</button>
         <button id="btn-debug-toggle" class="sp-btn">⚙ Баланс</button>
         <a id="link-grid-lab" href="grid_lab.html" class="sp-btn" style="text-decoration:none;" title="Настроить раскладку и плотность сетки">🧭 Сетка</a>
         <a href="chronicle.html" class="sp-btn" style="text-decoration:none;" title="Скрижаль Истории">📜 Скрижаль</a>
@@ -1148,6 +1149,18 @@
 
     <div id="side-panel">
       <div class="panel-card" id="inspector-body"></div>
+
+      <div class="panel-card hidden" id="cheat-panel" style="border-color:#a855f7;">
+        <div class="insp-title" style="color:#e9d5ff;">🧪 Чит-панель песочницы</div>
+        <div style="display:flex; flex-direction:column; gap:5px; margin-top:6px;">
+          <button id="cheat-unlock-all" class="action-btn" style="border-color:#a855f7;">🔓 Открыть всё + все технологии (Тиры 0–V)</button>
+          <button id="cheat-free-build" class="action-btn">💎 Бесплатная стройка: ВЫКЛ</button>
+          <button id="cheat-instant-build" class="action-btn">⚡ Мгновенная стройка: ВЫКЛ</button>
+          <button id="cheat-all-res" class="action-btn">📦 +500 всех ресурсов · 100% Милость/Мораль</button>
+          <button id="cheat-max-water" class="action-btn">💧 Макс. вода (Ур. 4 — залить всё плато)</button>
+          <button id="cheat-add-pop" class="action-btn">👥 +15 жителей у Пирамиды</button>
+        </div>
+      </div>
 
       <div class="panel-card hidden" id="debug-panel">
         <div class="insp-title">⚙ Полигон баланса</div>

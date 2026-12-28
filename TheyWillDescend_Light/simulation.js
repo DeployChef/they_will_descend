@@ -537,10 +537,12 @@ window.TWDSim = (function () {
   }
 
   function canAfford(state, cost) {
+    if (state && state.cheatFreeBuild) return true;
     return state.res.wood >= (cost.wood || 0) && state.res.copal >= (cost.copal || 0) && state.res.energy >= (cost.energy || 0);
   }
 
   function spendCost(state, cost) {
+    if (state && state.cheatFreeBuild) return;
     state.res.wood -= (cost.wood || 0);
     state.res.copal -= (cost.copal || 0);
     state.res.energy -= (cost.energy || 0);
@@ -821,6 +823,11 @@ window.TWDSim = (function () {
     }
 
     if (def.isStream) {
+      if (state.cheatInstantBuild) {
+        state.builtSegs.add(check.seg.key);
+        refreshWater(state);
+        return { ok: true, streamChanged: true };
+      }
       state.buildingSegs.set(check.seg.key, {
         key: check.seg.key, beltId: check.seg.b.id, rayIdx: check.seg.rayIdx, rowIdx: check.seg.rowIdx,
         x: check.seg.x, y: check.seg.y, p1: check.seg.p1, p2: check.seg.p2,
@@ -842,7 +849,7 @@ window.TWDSim = (function () {
       id: 'b-' + (++state._nextId), typeId,
       x: g.x, y: g.y, beltId: g.beltId, geom: g,
       workers: 0, onFire: false, fireProgress: 0, hp: 100,
-      constructing: true, buildProgress: 0, buildTime: bTime,
+      constructing: !state.cheatInstantBuild, buildProgress: state.cheatInstantBuild ? 1 : 0, buildTime: bTime,
       fissureId: check.fissureId || null,
       pedestalId: check.pedestalId || null,
       altarResource: typeId === 'altar' ? getCurrentEra(state).favored : null,

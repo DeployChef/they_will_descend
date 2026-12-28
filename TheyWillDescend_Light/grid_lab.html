@@ -855,17 +855,13 @@
       encaseCeiba(ceibas[1]); // Восток (П3) — плотно запечатана в лесу с рваной опушкой (🌟 Сейба+)
       encaseCeiba(ceibas[3]); // Северо-запад (П3) — плотно запечатана в лесу (обычная)
 
-      // Пояс 1: короткая дуговая полоска + редкий подлесок (не давят старт)
-      addForestRibbon(1, 0.32, 3.5, 1.5, 0.6, 1.2);
-      addScatter(1, 0.70, 1.5, 3);
-      addScatter(1, 0.17, 2.0, 2);
-
-      // Пояс 2: плотная роща с мягким краем + длинная змеящаяся лента + 2 подлеска
-      addForestBrush(2, 0.14, 3.8, 0.2, 2.2);
-      addForestRibbon(2, 0.62, 6.5, 1.0, 0.8, 1.3);
-      addForestRibbon(2, 0.84, 4.0, 0.4, 0.5, 1.0);
-      addScatter(2, 0.36, 0.5, 3);
-      addScatter(2, 0.49, 2.0, 2);
+      // Пояс 1 оставляем ЧИСТЫМ под стартовую застройку (Главный склад 4×4 + хижины и службы)!
+      // Весь лес перенесён красивыми мазками на П2, П3 и П4 (тот же баланс ~21% плато!)
+      addForestBrush(2, 0.14, 4.2, 0.2, 2.3);
+      addForestRibbon(2, 0.58, 7.5, 1.0, 0.8, 1.4);
+      addForestRibbon(2, 0.82, 4.5, 0.4, 0.5, 1.1);
+      addScatter(2, 0.36, 0.6, 4);
+      addScatter(2, 0.48, 2.0, 3);
 
       // Пояс 3: органическая роща на южном острове + редкие подлески у перегородок
       addForestBrush(3, 0.49, 4.5, 0.2, 2.4);
@@ -1892,6 +1888,8 @@
           layout: state.layout,
           counts: state.counts,
           rows: state.rows,
+          editorCounts: [...state.counts],
+          editorRows: [...state.rows],
           editor: state.editor,
           buildingSizes: state.buildingSizes
         }));
@@ -1952,17 +1950,17 @@
     function loadInitialConfig() {
       try {
         const saved = JSON.parse(localStorage.getItem('twd_map_cfg') || 'null');
-        if (saved) {
+        if (saved && Array.isArray(saved.rows) && saved.rows.length === 4 && Array.isArray(saved.editorCounts)) {
           if (saved.layout === 'glyph' || saved.layout === 'even') state.layout = saved.layout;
           if (Array.isArray(saved.counts) && saved.counts.length === 4) state.counts = saved.counts.map(Number);
-          if (Array.isArray(saved.rows) && saved.rows.length === 4) {
-            state.rows = saved.rows.map(Number);
-            rebuildBeltGeom();
-          }
+          state.rows = saved.rows.map(Number);
+          rebuildBeltGeom();
           if (saved.buildingSizes && typeof saved.buildingSizes === 'object') {
             state.buildingSizes = { ...cloneDefaultSizes(), ...saved.buildingSizes };
           }
-          if (saved.editor && Array.isArray(saved.editor.pedestals)) state.editor = saved.editor;
+          if (saved.editor && Array.isArray(saved.editor.pedestals) && saved.editorCounts.join(',') === state.counts.join(',')) {
+            state.editor = saved.editor;
+          }
         }
       } catch (_) {}
       if (!state.editor || (!state.editor.pedestals.length && !state.editor.forest.length && !state.editor.ceibas.length && !state.editor.piles.length)) {

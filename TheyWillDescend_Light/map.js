@@ -478,7 +478,14 @@ window.TWDMap = (function () {
   function getSavedEditorMap() {
     try {
       const saved = JSON.parse(localStorage.getItem('twd_map_cfg') || 'null');
-      if (saved && saved.editor && typeof saved.editor === 'object') return saved.editor;
+      if (saved && saved.editor && typeof saved.editor === 'object') {
+        // Проверяем, что сохранённый редактор соответствует ТЕКУЩЕЙ сетке (counts + rows), иначе Алтари и лес съедут!
+        const curC = BELTS.map(b => b.count).join(',');
+        const curR = BELTS.map(b => b.rows).join(',');
+        const edC = Array.isArray(saved.editorCounts) ? saved.editorCounts.join(',') : (Array.isArray(saved.counts) ? saved.counts.join(',') : '');
+        const edR = Array.isArray(saved.editorRows) ? saved.editorRows.join(',') : (Array.isArray(saved.rows) ? saved.rows.join(',') : '');
+        if (edC === curC && edR === curR) return saved.editor;
+      }
     } catch (_) {}
     return null;
   }
@@ -746,7 +753,7 @@ window.TWDMap = (function () {
     // Шахта копала: ставится строго поверх Янтарного разлома под усохшей Сейбой!
     if (def.onPedestalOnly) {
       const peds = state.pedestals || [];
-      let best = null, bestD = 40;
+      let best = null, bestD = 58;
       for (const p of peds) {
         const d = Math.hypot(p.x - x, p.y - y);
         if (d < bestD) { bestD = d; best = p; }
@@ -782,18 +789,18 @@ window.TWDMap = (function () {
     const spanH = rotated ? rawW : rawH;
     if (spanH > b.rows) return { ok: false, reason: 'Здание не влезает по глубине пояса (нажми R для поворота)' };
 
-    // Сдвигаем rowStart внутрь, если не влезает к внешнему краю пояса
-    let rowStart = hit.rowIdx;
-    if (rowStart + spanH > b.rows) rowStart = b.rows - spanH;
-    let colStart = hit.colIdx;
+    // Центрируем здание ровно под курсором мыши (а не держим за угол!)
+    let rowStart = Math.max(0, Math.min(b.rows - spanH, hit.rowIdx - Math.floor(spanH / 2)));
+    let colStart = ((hit.colIdx - Math.floor(spanW / 2)) % b.count + b.count) % b.count;
 
-    // В Поясе 3 (6 островов × 7 ячеек) сдвигаем colStart внутрь острова, чтобы не перепрыгнуть жирную перегородку
+    // В Поясе 3 удерживаем здание внутри того же острова, на который наведён курсор!
     if (b.id === 3 && spanW > 1) {
       const perIsland = b.count / 6;
-      const localCol = colStart % perIsland;
-      if (localCol + spanW > perIsland) {
-        colStart = Math.floor(colStart / perIsland) * perIsland + (perIsland - spanW);
-      }
+      const hitIsl = Math.floor(hit.colIdx / perIsland);
+      const islBase = hitIsl * perIsland;
+      const localCenter = (hit.colIdx % perIsland) - Math.floor(spanW / 2);
+      const clampedLocal = Math.max(0, Math.min(perIsland - spanW, localCenter));
+      colStart = islBase + clampedLocal;
     }
 
     const geom = getBuildingGeometry(b.id, colStart, rowStart, spanW, spanH);
