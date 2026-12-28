@@ -5,12 +5,14 @@
   const R = window.TWDRenderer;
 
   function loadMapConfig() {
-    let layout = 'even', counts = [18, 30, 42, 54];
+    let layout = 'even', counts = [36, 60, 84, 108], rows = [6, 6, 8, 8], savedObj = {};
     try {
       const saved = JSON.parse(localStorage.getItem('twd_map_cfg') || 'null');
-      if (saved) {
+      if (saved && typeof saved === 'object') {
+        savedObj = saved;
         if (saved.layout === 'glyph' || saved.layout === 'even') layout = saved.layout;
         if (Array.isArray(saved.counts) && saved.counts.length === 4) counts = saved.counts.map(Number);
+        if (Array.isArray(saved.rows) && saved.rows.length === 4) rows = saved.rows.map(Number);
       }
     } catch (_) {}
     const params = new URLSearchParams(window.location.search);
@@ -21,21 +23,28 @@
       const arr = pCnt.split(',').map(Number).filter(n => Number.isFinite(n) && n >= 6);
       if (arr.length === 4) counts = arr;
     }
-    try { localStorage.setItem('twd_map_cfg', JSON.stringify({ layout, counts })); } catch (_) {}
-    return { layout, counts };
+    const pRows = params.get('rows');
+    if (pRows) {
+      const arr = pRows.split(',').map(Number).filter(n => Number.isFinite(n) && n >= 2);
+      if (arr.length === 4) rows = arr;
+    }
+    // НЕ стираем editor и buildingSizes при заходе в игру!
+    try { localStorage.setItem('twd_map_cfg', JSON.stringify({ ...savedObj, layout, counts, rows })); } catch (_) {}
+    return { layout, counts, rows };
   }
 
   const initialMapCfg = loadMapConfig();
-  M.applyBeltCounts(initialMapCfg.counts);
+  M.applyBeltCounts(initialMapCfg.counts, initialMapCfg.rows);
   let state = S.createInitialState(initialMapCfg.layout);
 
   const labLink = document.getElementById('link-grid-lab');
   if (labLink) {
     const baseHref = labLink.getAttribute('href').split('?')[0];
-    labLink.setAttribute('href', `${baseHref}?layout=${initialMapCfg.layout}&counts=${M.BELTS.map(b => b.count).join(',')}`);
+    labLink.setAttribute('href', `${baseHref}?layout=${initialMapCfg.layout}&counts=${M.BELTS.map(b => b.count).join(',')}&rows=${M.BELTS.map(b => b.rows).join(',')}`);
   }
   const uiState = {
     buildTool: null,
+    buildRotated: false,
     pausedBeforeBuild: false,
     selectedPyramid: true,
     selectedBuildingId: null,
@@ -43,6 +52,8 @@
     selectedFeatureId: null,
     activeTechTab: 'pyramid',
     selectedTechId: null,
+    buildMenuOpen: false,
+    buildCategory: 'all',
     hoverPos: null,
     draggingStream: false,
     cam: { zoom: 1, x: 0, y: 0 },
@@ -59,20 +70,32 @@
     });
   }
 
-  function setBuildTool(id) {
-    const wasBuilding = uiState.buildTool !== null;
-    const nextTool = id || null;
-    uiState.buildTool = nextTool;
+  function setBuildMenuOpen(open) {
+    const want = Boolean(open);
+    if (want === uiState.buildMenuOpen) return;
+    uiState.buildMenuOpen = want;
+    const drawer = document.getElementById('build-drawer');
+    if (drawer) drawer.classList.toggle('hidden', !want);
 
-    if (!wasBuilding && nextTool) {
+    if (want) {
       uiState.pausedBeforeBuild = state.paused;
       state.paused = true;
       syncSpeedButtons();
-    } else if (wasBuilding && !nextTool) {
+    } else {
+      uiState.buildTool = null;
       state.paused = uiState.pausedBeforeBuild;
       if (!state.paused && state.speed === 0) state.speed = 1;
       syncSpeedButtons();
     }
+    updateBuildBarHighlights();
+  }
+
+  function setBuildTool(id) {
+    const nextTool = id || null;
+    if (nextTool && !uiState.buildMenuOpen) {
+      setBuildMenuOpen(true);
+    }
+    uiState.buildTool = nextTool;
 
     if (nextTool) {
       uiState.selectedBuildingId = null;
@@ -95,11 +118,32 @@
     _toastTimer = setTimeout(() => el.classList.remove('visible'), 2000);
   }
 
+  const BUILD_CATS = {
+    stream: 'water', delete_stream: 'water', bridge: 'water',
+    hut: 'living', healer_hut: 'living', bathhouse: 'living', depot: 'living',
+    sawmill: 'res', farm: 'res', field: 'res', kitchen: 'res', copal_collector: 'res', copal_mine: 'res',
+    shaman_hut: 'pyramid', altar: 'pyramid', crystal_bank: 'pyramid', shield_crystal: 'pyramid'
+  };
+
   function buildConstructionBar() {
     const bar = document.getElementById('build-bar');
+    const grid = document.getElementById('build-drawer-grid');
     bar.innerHTML = '';
+    if (grid) grid.innerHTML = '';
 
-    // Отдельная кнопка Древа технологий слева наравне с панелью строительства (как во Frostpunk)
+    // 1. Главная кнопка «🔨 Строительство» (открывает панель строительства и ставит игру на паузу)
+    const buildToggleBtn = document.createElement('button');
+    buildToggleBtn.id = 'btn-build-toggle';
+    buildToggleBtn.className = 'dock-btn';
+    buildToggleBtn.title = 'Открыть панель строительства (клавиша B · ставит игру на паузу)';
+    buildToggleBtn.innerHTML = `
+      <div class="dock-title">🔨 Строительство</div>
+      <div class="dock-sub" id="btn-build-sub">Клавиша B · Пауза</div>
+    `;
+    buildToggleBtn.addEventListener('click', () => setBuildMenuOpen(!uiState.buildMenuOpen));
+    bar.appendChild(buildToggleBtn);
+
+    // 2. Кнопка «🔮 Технологии» (Древо знаний Шамана)
     const techBtn = document.createElement('button');
     techBtn.id = 'btn-tech';
     techBtn.className = 'tech-bar-btn';
@@ -111,25 +155,34 @@
     techBtn.addEventListener('click', () => openTechModal());
     bar.appendChild(techBtn);
 
-    const sepLeft = document.createElement('div');
-    sepLeft.className = 'build-sep';
-    bar.appendChild(sepLeft);
+    // 3. Кнопка «📜 Скрижаль» (принятые решения и активные законы текущей партии)
+    const chrBtn = document.createElement('button');
+    chrBtn.id = 'btn-chronicle-modal';
+    chrBtn.className = 'dock-btn dock-chronicle';
+    chrBtn.title = 'Открыть Скрижаль Истории текущей партии (клавиша L)';
+    chrBtn.innerHTML = `
+      <div class="dock-title">📜 Скрижаль</div>
+      <div class="dock-sub" id="btn-chronicle-sub">Решений: 0</div>
+    `;
+    chrBtn.addEventListener('click', () => openChronicleModal());
+    bar.appendChild(chrBtn);
 
-    const order = ['stream', 'delete_stream', 'hut', 'depot', 'shaman_hut', 'altar', 'sawmill', 'farm', 'field', 'kitchen', 'copal_collector', 'copal_mine', 'bathhouse', 'crystal_bank', 'shield_crystal'];
-
+    // Наполняем всплывающую панель строительства (#build-drawer-grid)
+    const order = ['stream', 'delete_stream', 'bridge', 'hut', 'healer_hut', 'depot', 'shaman_hut', 'altar', 'sawmill', 'farm', 'field', 'kitchen', 'copal_collector', 'copal_mine', 'bathhouse', 'crystal_bank', 'shield_crystal'];
     for (const id of order) {
       const def = window.TWD_CONFIG.BUILDINGS[id];
       const btn = document.createElement('button');
       btn.className = 'build-btn';
       btn.dataset.id = id;
+      btn.dataset.cat = BUILD_CATS[id] || 'all';
       const costParts = [];
       if (def.cost.wood) costParts.push(`🪵${def.cost.wood}`);
       if (def.cost.copal) costParts.push(`🟡${def.cost.copal}`);
       if (def.cost.energy) costParts.push(`⚡${def.cost.energy}`);
-      const sizeTxt = (def.isStream || def.isDeleteStream) ? '' : ` ${def.spanW}×${def.spanH}`;
+      const sizeTxt = (def.isStream || def.isDeleteStream || def.isBridge) ? '' : ` ${def.spanW}×${def.spanH}`;
 
       btn.innerHTML = `
-        <div class="b-name">${def.isStream ? '💧 ' : def.isDeleteStream ? '🧹 ' : ''}${def.short}${def.needsWater ? ' 💧' : ''}</div>
+        <div class="b-name">${def.isStream ? '💧 ' : def.isDeleteStream ? '🧹 ' : def.isBridge ? '🌉 ' : ''}${def.short}${def.needsWater ? ' 💧' : ''}</div>
         <div class="b-cost">${costParts.length ? costParts.join(' ') : '+1🪵'}${sizeTxt}</div>
       `;
       btn.title = def.desc;
@@ -141,35 +194,62 @@
         }
         setBuildTool(uiState.buildTool === id ? null : id);
       });
-      bar.appendChild(btn);
+      if (grid) grid.appendChild(btn);
     }
 
-    const sep = document.createElement('div');
-    sep.className = 'build-sep';
-    bar.appendChild(sep);
-
+    // Загадочный кружочек «🔒???» (активация Атланта) — внутри панели строительства (категория «Пирамида и наука»)
     const atlasDef = window.TWD_CONFIG.BUILDINGS.atlas;
     const atlasBtn = document.createElement('button');
     atlasBtn.id = 'atlas-btn';
     atlasBtn.className = 'atlas-circle-btn';
+    atlasBtn.dataset.cat = 'pyramid';
     atlasBtn.title = `${atlasDef.desc} (Нужно: 🪵${atlasDef.cost.wood}, 🟡${atlasDef.cost.copal}, ⚡${atlasDef.cost.energy})`;
     atlasBtn.innerHTML = `<span class="atlas-q">???</span><span class="atlas-cost">🪵${atlasDef.cost.wood} 🟡${atlasDef.cost.copal} ⚡${atlasDef.cost.energy}</span>`;
     atlasBtn.addEventListener('click', () => {
       const res = S.tryBuild(state, 'atlas', M.CX, M.CY);
       if (!res.ok) showToast(res.reason);
+      else setBuildMenuOpen(false);
       updateUI();
     });
-    bar.appendChild(atlasBtn);
+    if (grid) grid.appendChild(atlasBtn);
+
+    // Вкладки категорий и кнопка закрытия панели строительства
+    document.querySelectorAll('.drawer-cat-btn').forEach(cBtn => {
+      cBtn.onclick = () => {
+        uiState.buildCategory = cBtn.dataset.cat || 'all';
+        document.querySelectorAll('.drawer-cat-btn').forEach(x => x.classList.toggle('active', x === cBtn));
+        updateBuildBarHighlights();
+      };
+    });
+    const closeDrawerBtn = document.getElementById('btn-drawer-close');
+    if (closeDrawerBtn) closeDrawerBtn.onclick = () => setBuildMenuOpen(false);
   }
 
   function updateBuildBarHighlights() {
+    const toggleBtn = document.getElementById('btn-build-toggle');
+    const toggleSub = document.getElementById('btn-build-sub');
+    if (toggleBtn) toggleBtn.classList.toggle('active', uiState.buildMenuOpen);
+    if (toggleSub) {
+      toggleSub.textContent = uiState.buildMenuOpen
+        ? (uiState.buildTool ? `Выбрано: ${window.TWD_CONFIG.BUILDINGS[uiState.buildTool]?.short || ''}` : 'Панель открыта · ⏸')
+        : 'Клавиша B · Пауза';
+    }
+    const chrSub = document.getElementById('btn-chronicle-sub');
+    if (chrSub) {
+      const lawsN = (state.chronicleLaws || []).length;
+      const questsN = (state.activeQuests || []).length;
+      chrSub.textContent = questsN > 0 ? `Решений: ${lawsN} · Квестов: ${questsN}` : `Решений: ${lawsN}`;
+    }
+
     document.querySelectorAll('.build-btn').forEach(btn => {
       const id = btn.dataset.id;
       const def = window.TWD_CONFIG.BUILDINGS[id];
       const unlocked = S.isBuildingUnlocked(state, id);
+      const catMatch = uiState.buildCategory === 'all' || btn.dataset.cat === uiState.buildCategory;
+      btn.style.display = catMatch ? '' : 'none';
       const nameEl = btn.querySelector('.b-name');
       if (nameEl) {
-        const prefix = !unlocked ? '🔒 ' : (def.isStream ? '💧 ' : def.isDeleteStream ? '🧹 ' : '');
+        const prefix = !unlocked ? '🔒 ' : (def.isStream ? '💧 ' : def.isDeleteStream ? '🧹 ' : def.isBridge ? '🌉 ' : '');
         nameEl.textContent = `${prefix}${def.short}${def.needsWater ? ' 💧' : ''}`;
       }
       if (!unlocked) {
@@ -185,6 +265,8 @@
     const atlasDef = window.TWD_CONFIG.BUILDINGS.atlas;
     const atlasBtn = document.getElementById('atlas-btn');
     if (atlasBtn) {
+      const atlasCatMatch = uiState.buildCategory === 'all' || uiState.buildCategory === 'pyramid';
+      atlasBtn.style.display = atlasCatMatch ? '' : 'none';
       const atlasUnlocked = S.isBuildingUnlocked(state, 'atlas');
       atlasBtn.classList.toggle('locked', !atlasUnlocked);
       atlasBtn.classList.toggle('ready', atlasUnlocked && S.canAfford(state, atlasDef.cost));
@@ -412,6 +494,20 @@
             <div class="insp-label">Жильцы: <b id="insp-b-residents">${residentsCount} / ${S.getBuildingHousing(b, state)}</b>${phase === 'sleep' ? ` · спят внутри: <b id="insp-b-sleepers">${sleepersCount}</b>` : ''}</div>
           </div>
         ` : ''}
+        ${(!b.constructing && b.typeId === 'healer_hut') ? (() => {
+          const hs = S.getHealerStatus ? S.getHealerStatus(b, state) : { patientsCount: 0, capacity: 0 };
+          const hasCopal = state.res.copal >= 0.2;
+          return `<div class="insp-section">
+            <div class="insp-label">🩹 Пациенты: <b id="insp-hh-beds">${hs.patientsCount} / ${hs.capacity}</b> коек · ${hasCopal ? '<span style="color:#6ee7b7">Копал (×3.0)</span>' : '<span style="color:#fde68a">Без Копала (×1.6)</span>'}</div>
+          </div>`;
+        })() : ''}
+        ${(!b.constructing && (b.typeId === 'sawmill' || b.typeId === 'copal_collector' || b.typeId === 'altar')) ? (() => {
+          const logi = S.getLogisticsEstimate ? S.getLogisticsEstimate(b, state) : null;
+          if (!logi) return '';
+          return `<div class="insp-section">
+            <div class="insp-label">📡 Логистика: плечо <b>~${logi.distPx} м</b> · выработка <b>~${logi.perHour} ${logi.unit}</b> <span style="opacity:.7">(${logi.perWorkerHour}/раб)</span></div>
+          </div>`;
+        })() : ''}
         ${(!b.constructing && b.typeId === 'sawmill') ? (() => {
           const sm = S.getSawmillStatus(b, state);
           return `<div class="insp-section">
@@ -845,9 +941,14 @@
     if (alertBtn) {
       alertBtn.classList.toggle('hidden', !state.activeEvent);
       if (state.activeEvent) {
-        alertBtn.textContent = state.activeEvent.kind === 'story' ? '✦' : '!';
+        alertBtn.textContent = (state.activeEvent.kind === 'story' || state.activeEvent.kind === 'dialogue') ? '✦' : '!';
         alertBtn.title = state.activeEvent.title || 'Новое событие на плато!';
       }
+    }
+    renderQuestTracker();
+    if (state.techNotice) {
+      showTechToast(state.techNotice);
+      state.techNotice = null;
     }
     if (state.activeEvent && state.activeEvent.autoOpen && !state.gameOver && !state.victory && !state.atlasCutscene.active) {
       const evModal = document.getElementById('event-modal');
@@ -958,8 +1059,15 @@
   canvas.addEventListener('contextmenu', (e) => {
     e.preventDefault();
     if (uiState.panDidMove) { uiState.panDidMove = false; return; }
-    setBuildTool(null);
+    if (uiState.buildMenuOpen || uiState.buildTool) setBuildMenuOpen(false);
   });
+  const drawerEl = document.getElementById('build-drawer');
+  if (drawerEl) {
+    drawerEl.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      if (uiState.buildMenuOpen) setBuildMenuOpen(false);
+    });
+  }
 
   canvas.addEventListener('mousedown', (e) => {
     if (e.button === 1 || (e.button === 2 && uiState.cam.zoom > 1.02)) {
@@ -985,7 +1093,7 @@
     if (uiState.buildTool === 'stream' || uiState.buildTool === 'delete_stream' || uiState.buildTool === 'field') return; // уже обработано в mousedown
 
     if (uiState.buildTool) {
-      const res = S.tryBuild(state, uiState.buildTool, pos.x, pos.y);
+      const res = S.tryBuild(state, uiState.buildTool, pos.x, pos.y, Boolean(uiState.buildRotated));
       if (!res.ok) showToast(res.reason + ' (ПКМ / Esc — отмена)');
       else if (res.building) {
         uiState.selectedBuildingId = res.building.id;
@@ -999,11 +1107,21 @@
       return;
     }
 
+    // Клик по пульсирующему маркеру ! / ✦ над челиком или зданием сразу открывает диалог
+    const evPin = S.getActiveEventWorldPos ? S.getActiveEventWorldPos(state) : null;
+    if (evPin && (Math.hypot(pos.x - evPin.x, pos.y - (evPin.y - 20)) <= 16 || Math.hypot(pos.x - evPin.x, pos.y - evPin.y) <= 14)) {
+      openActiveEventModal();
+      return;
+    }
+
     if (Math.hypot(pos.x - M.CX, pos.y - M.CY) <= M.PYRAMID_RADIUS) {
       uiState.selectedPyramid = true; uiState.selectedBuildingId = null; uiState.selectedPileId = null; uiState.selectedFeatureId = null; uiState.selectedFeatureId = null;
       renderInspector(); return;
     }
-    const hitPile = state.piles.find(p => Math.hypot(pos.x - p.x, pos.y - p.y) <= 16);
+    const hitPile = state.piles.find(p =>
+      Math.hypot(pos.x - p.x, pos.y - p.y) <= 16 ||
+      (p.cells && p.cells.some(c => Math.hypot(pos.x - c.x, pos.y - c.y) <= 13))
+    );
     if (hitPile) {
       uiState.selectedPileId = hitPile.id; uiState.selectedBuildingId = null; uiState.selectedFeatureId = null; uiState.selectedPyramid = false;
       renderInspector(); return;
@@ -1052,7 +1170,7 @@
     btn.addEventListener('click', () => {
       const sp = Number(btn.dataset.speed);
       state.speed = sp; state.paused = (sp === 0);
-      if (uiState.buildTool) uiState.pausedBeforeBuild = state.paused;
+      if (uiState.buildMenuOpen) uiState.pausedBeforeBuild = state.paused;
       syncSpeedButtons();
     });
   });
@@ -1060,18 +1178,30 @@
   window.addEventListener('keydown', (e) => {
     const techModal = document.getElementById('tech-modal');
     const techOpen = techModal && !techModal.classList.contains('hidden');
+    const chrModal = document.getElementById('chronicle-modal');
+    const chrOpen = chrModal && !chrModal.classList.contains('hidden');
     const evModal = document.getElementById('event-modal');
     const evOpen = evModal && !evModal.classList.contains('hidden');
-    if (e.code === 'Space' && !techOpen && !evOpen) {
+    if (e.code === 'Space' && !techOpen && !evOpen && !chrOpen) {
       e.preventDefault(); state.paused = !state.paused; if (!state.paused && state.speed === 0) state.speed = 1;
-      if (uiState.buildTool) uiState.pausedBeforeBuild = state.paused;
+      if (uiState.buildMenuOpen) uiState.pausedBeforeBuild = state.paused;
       syncSpeedButtons();
     } else if (e.code === 'Escape') {
       if (evOpen && _eventModalMode === 'sacrifice') closeEventModal(false);
-      else if (evOpen && state.activeEvent && state.activeEvent.kind === 'story') closeEventModal(true);
+      else if (evOpen && state.activeEvent && (state.activeEvent.kind === 'story' || state.activeEvent.kind === 'intro')) closeEventModal(true);
+      else if (chrOpen) closeChronicleModal();
       else if (techOpen) closeTechModal();
-      else setBuildTool(null);
-    } else if (e.code === 'KeyT' && !evOpen && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      else if (uiState.buildTool) setBuildTool(null);
+      else if (uiState.buildMenuOpen) setBuildMenuOpen(false);
+    } else if (e.code === 'KeyR' && uiState.buildTool && !evOpen && !techOpen && !chrOpen && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      uiState.buildRotated = !uiState.buildRotated;
+      showToast(uiState.buildRotated ? '↻ Поворот здания: поперёк кольца' : '↻ Поворот здания: вдоль кольца');
+    } else if (e.code === 'KeyB' && !evOpen && !techOpen && !chrOpen && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      setBuildMenuOpen(!uiState.buildMenuOpen);
+    } else if (e.code === 'KeyL' && !evOpen && !techOpen && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (chrOpen) closeChronicleModal();
+      else openChronicleModal();
+    } else if (e.code === 'KeyT' && !evOpen && !chrOpen && !e.ctrlKey && !e.metaKey && !e.altKey) {
       if (techOpen) closeTechModal();
       else openTechModal();
     } else if (e.code === 'Digit0' || e.code === 'Numpad0') { uiState.cam.zoom = 1; uiState.cam.x = 0; uiState.cam.y = 0; }
@@ -1572,6 +1702,66 @@
     }
   }
 
+  // Модалка Скрижали Истории текущей партии (принятые законы + активные квесты)
+  let _pausedBeforeChronicle = false;
+  function openChronicleModal() {
+    const modal = document.getElementById('chronicle-modal');
+    if (!modal) return;
+    _pausedBeforeChronicle = state.paused;
+    state.paused = true;
+    syncSpeedButtons();
+
+    const body = document.getElementById('chronicle-modal-body');
+    const laws = state.chronicleLaws || [];
+    const quests = window.TWDNarrative ? window.TWDNarrative.getActiveQuestsView(state) : [];
+
+    let html = `<div class="insp-label" style="font-weight:700; color:#fde68a; margin-bottom:8px;">⚖️ Принятые эдикты и шрамы (${laws.length})</div>`;
+    if (laws.length === 0) {
+      html += `<div style="font-size:12.5px; color:#a8a29e; padding:10px 12px; background:#241f1c; border-radius:6px; margin-bottom:14px;">
+        Племя ещё не выбило ни одного закона на Скрижали. Решения будут появляться сами по ходу кризисов и диалогов (можно также нажать «📜 Диалог» в панели «⚙ Баланс»).
+      </div>`;
+    } else {
+      html += laws.map(l => `
+        <div class="chronicle-law-item">
+          <div class="chronicle-law-title">📜 ${l.label} <span style="font-weight:400; color:#a8a29e; font-size:11px;">· ${l.title}</span></div>
+          <div class="chronicle-law-desc">${l.desc}</div>
+        </div>
+      `).join('');
+    }
+
+    html += `<div class="insp-label" style="font-weight:700; color:#5eead4; margin:14px 0 8px;">📌 Активные задания и обещания (${quests.length})</div>`;
+    if (quests.length === 0) {
+      html += `<div style="font-size:12px; color:#a8a29e;">Сейчас нет активных обещаний.</div>`;
+    } else {
+      html += quests.map(q => `
+        <div class="chronicle-law-item" style="border-left-color:${q.speakerColor};">
+          <div class="chronicle-law-title">${q.speakerIcon} ${q.title} <span style="float:right; color:#fca5a5;">${q.totalHours > 0 ? '⏳ ' + Math.max(0, Math.ceil(q.remainingHours)) + 'ч' : '✦ Сюжет'}</span></div>
+          <div class="chronicle-law-desc">${q.goalText} — <b>${q.progressLabel}</b></div>
+        </div>
+      `).join('');
+    }
+
+    body.innerHTML = html;
+    modal.classList.remove('hidden');
+  }
+
+  function closeChronicleModal() {
+    const modal = document.getElementById('chronicle-modal');
+    if (!modal || modal.classList.contains('hidden')) return;
+    modal.classList.add('hidden');
+    if (!uiState.buildMenuOpen) {
+      state.paused = _pausedBeforeChronicle;
+      if (!state.paused && state.speed === 0) state.speed = 1;
+      syncSpeedButtons();
+    }
+    updateUI();
+  }
+
+  const btnChrClose = document.getElementById('btn-chronicle-close');
+  if (btnChrClose) btnChrClose.addEventListener('click', () => closeChronicleModal());
+  const chrModalEl = document.getElementById('chronicle-modal');
+  if (chrModalEl) chrModalEl.addEventListener('click', e => { if (e.target === chrModalEl) closeChronicleModal(); });
+
   const btnTechClose = document.getElementById('btn-tech-close');
   if (btnTechClose) btnTechClose.addEventListener('click', () => closeTechModal());
   const techModalEl = document.getElementById('tech-modal');
@@ -1607,19 +1797,63 @@
     _eventModalMode = 'active';
     state.paused = true;
     syncSpeedButtons();
+    const txtEl = document.getElementById('event-text');
     document.getElementById('event-title').textContent = ev.title;
-    document.getElementById('event-text').textContent = ev.text;
     const box = document.getElementById('event-choices');
     box.innerHTML = '';
 
-    if (ev.kind === 'story') {
+    if (ev.kind === 'dialogue' && ev.scene && window.TWDNarrative) {
+      const sc = ev.scene;
+      const speakers = window.TWDNarrative.SPEAKERS;
+      txtEl.innerHTML = `<div class="dlg-thread">${sc.dialogue.map(line => {
+        const sp = speakers[line.speaker] || speakers.kana;
+        return `<div class="dlg-line" style="border-left-color:${sp.color};">
+          <div class="dlg-head" style="color:${sp.color};">${sp.icon} ${sp.name} <span class="dlg-role">· ${sp.role}</span></div>
+          <div class="dlg-body">«${line.text}»</div>
+        </div>`;
+      }).join('')}</div>`;
+      for (const ch of sc.choices) {
+        const btn = document.createElement('button');
+        btn.className = 'action-btn cyan-btn';
+        btn.innerHTML = `<b>${ch.label}</b><br/><small>${ch.desc}</small>`;
+        btn.addEventListener('click', () => {
+          window.TWDNarrative.applySceneChoice(state, sc, ch, S);
+          renderChronicleLawsStrip();
+          renderQuestTracker();
+    if (state.techNotice) {
+      showTechToast(state.techNotice);
+      state.techNotice = null;
+    }
+          closeEventModal(true);
+        });
+        box.appendChild(btn);
+      }
+    } else if (ev.kind === 'story' || ev.kind === 'intro') {
+      txtEl.textContent = ev.text || '';
       const btnOk = document.createElement('button');
       btnOk.className = 'action-btn cyan-btn';
       btnOk.style.textAlign = 'center';
       btnOk.innerHTML = `<b>${ev.cta || 'Продолжить'}</b>`;
-      btnOk.addEventListener('click', () => { closeEventModal(true); });
+      btnOk.addEventListener('click', () => {
+        if (ev.kind === 'intro') _pausedBeforeEvent = false;
+        closeEventModal(true);
+      });
       box.appendChild(btnOk);
+    } else if (ev.kind === 'chronicle' && Array.isArray(ev.choices)) {
+      txtEl.textContent = ev.text || '';
+      for (const ch of ev.choices) {
+        const btn = document.createElement('button');
+        btn.className = 'action-btn cyan-btn';
+        btn.innerHTML = `<b>${ch.label}</b><br/><small>${ch.desc}</small>`;
+        btn.addEventListener('click', () => {
+          S.applyChronicleChoice(state, ev.chronicleId, ev.title, ch);
+          renderChronicleLawsStrip();
+          closeEventModal(true);
+        });
+        box.appendChild(btn);
+      }
     } else {
+      txtEl.textContent = ev.text || '';
       const btnRest = document.createElement('button');
       btnRest.className = 'action-btn cyan-btn';
       btnRest.innerHTML = '<b>Дать ему отлежаться</b><br/><small>Житель не работает ~14 часов, потом вернётся в строй</small>';
@@ -1743,7 +1977,60 @@
   const dbgTechs = document.getElementById('dbg-unlock-techs');
   if (dbgTechs) dbgTechs.addEventListener('click', () => { S.unlockAllTechs(state); renderInspector(); updateUI(); });
 
-  resizeCanvas(); buildConstructionBar(); buildEraTimeline(); renderInspector(); updateUI();
+  function renderChronicleLawsStrip() {
+    const el = document.getElementById('chronicle-laws-strip');
+    if (!el) return;
+    const laws = state.chronicleLaws || [];
+    el.innerHTML = laws.map(l => `<span title="${l.desc}" style="font-size:10px; padding:2px 6px; border-radius:4px; background:rgba(217,119,6,0.2); border:1px solid rgba(245,158,11,0.5); color:#fde68a;">📜 ${l.label}</span>`).join('');
+  }
+
+  let _techToastTimer = null;
+  function showTechToast(notice) {
+    const el = document.getElementById('tech-toast');
+    if (!el || !notice) return;
+    document.getElementById('tech-toast-title').textContent = `🔮 Расшифровано: «${notice.name}»`;
+    document.getElementById('tech-toast-sub').textContent = notice.extra || '';
+    el.classList.add('visible');
+    clearTimeout(_techToastTimer);
+    _techToastTimer = setTimeout(() => el.classList.remove('visible'), 5200);
+  }
+
+  function renderQuestTracker() {
+    const el = document.getElementById('quest-tracker');
+    if (!el || !window.TWDNarrative) return;
+    const quests = window.TWDNarrative.getActiveQuestsView(state);
+    if (!quests.length) { el.innerHTML = ''; return; }
+    el.innerHTML = quests.map(q => {
+      const timeStr = q.totalHours > 0 ? `⏳ ${Math.max(0, Math.ceil(q.remainingHours))}ч` : '✦ Цель';
+      return `<div class="quest-card" style="border-left-color:${q.speakerColor};">
+        <div class="quest-head"><span>${q.speakerIcon} ${q.title}</span><span class="quest-timer">${timeStr}</span></div>
+        <div class="quest-prog">${q.progressLabel}</div>
+        <div class="quest-bar"><div class="quest-bar-fill" style="width:${q.pct}%;"></div></div>
+      </div>`;
+    }).join('');
+  }
+
+  const dbgNextScene = document.getElementById('dbg-next-scene');
+  if (dbgNextScene) {
+    dbgNextScene.addEventListener('click', () => {
+      if (window.TWDNarrative && window.TWDNarrative.triggerNextSceneDebug(state, S)) {
+        openActiveEventModal();
+      } else {
+        showToast('Все 14 сюжетных и кризисных сцен уже просмотрены!');
+      }
+    });
+  }
+
+  document.querySelectorAll('.dbg-w-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.weatherOverride = btn.dataset.w || null;
+      document.querySelectorAll('.dbg-w-btn').forEach(b => b.classList.toggle('primary', b === btn));
+      S.addLog(state, `[ТЕСТ] Погода: ${S.getCurrentEra(state).cataclysmLabel}.`, 'info');
+      updateUI();
+    });
+  });
+
+  resizeCanvas(); buildConstructionBar(); buildEraTimeline(); renderChronicleLawsStrip(); renderInspector(); updateUI();
   let lastTs = performance.now(), uiAccum = 0;
   function loop(ts) {
     const dt = Math.min(0.1, (ts - lastTs) / 1000); lastTs = ts;

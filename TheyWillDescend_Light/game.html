@@ -377,25 +377,118 @@
     .hidden { display: none !important; }
 
     /* Нижняя панель строительства */
-    #build-bar {
-      background: #1c1917;
-      border-top: 1px solid #3a322c;
-      padding: 6px 10px;
+    /* Нижний главный док (в стиле Frostpunk: 4 крупные кнопки + всплывающая панель строительства) */
+    #bottom-dock-wrap {
+      position: relative;
+      z-index: 25;
+    }
+    #build-drawer {
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 8px);
+      transform: translateX(-50%);
+      width: min(980px, calc(100vw - 32px));
+      background: rgba(20, 17, 15, 0.96);
+      border: 1.5px solid #57534e;
+      border-top: 2px solid #f59e0b;
+      border-radius: 10px;
+      padding: 10px 12px 12px;
+      box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(8px);
+      z-index: 30;
+    }
+    .drawer-head {
       display: flex;
       align-items: center;
-      justify-content: safe center;
-      gap: 6px;
-      overflow-x: auto;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 9px;
+      padding-bottom: 7px;
+      border-bottom: 1px solid #3a322c;
     }
+    .drawer-cats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .drawer-cat-btn {
+      background: #292524;
+      color: #d6d3d1;
+      border: 1px solid #44403c;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .drawer-cat-btn:hover { border-color: #fbbf24; color: #fef3c7; }
+    .drawer-cat-btn.active {
+      background: #78350f;
+      border-color: #f59e0b;
+      color: #fef3c7;
+    }
+    .drawer-pause-pill {
+      font-size: 11px;
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.38);
+      border-radius: 5px;
+      padding: 3px 8px;
+      white-space: nowrap;
+    }
+    #build-drawer-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+    }
+
+    #build-bar {
+      background: linear-gradient(180deg, #1f1b18 0%, #141210 100%);
+      border-top: 1.5px solid #44403c;
+      padding: 7px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .dock-btn {
+      background: linear-gradient(180deg, #2b2623 0%, #1c1917 100%);
+      color: #f5f5f4;
+      border: 1.5px solid #57534e;
+      border-radius: 9px;
+      padding: 7px 16px;
+      min-width: 148px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.14s;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 4px 12px rgba(0,0,0,0.45);
+    }
+    .dock-btn:hover { border-color: #fbbf24; transform: translateY(-1px); }
+    .dock-btn.active {
+      background: linear-gradient(180deg, #78350f 0%, #451a03 100%);
+      border-color: #fbbf24;
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.42);
+    }
+    .dock-btn.dock-chronicle {
+      background: linear-gradient(180deg, #2e241b 0%, #1c1611 100%);
+      border-color: #a16207;
+    }
+    .dock-btn.dock-chronicle:hover { border-color: #fde047; }
+    .dock-title { font-size: 13px; font-weight: 700; letter-spacing: 0.2px; }
+    .dock-sub { font-size: 10.5px; color: #a8a29e; margin-top: 2px; }
+    .dock-btn.active .dock-sub { color: #fde68a; }
+
     .build-btn {
       background: #292524;
       color: #f5f5f4;
       border: 1px solid #57534e;
       border-radius: 7px;
-      padding: 5px 8px;
+      padding: 6px 9px;
       cursor: pointer;
       text-align: center;
-      min-width: 68px;
+      min-width: 82px;
       flex-shrink: 0;
       transition: transform 0.08s, border-color 0.1s;
     }
@@ -410,7 +503,33 @@
     }
     .build-btn.locked:hover { border-color: #2dd4bf; opacity: 0.78; }
     .b-name { font-size: 11.5px; font-weight: 600; white-space: nowrap; }
-    .b-cost { font-size: 10.5px; color: #d6d3d1; margin-top: 2px; white-space: nowrap; }
+    .b-cost { font-size: 10px; color: #d6d3d1; margin-top: 2px; white-space: nowrap; }
+
+    /* Модалка Скрижали Истории текущей партии */
+    #chronicle-modal {
+      position: fixed; inset: 0; background: rgba(10, 9, 8, 0.78);
+      display: flex; align-items: center; justify-content: center; z-index: 46;
+    }
+    .chronicle-panel {
+      background: #1a1715;
+      border: 2px solid #b45309;
+      border-radius: 11px;
+      padding: 18px 22px;
+      width: min(620px, 94vw);
+      max-height: 82vh;
+      overflow-y: auto;
+      box-shadow: 0 16px 48px rgba(0,0,0,0.75);
+    }
+    .chronicle-law-item {
+      background: #241f1c;
+      border: 1px solid #44403c;
+      border-left: 3px solid #f59e0b;
+      border-radius: 6px;
+      padding: 9px 12px;
+      margin-bottom: 8px;
+    }
+    .chronicle-law-title { font-size: 12.5px; font-weight: 700; color: #fde68a; }
+    .chronicle-law-desc { font-size: 11.5px; color: #d6d3d1; margin-top: 3px; }
 
     /* Отдельная кнопка Древа технологий в нижней панели (наравне со строительством) */
     .tech-bar-btn {
@@ -823,18 +942,80 @@
     }
 
     /* Диалоговое окно события */
+    #tech-toast {
+      position: absolute;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background: linear-gradient(180deg, rgba(19, 78, 74, 0.96) 0%, rgba(15, 41, 40, 0.96) 100%);
+      border: 1.5px solid #2dd4bf;
+      border-radius: 9px;
+      padding: 10px 18px;
+      color: #ccfbf1;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65), 0 0 18px rgba(45, 212, 191, 0.35);
+      z-index: 35;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      max-width: 420px;
+    }
+    #tech-toast.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    #tech-toast-title { font-size: 13.5px; font-weight: 700; color: #5eead4; }
+    #tech-toast-sub { font-size: 11.5px; color: #e7e5e4; margin-top: 2px; }
+
     #event-modal {
       position: fixed; inset: 0; background: rgba(12, 10, 9, 0.72);
       display: flex; align-items: center; justify-content: center; z-index: 45;
     }
     .event-card {
       background: #1c1917; border: 2px solid #f59e0b; border-radius: 10px;
-      padding: 18px 22px; max-width: 390px; width: 92%;
+      padding: 18px 22px; max-width: 470px; width: 94%;
       box-shadow: 0 12px 36px rgba(0,0,0,0.65);
     }
-    .event-card h3 { font-size: 16px; color: #fde68a; margin-bottom: 8px; }
+    .event-card h3 { font-size: 16px; color: #fde68a; margin-bottom: 10px; }
     .event-card p { font-size: 13px; color: #e7e5e4; line-height: 1.45; margin-bottom: 14px; }
     .event-choices { display: flex; flex-direction: column; gap: 7px; }
+    .dlg-thread { display: flex; flex-direction: column; gap: 9px; margin-bottom: 14px; }
+    .dlg-line {
+      background: rgba(28, 25, 23, 0.9);
+      border-left: 3px solid #f59e0b;
+      padding: 8px 11px;
+      border-radius: 0 6px 6px 0;
+    }
+    .dlg-head { font-size: 11px; font-weight: 700; margin-bottom: 3px; display: flex; gap: 6px; align-items: baseline; }
+    .dlg-role { font-size: 10px; font-weight: 400; color: #a8a29e; }
+    .dlg-body { font-size: 12.5px; color: #f5f5f4; line-height: 1.45; }
+
+    /* Трекер активных квестов-обещаний на карте */
+    #quest-tracker {
+      position: absolute;
+      top: 14px;
+      left: 68px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 20;
+      pointer-events: none;
+      max-width: 248px;
+    }
+    .quest-card {
+      background: rgba(20, 17, 15, 0.88);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      border-left: 3px solid #f59e0b;
+      border-radius: 6px;
+      padding: 7px 10px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.5);
+      backdrop-filter: blur(4px);
+    }
+    .quest-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 700; color: #fde68a; }
+    .quest-timer { font-family: monospace; font-size: 10.5px; color: #fca5a5; white-space: nowrap; }
+    .quest-prog { font-size: 10.5px; color: #d6d3d1; margin-top: 3px; }
+    .quest-bar { height: 3px; background: rgba(255,255,255,0.12); border-radius: 2px; margin-top: 4px; overflow: hidden; }
+    .quest-bar-fill { height: 100%; background: #2dd4bf; transition: width 0.25s ease; }
 
     .build-sep { width: 2px; height: 38px; background: #44403c; margin: 0 6px; }
 
@@ -959,7 +1140,9 @@
         </div>
       </div>
       <button id="event-alert-btn" class="hidden" title="Новое событие на плато!">!</button>
-      <div id="pop-badge" title="Население (свободные, дети, бунт)">👥 <b id="res-pop">30</b></div>
+      <div id="quest-tracker"></div>
+      <div id="pop-badge" title="Население (свободные, дети, бунт)">👥 <b id="res-pop">22</b></div>
+      <div id="tech-toast"><div id="tech-toast-title"></div><div id="tech-toast-sub"></div></div>
       <div id="canvas-toast"></div>
     </div>
 
@@ -1000,18 +1183,60 @@
           <button id="dbg-give-res" class="mini-btn">+Ресурсы</button>
           <button id="dbg-next-day" class="mini-btn">+1 День</button>
           <button id="dbg-unlock-techs" class="mini-btn">🔓 Техи</button>
+          <button id="dbg-next-scene" class="mini-btn">📜 Диалог</button>
+        </div>
+        <div class="dbg-row" style="margin-top:6px; flex-wrap:wrap; gap:4px;">
+          <span style="width:100%; font-size:10px; color:#a8a29e;">Погода (тест):</span>
+          <button class="mini-btn dbg-w-btn" data-w="">Авто</button>
+          <button class="mini-btn dbg-w-btn" data-w="calm">Тихо</button>
+          <button class="mini-btn dbg-w-btn" data-w="heatwave">🔥 Жар</button>
+          <button class="mini-btn dbg-w-btn" data-w="rockfall">☄️ Камни</button>
+          <button class="mini-btn dbg-w-btn" data-w="acid_rain">☣️ Дождь</button>
         </div>
       </div>
 
       <div class="panel-card" style="flex:1; display:flex; flex-direction:column;">
         <div class="insp-label" style="font-weight:700;">📜 Хроника плато</div>
+        <div id="chronicle-laws-strip" style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:6px;"></div>
         <div id="event-log"></div>
       </div>
     </div>
   </div>
 
-  <!-- Нижняя панель строительства -->
-  <div id="build-bar"></div>
+  <!-- Нижний главный док в стиле Frostpunk + всплывающая панель строительства -->
+  <div id="bottom-dock-wrap">
+    <div id="build-drawer" class="hidden">
+      <div class="drawer-head">
+        <div class="drawer-cats" id="build-drawer-cats">
+          <button class="drawer-cat-btn active" data-cat="all">Все</button>
+          <button class="drawer-cat-btn" data-cat="water">💧 Вода и мосты</button>
+          <button class="drawer-cat-btn" data-cat="living">🏠 Быт и медицина</button>
+          <button class="drawer-cat-btn" data-cat="res">🪵 Ресурсы и еда</button>
+          <button class="drawer-cat-btn" data-cat="pyramid">🔺 Пирамида и наука</button>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="drawer-pause-pill">⏸ Режим стройки · Пауза</span>
+          <button id="btn-drawer-close" class="sp-btn" title="Закрыть (Esc / B)">✕</button>
+        </div>
+      </div>
+      <div id="build-drawer-grid"></div>
+    </div>
+    <div id="build-bar"></div>
+  </div>
+
+  <!-- Модалка Скрижали Истории текущей партии -->
+  <div id="chronicle-modal" class="hidden">
+    <div class="chronicle-panel">
+      <div class="tech-header" style="margin-bottom:12px;">
+        <h3>📜 Скрижаль Истории · Принятые решения</h3>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <a href="chronicle.html" target="_blank" class="sp-btn" style="text-decoration:none;">↗ Древо (24 узла)</a>
+          <button id="btn-chronicle-close" class="sp-btn">✕ Закрыть (Esc)</button>
+        </div>
+      </div>
+      <div id="chronicle-modal-body"></div>
+    </div>
+  </div>
 
   <!-- Модалка события (диалог) -->
   <div id="event-modal" class="hidden">
@@ -1052,6 +1277,7 @@
 
   <script src="config.js"></script>
   <script src="map.js"></script>
+  <script src="narrative.js"></script>
   <script src="simulation.js"></script>
   <script src="renderer.js"></script>
   <script src="ui.js"></script>

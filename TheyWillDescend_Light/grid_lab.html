@@ -20,27 +20,170 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 12px;
       min-width: 0;
+      position: relative;
+      overflow: hidden;
+      background: #12100e;
     }
     canvas {
-      max-width: 100%;
-      max-height: 100%;
-      aspect-ratio: 1 / 1;
-      border-radius: 50%;
-      box-shadow: 0 0 42px rgba(234, 88, 12, 0.25);
+      width: 100%;
+      height: 100%;
+      display: block;
     }
     #panel {
-      width: 340px;
+      width: min(650px, 47vw);
       background: #1c1917;
       border-left: 1px solid #3a322c;
-      padding: 14px;
+      padding: 12px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 10px;
+      align-content: start;
+      overflow-y: auto;
+      font-size: 12px;
+      scrollbar-color: #44403c #141210;
+      scrollbar-width: thin;
+    }
+    #panel::-webkit-scrollbar { width: 7px; }
+    #panel::-webkit-scrollbar-track { background: #141210; }
+    #panel::-webkit-scrollbar-thumb { background: #44403c; border-radius: 4px; }
+    #panel::-webkit-scrollbar-thumb:hover { background: #57534e; }
+    .sizes-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 5px 12px;
+    }
+    .size-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11.5px;
+      padding: 4px 7px;
+      background: #1a1715;
+      border: 1px solid #312b26;
+      border-radius: 6px;
+    }
+    .size-item-lbl {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: #e7e5e4;
+    }
+    .variant-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .var-btn {
+      background: #1a1715;
+      color: #e7e5e4;
+      border: 1px solid #44403c;
+      border-radius: 7px;
+      padding: 6px 8px;
+      text-align: left;
+      cursor: pointer;
       display: flex;
       flex-direction: column;
-      gap: 12px;
-      overflow-y: auto;
-      font-size: 12.5px;
+      gap: 2px;
+      transition: border-color 0.15s, background 0.15s;
     }
+    .var-btn:hover { background: #2c2622; border-color: #fbbf24; }
+    .var-btn.active { background: rgba(2, 132, 199, 0.25); border-color: #38bdf8; }
+    .var-btn b { font-size: 11.5px; color: #fef3c7; }
+    .var-btn.active b { color: #bae6fd; }
+    .var-btn span { font-size: 10px; color: #a8a29e; line-height: 1.25; }
+    .span-2 { grid-column: 1 / -1; }
+    .bar-row { display: flex; align-items: center; gap: 6px; font-size: 11px; margin-bottom: 4px; }
+    .bar-lbl { width: 26px; font-weight: 700; color: #d6d3d1; }
+    .bar-track { flex: 1; height: 10px; background: #141210; border-radius: 4px; overflow: hidden; display: flex; border: 1px solid #3a322c; }
+    .bar-val { width: 54px; text-align: right; font-variant-numeric: tabular-nums; color: #a8a29e; font-size: 10.5px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .kpi-box { background: #171412; border: 1px solid #3a322c; border-radius: 6px; padding: 6px 8px; text-align: center; }
+    .kpi-num { font-size: 15px; font-weight: 700; color: #38bdf8; font-variant-numeric: tabular-nums; }
+    .kpi-cap { font-size: 10px; color: #a8a29e; margin-top: 2px; }
+
+    /* Полноэкранная модалка «📊 Аналитика» */
+    #analytics-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 9, 8, 0.84);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+      padding: 18px;
+      backdrop-filter: blur(6px);
+    }
+    #analytics-modal.hidden { display: none; }
+    .an-shell {
+      background: #1a1715;
+      border: 1.5px solid #57534e;
+      border-top: 2.5px solid #38bdf8;
+      border-radius: 12px;
+      width: min(1160px, 96vw);
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 18px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78);
+    }
+    .an-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #3a322c;
+    }
+    .an-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      background: #24201d;
+      border: 1px solid #3a322c;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 12px;
+    }
+    .an-ctrl { display: inline-flex; align-items: center; gap: 6px; }
+    .an-ctrl select, .an-ctrl input[type="number"] {
+      background: #141210;
+      color: #fde68a;
+      border: 1px solid #57534e;
+      border-radius: 5px;
+      padding: 3px 6px;
+      font-size: 12px;
+      width: 64px;
+    }
+    .an-grid-2 {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 12px;
+    }
+    .an-box {
+      background: #221e1b;
+      border: 1px solid #3a322c;
+      border-radius: 9px;
+      padding: 12px 14px;
+    }
+    .an-box h3 { font-size: 13px; color: #fde68a; margin-bottom: 8px; }
+    .an-verdict {
+      padding: 8px 12px;
+      border-radius: 7px;
+      font-size: 12px;
+      line-height: 1.4;
+      border: 1px solid #44403c;
+      background: #171412;
+    }
+    .an-verdict.ok { border-color: #22c55e; background: rgba(22, 101, 52, 0.22); color: #bbf7d0; }
+    .an-verdict.warn { border-color: #f59e0b; background: rgba(180, 83, 9, 0.22); color: #fde68a; }
+    .an-verdict.bad { border-color: #ef4444; background: rgba(153, 27, 27, 0.28); color: #fecaca; }
+    .an-svg { width: 100%; height: 190px; display: block; background: #141210; border: 1px solid #3a322c; border-radius: 7px; }
+    @media (max-width: 860px) { .an-grid-2 { grid-template-columns: 1fr; } }
     h1 { font-size: 15px; color: #fef3c7; }
     .sub { font-size: 11.5px; color: #a8a29e; line-height: 1.35; }
     .card {
@@ -106,13 +249,55 @@
   </div>
 
   <div id="panel">
-    <div style="display:flex; gap:6px;">
-      <a href="index.html" class="btn" style="text-decoration:none; text-align:center; padding:6px 10px;">← Портал</a>
-      <a id="link-back-game" href="game.html" class="btn active" style="text-decoration:none; text-align:center; padding:6px 10px; flex:1;">Применить и в игру →</a>
+    <div class="span-2" style="display:flex; gap:6px; align-items:center;">
+      <a href="index.html" class="btn" style="text-decoration:none; text-align:center; padding:6px 9px;">← Портал</a>
+      <div style="flex:1;">
+        <h1>🧭 Лаборатория и Редактор сетки</h1>
+      </div>
+      <button id="btn-open-analytics" class="btn" style="border-color:#38bdf8; color:#bae6fd; padding:6px 10px; font-weight:700;">📊 Аналитика</button>
+      <a id="link-back-game" href="game.html" class="btn active" style="text-decoration:none; text-align:center; padding:6px 11px;">В игру →</a>
     </div>
-    <div>
-      <h1>🧭 Лаборатория плотности сетки</h1>
-      <div class="sub">Крути число секторов на каждом поясе и смотри вживую, как выравнивается размер ячеек и эталонных зданий.</div>
+
+    <div class="card span-2" style="border-color:#0284c7; background:linear-gradient(180deg, rgba(14,165,233,0.08), #24201d);">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div class="card-title">🧪 6 вариантов плотности сетки и застройки (кликай и сравнивай!)</div>
+        <span style="font-size:10.5px; color:#7dd3fc;">27 типов зданий</span>
+      </div>
+      <div class="variant-grid" id="variant-presets"></div>
+      <div id="variant-desc" class="sub" style="color:#d6d3d1;">Выбери вариант выше — перестроятся плотность сетки, размеры всех 27 зданий и сразу разложится полный город для сравнения.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🎨 Редактор карты (Пьедесталы, Лес, Кучи)</div>
+      <div class="sub">Выбери кисть и кликай/веди ЛКМ по клеткам сетки (ПКМ — стереть). Всё сразу сохраняется в игру!</div>
+      <div class="btn-row" id="editor-tools">
+        <button class="btn active" data-tool="none">👁️ Просмотр</button>
+        <button class="btn" data-tool="pedestal" id="tool-pedestal-btn">🏛️ Пьедестал (3×3)</button>
+        <button class="btn" data-tool="forest">🌲 Лес</button>
+        <button class="btn" data-tool="ceiba">🌳 Сейба (2×2)</button>
+        <button class="btn" data-tool="ceiba_plus">🌟 Сейба+ (2×2)</button>
+        <button class="btn" data-tool="obsidian">🖤 Обсидиан (1×1)</button>
+        <button class="btn" data-tool="ruin">🏚️ Руины (2×2)</button>
+        <button class="btn" data-tool="socket">🗿 Голем-щит (2×3)</button>
+        <button class="btn" data-tool="fumarole">🌋 Разлом (1×1)</button>
+        <button class="btn" data-tool="pile_wood">🪵 Завал (1×1)</button>
+        <button class="btn" data-tool="pile_food">🌽 Маис (1×1)</button>
+        <button class="btn" data-tool="erase">🧹 Ластик</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn" id="btn-ed-preset">✨ Базовый пресет</button>
+        <button class="btn" id="btn-ed-random">🎲 Рандомный пресет</button>
+        <button class="btn" id="btn-ed-clear">🗑 Сбросить</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn" id="btn-export-copy" title="Скопировать JSON пресета в буфер обмена">📋 Копировать JSON</button>
+        <button class="btn" id="btn-export-file" title="Скачать пресет как файл .json">💾 Скачать .json</button>
+        <button class="btn" id="btn-import-file" title="Загрузить пресет из файла .json">📂 Загрузить</button>
+        <input type="file" id="inp-import-json" accept=".json,application/json" style="display:none;" />
+      </div>
+      <div class="summary-pill" id="ed-stats" style="font-size:11px; color:#d6d3d1;">
+        <span>🏛️ 3 · 🌲 0 · 🌳 2 · 🪵/🌽 6</span>
+      </div>
     </div>
 
     <div class="card">
@@ -142,23 +327,31 @@
       </label>
     </div>
 
+    <div class="card span-2">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div class="card-title">📐 Размеры зданий (Ш × Г)</div>
+        <button class="btn" id="btn-reset-sizes" style="font-size:10.5px; padding:2px 8px;">Сброс</button>
+      </div>
+      <div id="sizes-editor" class="sizes-grid"></div>
+    </div>
+
     <div class="card">
       <div class="card-title">Секторов по окружности (кратно 6)</div>
       <div class="slider-block">
-        <div class="slider-head"><span>Пояс 1 (у Пирамиды, 3 ряда)</span><b id="v1">18</b></div>
-        <input type="range" id="s1" min="6" max="36" step="6" value="18" />
+        <div class="slider-head"><span>Пояс 1 (у Пирамиды)</span><b id="v1">18</b></div>
+        <input type="range" id="s1" min="6" max="42" step="6" value="18" />
       </div>
       <div class="slider-block">
-        <div class="slider-head"><span>Пояс 2 (между 2 и 3 кольцом, 3 ряда)</span><b id="v2">30</b></div>
-        <input type="range" id="s2" min="12" max="54" step="6" value="30" />
+        <div class="slider-head"><span>Пояс 2 (между 2 и 3 кольцом)</span><b id="v2">30</b></div>
+        <input type="range" id="s2" min="12" max="66" step="6" value="30" />
       </div>
       <div class="slider-block">
-        <div class="slider-head"><span>Пояс 3 (острова / Сюрикен, 4 ряда)</span><b id="v3">48</b></div>
-        <input type="range" id="s3" min="18" max="72" step="6" value="48" />
+        <div class="slider-head"><span>Пояс 3 (острова / Сюрикен)</span><b id="v3">48</b></div>
+        <input type="range" id="s3" min="18" max="96" step="6" value="48" />
       </div>
       <div class="slider-block">
-        <div class="slider-head"><span>Пояс 4 (внешний у 5-го кольца, 4 ряда)</span><b id="v4">60</b></div>
-        <input type="range" id="s4" min="18" max="84" step="6" value="60" />
+        <div class="slider-head"><span>Пояс 4 (внешний у 5-го кольца)</span><b id="v4">60</b></div>
+        <input type="range" id="s4" min="18" max="108" step="6" value="60" />
       </div>
     </div>
 
@@ -176,6 +369,103 @@
       </div>
       <div class="copy-box" id="config-code">Сектора: 18 / 30 / 48 / 60</div>
     </div>
+
+    <div class="card span-2" id="analytics-card">
+      <div class="card-title">📊 Аналитика баланса, заполнения и застройки</div>
+      <div class="kpi-grid">
+        <div class="kpi-box"><div class="kpi-num" id="kpi-housing">0</div><div class="kpi-cap">🏠 Мест в хижинах</div></div>
+        <div class="kpi-box"><div class="kpi-num" id="kpi-jobs" style="color:#fbbf24;">0</div><div class="kpi-cap">👷 Рабочих мест</div></div>
+        <div class="kpi-box"><div class="kpi-num" id="kpi-fill" style="color:#4ade80;">0%</div><div class="kpi-cap">📐 Занято плато</div></div>
+      </div>
+      <div id="belt-bars-chart" style="margin-top:4px;"></div>
+      <table id="city-breakdown-table">
+        <thead>
+          <tr><th style="text-align:left;">Постройка</th><th>Ш×Г</th><th>Кол-во</th><th>Клеток</th><th>Люди / Раб.</th></tr>
+        </thead>
+        <tbody id="city-breakdown-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Полноэкранная сводная таблица и графики тенденций (кнопка «📊 Аналитика») -->
+  <div id="analytics-modal" class="hidden">
+    <div class="an-shell">
+      <div class="an-header">
+        <div>
+          <h2 style="font-size:17px; color:#fef3c7;">📊 Сводная аналитика плато, этапов и баланса</h2>
+          <div class="sub">Живой расчёт от текущей сетки, размеров зданий и объектов редактора — крути параметры и смотри тенденции.</div>
+        </div>
+        <button id="btn-close-analytics" class="btn" style="padding:6px 12px;">✕ Закрыть (Esc)</button>
+      </div>
+
+      <div class="an-controls">
+        <label class="an-ctrl">👥 Старт людей: <input id="an-start-pop" type="number" min="10" max="60" value="22" /></label>
+        <label class="an-ctrl">🏠 Мест в хижине:
+          <select id="an-hut-beds">
+            <option value="2" selected>2 места</option>
+            <option value="3">3 места</option>
+            <option value="4">4 места</option>
+            <option value="6">6 мест</option>
+            <option value="8">8 мест</option>
+          </select>
+        </label>
+        <label class="an-ctrl">🪵 Дерева / кл. леса: <input id="an-wood-cell" type="number" min="10" max="60" value="24" /></label>
+        <label class="an-ctrl">🎯 Пик населения (финал): <input id="an-peak-pop" type="number" min="60" max="300" step="10" value="140" /></label>
+      </div>
+
+      <div class="an-grid-2">
+        <div id="an-verdict-day1" class="an-verdict"></div>
+        <div id="an-verdict-wood" class="an-verdict"></div>
+      </div>
+
+      <div class="an-grid-2">
+        <div class="an-box">
+          <h3>📈 Тенденция: Население vs Рабочие места по этапам</h3>
+          <svg id="an-svg-pop" class="an-svg" viewBox="0 0 520 190"></svg>
+        </div>
+        <div class="an-box">
+          <h3>🧱 Заполнение плато по этапам (клетки из <span id="an-cap-lbl">528</span>)</h3>
+          <svg id="an-svg-cells" class="an-svg" viewBox="0 0 520 190"></svg>
+        </div>
+      </div>
+
+      <div class="an-box">
+        <h3>📋 Сводная таблица по 4 этапам развития (День 1 → Финал кампании)</h3>
+        <table>
+          <thead>
+            <tr>
+              <th style="text-align:left;">Этап</th>
+              <th>Жители</th>
+              <th>Раб. мест</th>
+              <th>Свободно</th>
+              <th>Хижин надо</th>
+              <th>Кл. жилья</th>
+              <th>Кл. экон.</th>
+              <th>Якоря</th>
+              <th>Всего / Лимит</th>
+              <th>Занято %</th>
+            </tr>
+          </thead>
+          <tbody id="an-stages-body"></tbody>
+        </table>
+      </div>
+
+      <div class="an-box">
+        <h3>⚖️ Сравнение вариантов Хижины при текущем пике населения</h3>
+        <table>
+          <thead>
+            <tr>
+              <th style="text-align:left;">Вариант Хижины</th>
+              <th>День 1 (хижин / кл.)</th>
+              <th>Влезет в П1 (31 кл.)?</th>
+              <th>Финал (хижин / кл.)</th>
+              <th>Итого финал % плато</th>
+            </tr>
+          </thead>
+          <tbody id="an-huts-compare"></tbody>
+        </table>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -183,19 +473,19 @@
     const ctx = canvas.getContext('2d');
     const W = 760, CX = 380, CY = 380;
 
-    // Геометрия 5-кольцевого плато (масштаб как в TWD Light)
+    // Геометрия 5-кольцевого плато (фиксированные радиусы поясов, переменное число рядов для 1× / 2× / 2.5× плотности!)
     const PYR_R = 40;
     const MOAT_W = 9.5;
-    const ROW_H = 15.8;
+    const BASE_ROW_H = 15.8;
     const CANAL_W = 9;
     const RING5_W = 19;
     const START_DEG = -90;
 
     const beltGeom = [
-      { id: 1, rows: 3, rIn: 49.5,  rOut: 49.5 + 3 * ROW_H },
-      { id: 2, rows: 3, rIn: 49.5 + 3 * ROW_H + CANAL_W, rOut: 49.5 + 6 * ROW_H + CANAL_W },
-      { id: 3, rows: 4, rIn: 49.5 + 6 * ROW_H + 2 * CANAL_W, rOut: 49.5 + 10 * ROW_H + 2 * CANAL_W },
-      { id: 4, rows: 4, rIn: 49.5 + 10 * ROW_H + 3 * CANAL_W, rOut: 49.5 + 14 * ROW_H + 3 * CANAL_W }
+      { id: 1, rows: 3, rowH: BASE_ROW_H, rIn: 49.5,  rOut: 49.5 + 3 * BASE_ROW_H },
+      { id: 2, rows: 3, rowH: BASE_ROW_H, rIn: 49.5 + 3 * BASE_ROW_H + CANAL_W, rOut: 49.5 + 6 * BASE_ROW_H + CANAL_W },
+      { id: 3, rows: 4, rowH: BASE_ROW_H, rIn: 49.5 + 6 * BASE_ROW_H + 2 * CANAL_W, rOut: 49.5 + 10 * BASE_ROW_H + 2 * CANAL_W },
+      { id: 4, rows: 4, rowH: BASE_ROW_H, rIn: 49.5 + 10 * BASE_ROW_H + 3 * CANAL_W, rOut: 49.5 + 14 * BASE_ROW_H + 3 * CANAL_W }
     ];
     const C2_IN = beltGeom[0].rOut, C2_OUT = beltGeom[1].rIn;
     const C3_IN = beltGeom[1].rOut, C3_OUT = beltGeom[2].rIn;
@@ -203,77 +493,820 @@
     const C5_IN = beltGeom[3].rOut, C5_OUT = C5_IN + RING5_W;
     const LAVA_R = C5_OUT + 48;
 
+    function rebuildBeltGeom() {
+      const rowsArr = state.rows || [3, 3, 4, 4];
+      for (let i = 0; i < 4; i++) {
+        beltGeom[i].rows = Math.max(2, Number(rowsArr[i]) || 3);
+        beltGeom[i].rowH = (beltGeom[i].rOut - beltGeom[i].rIn) / beltGeom[i].rows;
+      }
+    }
+
+    const DEFAULT_BUILDING_SIZES = {
+      altar:           { name: '🏛️ Алтарь даров',       w: 3, h: 3 },
+      hut:             { name: '🏠 Жилая хижина',        w: 2, h: 1 },
+      stone_house:     { name: '🏘️ Каменный дом',        w: 2, h: 2 },
+      birthing_house:  { name: '👶 Родильня',            w: 2, h: 2 },
+      child_shelter:   { name: '🧒 Детское убежище',     w: 2, h: 2 },
+      healer_hut:      { name: '🩹 Хижина Знахаря',      w: 2, h: 2 },
+      shaman_hut:      { name: '🔮 Дом Шамана',          w: 2, h: 2 },
+      observatory:     { name: '📜 Обсерватория',        w: 3, h: 2 },
+      ritual_plaza:    { name: '🔥 Ритуал. площадь',     w: 2, h: 2 },
+      fire_post:       { name: '🚒 Пост водоносов',      w: 2, h: 2 },
+      water_tower:     { name: '💧 Водонапорн. башня',   w: 2, h: 2 },
+      kitchen:         { name: '🍲 Кухня',               w: 2, h: 2 },
+      sawmill:         { name: '🪵 Лесопилка',           w: 3, h: 2 },
+      farm:            { name: '🌾 Ферма маиса',         w: 3, h: 2 },
+      animal_pen:      { name: '🦙 Загон животных',      w: 3, h: 2 },
+      copal_collector: { name: '🟡 Сборщик копала',      w: 2, h: 2 },
+      copal_mine:      { name: '⛏️ Шахта копала',        w: 2, h: 2 },
+      bathhouse:       { name: '♨️ Баня',                w: 2, h: 2 },
+      depot:           { name: '📦 Склад ресурсов',      w: 2, h: 1 },
+      scout_camp:      { name: '🧭 База разведчиков',    w: 3, h: 2 },
+      ext_lumber:      { name: '🪓 Внешн. лесорубы',     w: 3, h: 2 },
+      hunter_hut:      { name: '🏹 Хижина охотников',    w: 2, h: 2 },
+      prison_cage:     { name: '⛓️ Клети пленных',       w: 2, h: 2 },
+      obsidian_works:  { name: '⚒️ Обсид. мастерская',   w: 3, h: 2 },
+      ruin_camp:       { name: '🏺 Пост разбора руин',   w: 2, h: 2 },
+      resonator:       { name: '⚡ Резонатор Атланта',   w: 3, h: 2 },
+      crystal_bank:    { name: '💎 Накопитель',          w: 1, h: 1 },
+      shield_crystal:  { name: '🛡️ Защ. кристалл',       w: 1, h: 1 }
+    };
+
+    const LAB_VARIANTS = [
+      {
+        id: 'canon_balanced',
+        title: '1️⃣ Канон 528 · Баланс (1×)',
+        sub: '18/30/42/54 · 14 рядов (3/3/4/4) · Дома 2×1 и 2×2',
+        desc: 'Текущая сетка 528 кл., но без спама хижин: ~10 хижин 2×1 + ~18 каменных домов 2×2 и все 27 типов зданий по поясам.',
+        counts: [18, 30, 42, 54], rows: [3, 3, 4, 4],
+        sizes: {}
+      },
+      {
+        id: 'canon_monumental',
+        title: '2️⃣ Канон 528 · Монументал (1×)',
+        sub: '18/30/42/54 · 14 рядов · Широкие террасы 3×2 и 4×2',
+        desc: 'Та же сетка 528 кл., но здания вытянуты по дуге (Кам. дом 3×2 на 8 мест, комплексы 4×2) — меньше мелочи, монументальный силуэт.',
+        counts: [18, 30, 42, 54], rows: [3, 3, 4, 4],
+        sizes: {
+          hut: [2,1], stone_house: [3,2], birthing_house: [3,1], child_shelter: [3,1],
+          observatory: [4,2], ritual_plaza: [3,2], sawmill: [3,2], farm: [3,2],
+          animal_pen: [4,2], scout_camp: [4,2], ext_lumber: [4,2], obsidian_works: [4,2], resonator: [4,2]
+        }
+      },
+      {
+        id: 'dense_rim',
+        title: '3️⃣ Густой обод · 726 кл. (1.4×)',
+        sub: '24/42/60/72 · 14 рядов · Больше секторов по кругу',
+        desc: 'Глубина рядов та же (15.8 px), но секторов по кругу в 1.4× больше — клетки ближе к квадрату (~1.25:1), богаче углы и проулки.',
+        counts: [24, 42, 60, 72], rows: [3, 3, 4, 4],
+        sizes: {
+          altar: [4,3], hut: [2,1], stone_house: [3,2], observatory: [4,2],
+          sawmill: [3,2], farm: [4,2], animal_pen: [3,2], scout_camp: [4,2],
+          ext_lumber: [4,2], obsidian_works: [4,2], resonator: [4,2]
+        }
+      },
+      {
+        id: 'dense_2x',
+        title: '4️⃣ Плотная 1.5× · 1056 кл.',
+        sub: '24/42/60/78 · 20 рядов · Дома крупнее, природа 1×1',
+        desc: 'Дома пропорционально крупнее (Хижина 3×2 крутится в 2×3, Дом 3×3, Алтарь 4×4), баланс тот же, а лес/обсидиан/завалы/разломы — мелкие 1×1!',
+        counts: [24, 42, 60, 78], rows: [4, 5, 5, 6],
+        sizes: {
+          altar: [4,4], hut: [3,2], stone_house: [3,3], birthing_house: [3,3], child_shelter: [3,3],
+          healer_hut: [3,3], shaman_hut: [3,3], observatory: [5,3], ritual_plaza: [3,3],
+          fire_post: [3,2], water_tower: [3,2], kitchen: [3,3], sawmill: [4,3], farm: [4,3],
+          animal_pen: [4,3], copal_collector: [3,3], copal_mine: [3,3], bathhouse: [3,3],
+          depot: [3,2], scout_camp: [4,3], ext_lumber: [4,3], hunter_hut: [3,3],
+          prison_cage: [3,3], obsidian_works: [4,3], ruin_camp: [3,3], resonator: [4,3],
+          crystal_bank: [2,2], shield_crystal: [2,2]
+        }
+      },
+      {
+        id: 'square_2x',
+        title: '5️⃣ Супер-квадрат 1.8× · 1296 кл.',
+        sub: '30/48/66/84 · 22 ряда · Квадрат 1.1:1 + поворот домов',
+        desc: 'Идеально квадратные клетки для 3D в Unity! Те же пропорции домов (Хижина 3×2/2×3, Дом 3×3, Алтарь 5×5), но сдвиг на пол-дома и тонкая 1×1 природа.',
+        counts: [30, 48, 66, 84], rows: [5, 5, 6, 6],
+        sizes: {
+          altar: [5,5], hut: [3,2], stone_house: [4,3], birthing_house: [3,3], child_shelter: [3,3],
+          healer_hut: [3,3], shaman_hut: [3,3], observatory: [5,3], ritual_plaza: [4,3],
+          fire_post: [3,2], water_tower: [3,2], kitchen: [3,3], sawmill: [5,3], farm: [5,3],
+          animal_pen: [5,3], copal_collector: [3,3], copal_mine: [4,3], bathhouse: [4,3],
+          depot: [3,2], scout_camp: [5,3], ext_lumber: [5,3], hunter_hut: [3,3],
+          prison_cage: [3,3], obsidian_works: [5,3], ruin_camp: [3,3], resonator: [5,3],
+          crystal_bank: [2,2], shield_crystal: [2,2]
+        }
+      },
+      {
+        id: 'split_2x',
+        title: '6️⃣ Точный 2× Сплит · 2112 кл.',
+        sub: '36/60/84/108 · 28 рядов (6/6/8/8) · 1 кл. → 2×2',
+        desc: 'Каждая клетка канона 528 поделена ровно на 2×2! Все дома ровно 2× крупнее (Хижина 4×2/2×4, Дом 4×4, Алтарь 6×6) = тот же баланс, но сдвиг на полкорпуса и супер-живая 1×1 природа!',
+        counts: [36, 60, 84, 108], rows: [6, 6, 8, 8],
+        sizes: {
+          altar: [6,6], hut: [4,2], stone_house: [4,4], birthing_house: [4,4], child_shelter: [4,4],
+          healer_hut: [4,4], shaman_hut: [4,4], observatory: [6,4], ritual_plaza: [4,4],
+          fire_post: [4,3], water_tower: [4,3], kitchen: [4,4], sawmill: [6,4], farm: [6,4],
+          animal_pen: [6,4], copal_collector: [4,4], copal_mine: [4,4], bathhouse: [4,4],
+          depot: [4,2], scout_camp: [6,4], ext_lumber: [6,4], hunter_hut: [4,4],
+          prison_cage: [4,4], obsidian_works: [6,4], ruin_camp: [4,4], resonator: [6,4],
+          crystal_bank: [2,2], shield_crystal: [2,2]
+        }
+      }
+    ];
+
+    function cloneDefaultSizes() {
+      const out = {};
+      for (const [k, v] of Object.entries(DEFAULT_BUILDING_SIZES)) out[k] = [v.w, v.h];
+      const v6 = LAB_VARIANTS.find(x => x.id === 'split_2x');
+      if (v6 && v6.sizes) {
+        for (const [k, sz] of Object.entries(v6.sizes)) out[k] = [...sz];
+      }
+      return out;
+    }
+
     const state = {
       layout: 'even',
-      counts: [18, 30, 42, 54],
-      showBuildings: true,
+      counts: [36, 60, 84, 108],
+      rows: [6, 6, 8, 8],
+      activeVariantId: 'split_2x',
+      showBuildings: false,
       showHeatmap: false,
       randomCity: null,
+      tool: 'none',
+      painting: false,
+      hoverCell: null,
+      buildingSizes: cloneDefaultSizes(),
+      editor: {
+        pedestals: [], // { beltId, col, row } (размер из buildingSizes.altar)
+        forest: [],    // "beltId:col:row"
+        ceibas: [],    // { beltId, col, row } (2×2)
+        obsidian: [],  // { beltId, col, row, w, h } (1×1 и 2×1 по кромке Пояса 4)
+        ruins: [],     // { beltId, col, row, w, h } (Древние руины Предтеч 2×2 на Поясе 4)
+        sockets: [],   // { beltId, col, row } (Гнёзда Кристаллов Щита 1×1 на Поясе 4)
+        fumaroles: [], // { beltId, col, row, w, h } (Серные разломы 2×1 на Поясе 4)
+        piles: []      // { beltId, col, row, type: 'wood'|'foodRaw' }
+      },
       cam: { zoom: 1, x: 0, y: 0 },
+      view: { w: 760, h: 760, dpr: 1, baseScale: 1 },
       panning: false,
       panStart: { sx: 0, sy: 0, cx: 0, cy: 0 }
     };
 
-    const CITY_TEMPLATES = [
-      { w: 2, h: 2, color: '#4d9a3e', label: 'Ферма',  weight: 20 },
-      { w: 2, h: 2, color: '#7c5e3c', label: 'Лесоп.', weight: 16 },
-      { w: 2, h: 2, color: '#d99b26', label: 'Копал',  weight: 12 },
-      { w: 2, h: 2, color: '#2d9cdb', label: 'Баня',   weight: 8  },
-      { w: 2, h: 1, color: '#c25938', label: 'Кухня',  weight: 14 },
-      { w: 2, h: 1, color: '#9b51e0', label: 'Алтарь', weight: 12 },
-      { w: 1, h: 1, color: '#b47b48', label: 'Хиж.',   weight: 30 },
-      { w: 1, h: 1, color: '#0891b2', label: 'Нак.',   weight: 8  }
-    ];
+    function resizeCanvas() {
+      const wrap = document.getElementById('canvas-wrap');
+      const rect = wrap.getBoundingClientRect();
+      const vw = Math.max(320, Math.floor(rect.width));
+      const vh = Math.max(320, Math.floor(rect.height));
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(vw * dpr);
+      canvas.height = Math.floor(vh * dpr);
+      state.view = { w: vw, h: vh, dpr, baseScale: (Math.min(vw, vh) - 24) / W };
+      clampCam();
+      render();
+    }
 
-    function generateRandomCity() {
-      const list = [];
-      const totalW = CITY_TEMPLATES.reduce((s, t) => s + t.weight, 0);
-      const pickTemplate = () => {
-        let r = Math.random() * totalW;
-        for (const t of CITY_TEMPLATES) { r -= t.weight; if (r <= 0) return t; }
-        return CITY_TEMPLATES[0];
+    function makeDefaultEditor(counts) {
+      const c1 = counts[0], c2 = counts[1], c3 = counts[2], c4 = counts[3];
+      const perIsl3 = c3 / 6;
+      const [altW, altH] = (state.buildingSizes && state.buildingSizes.altar) || [3, 3];
+      const centerOffset = Math.max(0, Math.floor((perIsl3 - altW) / 2));
+      const kW = c2 / 30;
+      const kH = beltGeom[1].rows / 3;
+      const featW = Math.max(2, Math.round(2 * kW));
+      const featH = Math.max(2, Math.round(2 * kH));
+      const pedRow = Math.max(0, Math.floor((beltGeom[2].rows - Math.min(altH, beltGeom[2].rows)) / 2));
+
+      // 1. 3 Пьедестала Алтарей (идеально ровно по 120° на Поясе 3)
+      const pedestals = (c3 === 42 && altW === 3)
+        ? [{ beltId: 3, col: 2, row: 1 }, { beltId: 3, col: 16, row: 1 }, { beltId: 3, col: 30, row: 1 }]
+        : [0, 2, 4].map(isl => ({ beltId: 3, col: (isl * perIsl3 + centerOffset) % c3, row: pedRow }));
+
+      // 2. 4 Священных Сейбы: 1 обычная на П2 (север) + 3 на П3 (из них 2 — 🌟 Сейба+ с копями копала, одна запечатана в лесу!)
+      const cRow3 = Math.max(0, Math.floor((beltGeom[2].rows - Math.min(featH, beltGeom[2].rows)) / 2));
+      const ceibas = [
+        { beltId: 2, col: (c2 === 30 ? 28 : Math.round(c2 * 0.93) % c2), row: 0, w: featW, h: featH, hasFissure: false },
+        { beltId: 3, col: (c3 === 42 ? 9  : Math.round(c3 * 0.21) % c3), row: cRow3, w: featW, h: featH, hasFissure: true  },
+        { beltId: 3, col: (c3 === 42 ? 23 : Math.round(c3 * 0.55) % c3), row: cRow3, w: featW, h: featH, hasFissure: true  },
+        { beltId: 3, col: (c3 === 42 ? 37 : Math.round(c3 * 0.88) % c3), row: cRow3, w: featW, h: featH, hasFissure: false }
+      ];
+
+      // 3. Россыпи Обсидиана — ВСЕГДА 1×1 (на плотной сетке больше мелких кусочков для той же физ. площади!)
+      const r4Last = beltGeom[3].rows - 1;
+      const obsidian = [];
+      const obsMultW = Math.max(1, Math.round(c4 / 54));
+      const obsMultH = Math.max(1, Math.round(beltGeom[3].rows / 4));
+      const addObsCluster = (frac, pieces) => {
+        const c0 = Math.round(c4 * frac) % c4;
+        for (const [dc, fromEdge, w] of pieces) {
+          for (let dh = 0; dh < obsMultH; dh++) {
+            const r = r4Last - fromEdge * obsMultH - dh;
+            if (r < 0) continue;
+            for (let dw = 0; dw < (w || 1) * obsMultW; dw++) {
+              if (fromEdge > 0 && dh > 0 && dw === 0) continue; // рваный органический край
+              obsidian.push({ beltId: 4, col: (c0 + dc * obsMultW + dw + c4) % c4, row: r, w: 1, h: 1 });
+            }
+          }
+        }
+      };
+      addObsCluster(0.09, [[0,0,2], [2,0,1], [1,1,1]]);
+      addObsCluster(0.31, [[0,0,1], [1,0,2], [2,1,1]]);
+      addObsCluster(0.56, [[0,0,2], [2,0,2], [1,1,1]]);
+      addObsCluster(0.79, [[0,0,1], [1,0,1], [3,0,2]]);
+      addObsCluster(0.93, [[0,0,2], [1,1,1]]);
+
+      // 4. Периметр Защитных Големов (6 равноудалённых пьедесталов 2×3 каждые 60° со сдвигом 30° от Врат!), 4 Руины и рваные Разломы
+      const sockW = 2, sockH = Math.min(3, Math.max(2, beltGeom[3].rows - 2));
+      const sockRow = Math.min(Math.round(kH), Math.max(0, beltGeom[3].rows - sockH - 1));
+      const sockets = [0, 1, 2, 3, 4, 5].map(i => ({
+        beltId: 4,
+        col: (Math.round(c4 * ((i + 0.5) / 6)) - 1 + c4) % c4,
+        row: sockRow, w: sockW, h: sockH
+      }));
+      const ruins = [0.00, 0.33, 0.50, 0.83].map(fr => ({ beltId: 4, col: Math.round(c4 * fr) % c4, row: 0, w: featW, h: featH }));
+      const fumaroles = [];
+      const addFissureShape = (bId, frac, shapeFromEdge) => {
+        const cnt = counts[bId - 1], b = beltGeom[bId - 1];
+        const c0 = Math.round(cnt * frac) % cnt;
+        const stepH = Math.max(1, Math.round(b.rows / 4));
+        const stepW = Math.max(1, Math.round(cnt / (bId === 4 ? 54 : 42)));
+        for (const [dc, drFromEdge] of shapeFromEdge) {
+          for (let s = 0; s < stepH; s++) {
+            const r = b.rows - 1 - (drFromEdge * stepH + s);
+            const col = (c0 + dc * stepW + (s % 2) + cnt) % cnt;
+            if (r >= 0 && r < b.rows) fumaroles.push({ beltId: bId, col, row: r, w: 1, h: 1 });
+          }
+        }
+      };
+      addFissureShape(4, 0.21, [[0,0],[0,1],[1,1],[1,2]]);
+      addFissureShape(4, 0.45, [[0,1],[1,1],[2,1],[1,2]]);
+      addFissureShape(4, 0.71, [[0,0],[1,0],[1,1],[2,1]]);
+      addFissureShape(3, 0.58, [[0,0],[1,0],[1,1]]);
+
+      // 5. Сначала помечаем все постоянные объекты, чтобы ни лес, ни сухостой, ни маис НИКОГДА не налезали на Алтари/Сейбы/Руины!
+      const blocked = new Set();
+      const markRect = (bId, col, row, w, h) => {
+        const cnt = counts[bId - 1];
+        for (let dr = 0; dr < h; dr++) for (let dc = 0; dc < w; dc++) blocked.add(`${bId}:${(col + dc + cnt) % cnt}:${row + dr}`);
+      };
+      // Стартовая поляна вокруг несносимого Главного склада (ровно над Пирамидой на 12 часах!)
+      {
+        const md = getMainDepotRect();
+        markRect(1, (md.col - 1 + c1) % c1, 0, md.w + 2, Math.min(beltGeom[0].rows, md.row + md.h + 1));
+      }
+      pedestals.forEach(p => markRect(p.beltId, p.col, p.row, altW, Math.min(altH, beltGeom[p.beltId - 1].rows)));
+      ceibas.forEach(c => markRect(c.beltId, c.col, c.row, c.w || 2, c.h || 2));
+      obsidian.forEach(o => markRect(o.beltId, o.col, o.row, o.w || 1, o.h || 1));
+      sockets.forEach(s => markRect(s.beltId, s.col, s.row, s.w || 2, s.h || 2));
+      ruins.forEach(r => markRect(r.beltId, r.col, r.row, r.w || 2, r.h || 2));
+      fumaroles.forEach(f => markRect(f.beltId, f.col, f.row, f.w || 1, f.h || 1));
+
+      // 6. Живой органический лес «мазками» (~20–22% плато): плотные ядра, ленты в линию, рваные опушки и редкие подлески!
+      const forestSet = new Set();
+      const detHash = (bId, c, r) => {
+        let h = (bId * 73856093) ^ (c * 19349663) ^ (r * 83492791);
+        h = ((h >>> 16) ^ h) * 0x45d9f3b;
+        return ((h >>> 0) % 1000) / 1000;
+      };
+      const putTree = (bId, col, r) => {
+        const cnt = counts[bId - 1], b = beltGeom[bId - 1];
+        if (r < 0 || r >= b.rows) return;
+        const c = ((col % cnt) + cnt) % cnt;
+        const k = `${bId}:${c}:${r}`;
+        if (!blocked.has(k)) { forestSet.add(k); blocked.add(k); }
+      };
+      // Тип A: Запечатанная в чащу Сейба — плотная рамка вплотную + рваные «языки» по краям!
+      const encaseCeiba = (cb) => {
+        const cnt = counts[cb.beltId - 1], b = beltGeom[cb.beltId - 1];
+        const cw = cb.w || 2, ch = cb.h || 2;
+        const padW = Math.max(1, Math.round(kW)), padH = Math.max(1, Math.round(kH));
+        const perIsl = cnt / 6, islIdx = Math.floor(cb.col / perIsl);
+        for (let dc = -padW - 1; dc < cw + padW + 1; dc++) {
+          const col = (cb.col + dc + cnt) % cnt;
+          if (cb.beltId === 3 && Math.floor(col / perIsl) !== islIdx) continue;
+          for (let dr = -padH - 1; dr < ch + padH + 1; dr++) {
+            const r = cb.row + dr;
+            if (r < 0 || r >= b.rows) continue;
+            const inCore = dc >= -padW && dc < cw + padW && dr >= -padH && dr < ch + padH;
+            if (inCore || detHash(cb.beltId, col, r) < 0.36) putTree(cb.beltId, col, r);
+          }
+        }
+      };
+      // Тип B: Змеящаяся лесополоса «в линию» (ширина 1–2 кл., плавный изгиб по рядам, редкие разрывы)
+      const addForestRibbon = (bId, fracStart, baseLen, baseRow, waveAmp, thickBase) => {
+        const cnt = counts[bId - 1], b = beltGeom[bId - 1];
+        const sw = cnt / [18, 30, 42, 54][bId - 1];
+        const sh = b.rows / [3, 3, 4, 4][bId - 1];
+        const len = Math.max(2, Math.round(baseLen * sw));
+        const thick = Math.max(1, Math.round(thickBase * sh));
+        const c0 = Math.round(cnt * fracStart) % cnt;
+        const perIsl = cnt / 6, isl0 = Math.floor(c0 / perIsl);
+        for (let i = 0; i < len; i++) {
+          const col = (c0 + i) % cnt;
+          if (bId === 3 && Math.floor(col / perIsl) !== isl0) continue;
+          const hVal = detHash(bId, col, i);
+          if (i > 1 && i < len - 1 && hVal > 0.86) continue; // естественный просвет в линии
+          const wave = Math.round(Math.sin((i / Math.max(2, len - 1)) * Math.PI * 1.4) * waveAmp * sh);
+          const rCenter = Math.max(0, Math.min(b.rows - 1, Math.round(baseRow * sh) + wave));
+          for (let dt = 0; dt < thick; dt++) {
+            if (dt === thick - 1 && hVal > 0.68) continue; // рваная толщина мазка
+            putTree(bId, col, rCenter + dt);
+          }
+        }
+      };
+      // Тип C: Органическая роща-мазок (плотное ядро + мягкая рваная опушка + одиночки рядом)
+      const addForestBrush = (bId, fracStart, baseSpan, baseR0, baseR1) => {
+        const cnt = counts[bId - 1], b = beltGeom[bId - 1];
+        const sw = cnt / [18, 30, 42, 54][bId - 1];
+        const sh = b.rows / [3, 3, 4, 4][bId - 1];
+        const span = Math.max(2, Math.round(baseSpan * sw));
+        const rStart = Math.round(baseR0 * sh);
+        const rEnd = Math.min(b.rows - 1, Math.round((baseR1 + 1) * sh) - 1);
+        const c0 = Math.round(cnt * fracStart) % cnt;
+        const midC = (span - 1) / 2, midR = (rStart + rEnd) / 2;
+        const rx = Math.max(1, span / 2), ry = Math.max(0.8, (rEnd - rStart + 1) / 2);
+        for (let dc = -1; dc <= span; dc++) {
+          const col = (c0 + dc + cnt) % cnt;
+          for (let r = rStart - 1; r <= rEnd + 1; r++) {
+            if (r < 0 || r >= b.rows) continue;
+            const dist = Math.hypot((dc - midC) / rx, (r - midR) / ry);
+            const hVal = detHash(bId, col, r);
+            if (dist < 0.72 || (dist < 1.12 && hVal < 0.62) || (dist < 1.42 && hVal < 0.22)) {
+              putTree(bId, col, r);
+            }
+          }
+        }
+      };
+      // Тип D: Маленький подлесок / кучка деревьев (2–4 клетки + одиночка)
+      const addScatter = (bId, frac, baseRow, countBase) => {
+        const cnt = counts[bId - 1], b = beltGeom[bId - 1];
+        const sw = cnt / [18, 30, 42, 54][bId - 1];
+        const sh = b.rows / [3, 3, 4, 4][bId - 1];
+        const c0 = Math.round(cnt * frac) % cnt;
+        const r0 = Math.min(b.rows - 1, Math.round(baseRow * sh));
+        const n = Math.max(2, Math.round(countBase * Math.sqrt(sw * sh)));
+        for (let i = 0; i < n; i++) {
+          const dc = Math.round((detHash(bId, c0 + i, 1) - 0.35) * 3 * sw);
+          const dr = Math.round((detHash(bId, c0 + i, 2) - 0.5) * 1.8 * sh);
+          putTree(bId, c0 + dc, r0 + dr);
+        }
       };
 
-      for (let bi = 0; bi < 4; bi++) {
-        const b = beltGeom[bi];
-        const cnt = state.counts[bi];
-        const used = new Set();
-        const perIsland = cnt / 6;
+      encaseCeiba(ceibas[1]); // Восток (П3) — плотно запечатана в лесу с рваной опушкой (🌟 Сейба+)
+      encaseCeiba(ceibas[3]); // Северо-запад (П3) — плотно запечатана в лесу (обычная)
 
-        // Случайный обход ячеек пояса для плотной живой застройки (~70%)
-        const coords = [];
-        for (let r = 0; r < b.rows; r++) for (let c = 0; c < cnt; c++) coords.push([c, r]);
-        for (let i = coords.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [coords[i], coords[j]] = [coords[j], coords[i]];
+      // Пояс 1: короткая дуговая полоска + редкий подлесок (не давят старт)
+      addForestRibbon(1, 0.32, 3.5, 1.5, 0.6, 1.2);
+      addScatter(1, 0.70, 1.5, 3);
+      addScatter(1, 0.17, 2.0, 2);
+
+      // Пояс 2: плотная роща с мягким краем + длинная змеящаяся лента + 2 подлеска
+      addForestBrush(2, 0.14, 3.8, 0.2, 2.2);
+      addForestRibbon(2, 0.62, 6.5, 1.0, 0.8, 1.3);
+      addForestRibbon(2, 0.84, 4.0, 0.4, 0.5, 1.0);
+      addScatter(2, 0.36, 0.5, 3);
+      addScatter(2, 0.49, 2.0, 2);
+
+      // Пояс 3: органическая роща на южном острове + редкие подлески у перегородок
+      addForestBrush(3, 0.49, 4.5, 0.2, 2.4);
+      addScatter(3, 0.08, 2.2, 3);
+      addScatter(3, 0.72, 0.5, 3);
+
+      // Пояс 4: длинные тонкие гряды-ленты вдоль склонов + рваные перелески у внутренней кромки
+      addForestRibbon(4, 0.03, 7.5, 0.5, 0.7, 1.2);
+      addForestBrush(4, 0.39, 5.2, 0.0, 1.6);
+      addForestRibbon(4, 0.67, 8.0, 0.8, 0.8, 1.2);
+      addScatter(4, 0.27, 0.6, 4);
+      addScatter(4, 0.89, 1.0, 4);
+
+      // 7. Сухостой (поваленные деревья у опушек леса подальше от центра: П2, П3, П4!) и дикий маис — ВСЕГДА 1×1, без нахлёста!
+      const piles = [];
+      const addPileShape = (bId, frac, rBaseFrac, shape, type) => {
+        const cnt = counts[bId - 1], b = beltGeom[bId - 1];
+        const perIsl = cnt / 6;
+        const c0 = Math.round(cnt * frac) % cnt;
+        const isl0 = Math.floor(c0 / perIsl);
+        const mw = Math.max(1, Math.round(cnt / [18, 30, 42, 54][bId - 1]));
+        const mh = Math.max(1, Math.round(b.rows / [3, 3, 4, 4][bId - 1]));
+        const rBase = Math.round(rBaseFrac * mh);
+        for (const [dc, dr] of shape) {
+          for (let dh = 0; dh < mh; dh++) {
+            for (let dw = 0; dw < mw; dw++) {
+              const r = rBase + dr * mh + dh;
+              const col = (c0 + dc * mw + dw + cnt) % cnt;
+              if (r < 0 || r >= b.rows) continue;
+              if (bId === 3 && Math.floor(col / perIsl) !== isl0) continue;
+              const k = `${bId}:${col}:${r}`;
+              if (blocked.has(k)) continue;
+              blocked.add(k);
+              piles.push({ beltId: bId, col, row: r, w: 1, h: 1, type });
+            }
+          }
         }
+      };
+      // Сухостой прямо у кромки лесных рощ на П2, П3 и П4 (крупные завалы + мелкие кусочки!)
+      addPileShape(2, 0.08, 1, [[0,0],[1,0],[2,0],[2,1]], 'wood'); // П2: у опушки восточной рощи (0.16)
+      addPileShape(2, 0.76, 0, [[0,0],[1,0],[1,1],[2,1]], 'wood'); // П2: у опушки западной рощи (0.66..0.75)
+      addPileShape(3, 0.60, 0, [[0,0],[1,0],[0,1],[1,1]], 'wood'); // П3: на южном острове прямо у края рощи
+      addPileShape(4, 0.50, 0, [[0,0],[1,0],[2,0],[1,1]], 'wood'); // П4: у опушки дальнего перелеска
+      // Мелкие россыпи сухостоя (1–2 кусочка) рядом с рощами и в карманах
+      addPileShape(1, 0.44, 2, [[0,0],[1,0]], 'wood');             // П1: пара поваленных стволов у южной рощи
+      addPileShape(2, 0.94, 1, [[0,0],[0,1]], 'wood');             // П2: мелкий сухостой у северной рощи
+      addPileShape(3, 0.14, 2, [[0,0],[1,0]], 'wood');             // П3: мелкий сухостой у восточного леса
+      addPileShape(4, 0.13, 1, [[0,0],[1,0]], 'wood');             // П4: мелкий сухостой за северным перелеском
+      addPileShape(4, 0.80, 1, [[0,0],[0,1]], 'wood');             // П4: мелкий сухостой за западным перелеском
+      // 3 заросли дикого маиса на свободных полянах
+      addPileShape(1, 0.80, 1, [[0,1],[1,1],[1,0]], 'foodRaw');
+      addPileShape(2, 0.27, 0, [[0,0],[1,0],[2,0]], 'foodRaw');
+      addPileShape(2, 0.48, 1, [[0,0],[1,0],[2,0],[1,1]], 'foodRaw');
+      const forest = Array.from(forestSet);
 
-        for (const [c, r] of coords) {
-          if (used.has(`${c}:${r}`)) continue;
-          if (Math.random() < 0.24) continue; // оставляем живые просветы
+      return { pedestals, forest, ceibas, obsidian, ruins, sockets, fumaroles, piles };
+    }
 
-          // Пробуем 3 раза подобрать подходящее по размеру здание
-          for (let tries = 0; tries < 3; tries++) {
-            const tpl = tries < 2 ? pickTemplate() : CITY_TEMPLATES[6]; // фолбэк 1×1 Хижина
-            if (r + tpl.h > b.rows) continue;
-            if (bi === 2 && (c % perIsland) + tpl.w > perIsland) continue; // не перепрыгивать перегородку острова
+    function makeRandomEditor(counts) {
+      const c1 = counts[0], c2 = counts[1], c3 = counts[2], c4 = counts[3];
+      const perIsl3 = c3 / 6;
+      const altW = (state.buildingSizes && state.buildingSizes.altar ? state.buildingSizes.altar[0] : 3);
+      const centerOffset = Math.max(0, Math.floor((perIsl3 - altW) / 2));
+      // 3 Пьедестала всегда симметричны по 120° (либо острова 0/2/4, либо 1/3/5!)
+      const altSet = Math.random() < 0.5 ? [0, 2, 4] : [1, 3, 5];
+      const pedestals = altSet.map(isl => ({ beltId: 3, col: (isl * perIsl3 + centerOffset) % c3, row: 1 }));
 
-            let ok = true;
-            for (let dr = 0; dr < tpl.h && ok; dr++) {
-              for (let dc = 0; dc < tpl.w && ok; dc++) {
-                if (used.has(`${(c + dc) % cnt}:${r + dr}`)) ok = false;
-              }
-            }
-            if (!ok) continue;
+      const blocked = new Set();
+      const markRect = (bId, col, row, w, h) => {
+        const cnt = counts[bId - 1];
+        for (let dr = 0; dr < h; dr++) for (let dc = 0; dc < w; dc++) blocked.add(`${bId}:${(col + dc + cnt) % cnt}:${row + dr}`);
+      };
+      const isFreeRect = (bId, col, row, w, h) => {
+        const cnt = counts[bId - 1], b = beltGeom[bId - 1];
+        if (row < 0 || row + h > b.rows) return false;
+        for (let dr = 0; dr < h; dr++) for (let dc = 0; dc < w; dc++) {
+          if (blocked.has(`${bId}:${(col + dc + cnt) % cnt}:${row + dr}`)) return false;
+        }
+        return true;
+      };
+      markRect(1, 0, 0, 5, 2); // стартовая поляна у склада
+      pedestals.forEach(p => markRect(p.beltId, p.col, p.row, altW, 3));
 
-            for (let dr = 0; dr < tpl.h; dr++) {
-              for (let dc = 0; dc < tpl.w; dc++) used.add(`${(c + dc) % cnt}:${r + dr}`);
-            }
-            list.push({ bi, col: c, row: r, w: tpl.w, h: tpl.h, color: tpl.color, label: tpl.label });
-            break;
+      // 4-5 скоплений мелкого Обсидиана (1×1 и 2×1) по самому краю обрыва Пояса 4 (row 3 + редкие языки в row 2)
+      const obsidian = [];
+      const clusterCount = 4 + Math.floor(Math.random() * 2);
+      for (let cl = 0; cl < clusterCount; cl++) {
+        const baseC = Math.floor((cl / clusterCount) * c4 + Math.random() * (c4 / clusterCount * 0.6)) % c4;
+        const pieces = 2 + Math.floor(Math.random() * 3);
+        let curC = baseC;
+        for (let p = 0; p < pieces; p++) {
+          const pw = Math.random() < 0.45 ? 2 : 1;
+          const pr = (p > 0 && Math.random() < 0.35) ? 2 : 3;
+          if (isFreeRect(4, curC, pr, pw, 1)) {
+            obsidian.push({ beltId: 4, col: curC, row: pr, w: pw, h: 1 });
+            markRect(4, curC, pr, pw, 1);
+          }
+          curC = (curC + pw + (Math.random() < 0.3 ? 1 : 0)) % c4;
+        }
+      }
+
+      // 6 равноудалённых пьедесталов Защитных Големов (2×3 каждые 60°), 4 Руины и рваные Разломы на Поясе 4
+      const sockets = [];
+      const rSockH = Math.min(3, Math.max(2, beltGeom[3].rows - 1));
+      for (let i = 0; i < 6; i++) {
+        const col = (Math.round(c4 * ((i + 0.5) / 6)) - 1 + c4) % c4;
+        const row = Math.min(1, Math.max(0, beltGeom[3].rows - rSockH));
+        if (isFreeRect(4, col, row, 2, rSockH)) { sockets.push({ beltId: 4, col, row, w: 2, h: rSockH }); markRect(4, col, row, 2, rSockH); }
+      }
+      const ruins = [];
+      for (let i = 0; i < 4; i++) {
+        for (let tries = 0; tries < 30; tries++) {
+          const col = Math.floor(((i + 0.15 + Math.random() * 0.7) / 4) * c4) % c4;
+          const row = Math.random() < 0.7 ? 0 : 1;
+          if (isFreeRect(4, col, row, 2, 2)) { ruins.push({ beltId: 4, col, row, w: 2, h: 2 }); markRect(4, col, row, 2, 2); break; }
+        }
+      }
+      const fumaroles = [];
+      const FISSURE_SHAPES = [
+        [[0,3],[0,2],[1,2],[1,1]], // молния от края
+        [[0,2],[1,2],[2,2],[1,1]], // развилка-Y
+        [[0,3],[1,3],[1,2],[2,2]], // косая трещина
+        [[0,3],[1,3],[1,2]]        // уголок у края
+      ];
+      // 3 рваных трещины на Поясе 4 + 1 разлом на внешнем краю Пояса 3
+      const fumTargets = [
+        { bId: 4, sec: 0 }, { bId: 4, sec: 1 }, { bId: 4, sec: 2 }, { bId: 3, sec: 0 }
+      ];
+      for (const ft of fumTargets) {
+        const cnt = counts[ft.bId - 1], b = beltGeom[ft.bId - 1];
+        const shape = FISSURE_SHAPES[ft.bId === 3 ? 3 : Math.floor(Math.random() * FISSURE_SHAPES.length)];
+        for (let tries = 0; tries < 40; tries++) {
+          const c0 = ft.bId === 4
+            ? Math.floor(((ft.sec + 0.1 + Math.random() * 0.8) / 3) * cnt) % cnt
+            : Math.floor(Math.random() * cnt);
+          const isl0 = Math.floor(c0 / (cnt / 6));
+          let ok = true;
+          for (const [dc, r] of shape) {
+            const col = (c0 + dc) % cnt;
+            if (r < 0 || r >= b.rows || (ft.bId === 3 && Math.floor(col / (cnt / 6)) !== isl0) || blocked.has(`${ft.bId}:${col}:${r}`)) { ok = false; break; }
+          }
+          if (!ok) continue;
+          for (const [dc, r] of shape) {
+            const col = (c0 + dc) % cnt;
+            fumaroles.push({ beltId: ft.bId, col, row: r, w: 1, h: 1 });
+            markRect(ft.bId, col, r, 1, 1);
+          }
+          break;
+        }
+      }
+
+      // 5 Сейб 2×2 (обязательно одна в верхней/северной дуге + 4 по П2-П3; 2-3 из них — 🌟 Сейба+ с копями копала)
+      const ceibas = [];
+      // 1-я Сейба гарантированно сверху (Пояс 2, col в верхнем секторе)
+      for (let tries = 0; tries < 25; tries++) {
+        const col = ((c2 - 3 + Math.floor(Math.random() * 7)) % c2 + c2) % c2;
+        if (isFreeRect(2, col, 0, 2, 2)) { ceibas.push({ beltId: 2, col, row: 0, hasFissure: false }); markRect(2, col, 0, 2, 2); break; }
+      }
+      const ceibaTargets = [3, 3, 3];
+      for (const bId of ceibaTargets) {
+        const cnt = counts[bId - 1], b = beltGeom[bId - 1];
+        for (let tries = 0; tries < 40; tries++) {
+          const col = Math.floor(Math.random() * cnt);
+          const row = Math.floor(Math.random() * (b.rows - 1));
+          if (bId === 3 && (col % perIsl3) + 2 > perIsl3) continue;
+          if (!isFreeRect(bId, col, row, 2, 2)) continue;
+          ceibas.push({ beltId: bId, col, row, hasFissure: false });
+          markRect(bId, col, row, 2, 2);
+          break;
+        }
+      }
+      // На Поясе 2 Сейбы+ нет! Только 2 Сейбы на П3 (минимум одна из запечатанных в лесу!) помечаются как 🌟 Сейба+
+      const rB3 = ceibas.filter(c => c.beltId === 3);
+      if (rB3[0]) rB3[0].hasFissure = true;
+      if (rB3[2]) rB3[2].hasFissure = true;
+
+      // 7 стартовых залежей — полимино-формы из клеток 1×1 (Т, Г, Z, 2×2, 3×1, уголок)!
+      const piles = [];
+      const SHAPES = [
+        [[0,0],[1,0],[2,0],[1,1]], // Т
+        [[0,0],[1,0],[2,0],[0,1]], // Г
+        [[0,0],[1,0],[1,1],[2,1]], // Z
+        [[0,0],[1,0],[0,1],[1,1]], // 2×2
+        [[0,0],[1,0],[2,0]],       // 3×1
+        [[0,0],[1,0],[1,1]]        // уголок
+      ];
+      const pileSpecs = [
+        { bId: 2, t: 'wood' }, { bId: 2, t: 'wood' }, { bId: 2, t: 'wood' }, { bId: 3, t: 'wood' },
+        { bId: 1, t: 'foodRaw' }, { bId: 2, t: 'foodRaw' }, { bId: 2, t: 'foodRaw' }
+      ];
+      for (const ps of pileSpecs) {
+        const cnt = counts[ps.bId - 1], b = beltGeom[ps.bId - 1];
+        const shape = SHAPES[Math.floor(Math.random() * SHAPES.length)];
+        for (let tries = 0; tries < 45; tries++) {
+          const c0 = Math.floor(Math.random() * cnt);
+          const r0 = Math.floor(Math.random() * Math.max(1, b.rows - 1));
+          const isl0 = Math.floor(c0 / (cnt / 6));
+          let ok = true;
+          for (const [dc, dr] of shape) {
+            const col = (c0 + dc) % cnt, row = r0 + dr;
+            if (row < 0 || row >= b.rows || (ps.bId === 3 && Math.floor(col / (cnt / 6)) !== isl0) || blocked.has(`${ps.bId}:${col}:${row}`)) { ok = false; break; }
+          }
+          if (!ok) continue;
+          for (const [dc, dr] of shape) {
+            const col = (c0 + dc) % cnt, row = r0 + dr;
+            piles.push({ beltId: ps.bId, col, row, w: 1, h: 1, type: ps.t });
+            markRect(ps.bId, col, row, 1, 1);
+          }
+          break;
+        }
+      }
+
+      // Запечатываем 2 Сейбы на Поясе 3 плотным кольцом леса + раскладываем остальные рощи (~20% плато)
+      const forestSet = new Set();
+      const b3Ceibas = ceibas.filter(c => c.beltId === 3).slice(0, 2);
+      for (const cb of b3Ceibas) {
+        const cnt = counts[cb.beltId - 1], b = beltGeom[cb.beltId - 1];
+        const islIdx = Math.floor(cb.col / (cnt / 6));
+        for (let dc = -1; dc <= 2; dc++) {
+          const col = (cb.col + dc + cnt) % cnt;
+          if (Math.floor(col / (cnt / 6)) !== islIdx) continue;
+          for (let dr = -1; dr <= 2; dr++) {
+            const r = cb.row + dr;
+            if (r >= 0 && r < b.rows && !blocked.has(`${cb.beltId}:${col}:${r}`)) forestSet.add(`${cb.beltId}:${col}:${r}`);
           }
         }
       }
+      const grovePlan = [
+        { bId: 1, n: 2, wMin: 2, wMax: 3, hMin: 1, hMax: 2 },
+        { bId: 2, n: 3, wMin: 3, wMax: 4, hMin: 2, hMax: 3 },
+        { bId: 3, n: 3, wMin: 3, wMax: 5, hMin: 2, hMax: 3 },
+        { bId: 4, n: 3, wMin: 4, wMax: 6, hMin: 2, hMax: 2 }
+      ];
+      for (const gp of grovePlan) {
+        const cnt = counts[gp.bId - 1], b = beltGeom[gp.bId - 1];
+        for (let g = 0; g < gp.n; g++) {
+          const gw = gp.wMin + Math.floor(Math.random() * (gp.wMax - gp.wMin + 1));
+          const gh = gp.hMin + Math.floor(Math.random() * (gp.hMax - gp.hMin + 1));
+          const c0 = Math.floor(Math.random() * cnt);
+          const r0 = Math.floor(Math.random() * Math.max(1, b.rows - gh + 1));
+          for (let dc = 0; dc < gw; dc++) {
+            for (let dr = 0; dr < gh; dr++) {
+              const col = (c0 + dc) % cnt, row = r0 + dr;
+              const k = `${gp.bId}:${col}:${row}`;
+              if (row < b.rows && !blocked.has(k)) forestSet.add(k);
+            }
+          }
+        }
+      }
+      return { pedestals, forest: Array.from(forestSet), ceibas, obsidian, ruins, sockets, fumaroles, piles };
+    }
+
+    const CITY_TEMPLATES = [
+      { id: 'hut',             color: '#b47b48', label: 'Хиж.',   name: '🏠 Хижина',           housing: 2, workers: 0 },
+      { id: 'stone_house',     color: '#d97706', label: 'Дом',    name: '🏘️ Каменный дом',     housing: 6, workers: 0 },
+      { id: 'birthing_house',  color: '#ec4899', label: 'Род.',   name: '👶 Родильня',         housing: 0, workers: 2 },
+      { id: 'child_shelter',   color: '#f472b6', label: 'Дети',   name: '🧒 Детское убежище',  housing: 0, workers: 2 },
+      { id: 'healer_hut',      color: '#10b981', label: 'Знах.',  name: '🩹 Знахарь',          housing: 0, workers: 2 },
+      { id: 'shaman_hut',      color: '#0f766e', label: 'Шаман',  name: '🔮 Шаман',            housing: 0, workers: 3 },
+      { id: 'observatory',     color: '#6366f1', label: 'Обсерв', name: '📜 Обсерватория',     housing: 0, workers: 4 },
+      { id: 'ritual_plaza',    color: '#ea580c', label: 'Площ.',  name: '🔥 Ритуал. площадь',  housing: 0, workers: 1 },
+      { id: 'fire_post',       color: '#dc2626', label: 'Пожар.', name: '🚒 Пост водоносов',   housing: 0, workers: 3 },
+      { id: 'water_tower',     color: '#0284c7', label: 'Вода',   name: '💧 Водонапорн.',      housing: 0, workers: 2 },
+      { id: 'kitchen',         color: '#c25938', label: 'Кухня',  name: '🍲 Кухня',            housing: 0, workers: 2 },
+      { id: 'sawmill',         color: '#7c5e3c', label: 'Лесоп.', name: '🪵 Лесопилка',        housing: 0, workers: 3 },
+      { id: 'farm',            color: '#4d9a3e', label: 'Ферма',  name: '🌾 Ферма маиса',      housing: 0, workers: 5 },
+      { id: 'animal_pen',      color: '#a16207', label: 'Загон',  name: '🦙 Загон животных',   housing: 0, workers: 3 },
+      { id: 'copal_collector', color: '#ca8a04', label: 'Копал',  name: '🟡 Сборщик копала',   housing: 0, workers: 3 },
+      { id: 'bathhouse',       color: '#2d9cdb', label: 'Баня',   name: '♨️ Баня',             housing: 0, workers: 2 },
+      { id: 'depot',           color: '#78716c', label: 'Склад',  name: '📦 Склад',            housing: 0, workers: 0 },
+      { id: 'scout_camp',      color: '#2563eb', label: 'Развед', name: '🧭 Разведчики',       housing: 0, workers: 5 },
+      { id: 'ext_lumber',      color: '#57534e', label: 'Вн.Лес', name: '🪓 Внешн. лесорубы',  housing: 0, workers: 5 },
+      { id: 'hunter_hut',      color: '#991b1b', label: 'Охот.',  name: '🏹 Охотники',         housing: 0, workers: 4 },
+      { id: 'prison_cage',     color: '#44403c', label: 'Плен.',  name: '⛓️ Клети пленных',    housing: 0, workers: 2 },
+      { id: 'obsidian_works',  color: '#334155', label: 'Обсид.', name: '⚒️ Обсид. мастер.',   housing: 0, workers: 4 },
+      { id: 'ruin_camp',       color: '#854d0e', label: 'Разб.',  name: '🏺 Разбор руин',      housing: 0, workers: 4 },
+      { id: 'resonator',       color: '#7e22ce', label: 'Резон.', name: '⚡ Резонатор',        housing: 0, workers: 4 },
+      { id: 'crystal_bank',    color: '#0891b2', label: 'Нак.',   name: '💎 Накопитель',       housing: 0, workers: 0 }
+    ];
+
+    function getMainDepotRect() {
+      const cnt = state.counts[0];
+      const rows0 = beltGeom[0].rows;
+      // 4×4 ровно над Пирамидой (на 12 часах), отступ на 1 клетку (row = 1); на 1× сетке с 3 рядами аккуратно 2×2 на row = 1
+      const w = rows0 >= 4 ? Math.min(4, cnt) : 2;
+      const h = Math.min(4, Math.max(1, rows0 - 1));
+      const row = rows0 >= 2 ? 1 : 0;
+      const col = (cnt - Math.floor(w / 2)) % cnt;
+      return { col, row, w, h };
+    }
+
+    function getOccupiedByEditor(bi) {
+      const used = new Set();
+      const cnt = state.counts[bi];
+      const b = beltGeom[bi];
+      const beltId = bi + 1;
+      const ed = state.editor || {};
+      // Несносимый стартовый Главный склад всегда стоит в Поясе 1 ровно над Пирамидой с отступом 1 кл.
+      if (bi === 0) {
+        const md = getMainDepotRect();
+        for (let dr = 0; dr < md.h; dr++) for (let dc = 0; dc < md.w; dc++) used.add(`${(md.col + dc) % cnt}:${md.row + dr}`);
+      }
+      for (const k of (ed.forest || [])) {
+        const [bId, c, r] = k.split(':').map(Number);
+        if (bId === beltId) used.add(`${((c % cnt) + cnt) % cnt}:${r}`);
+      }
+      for (const cb of (ed.ceibas || [])) {
+        if (cb.beltId !== beltId) continue;
+        const cw = cb.w || 2, ch = cb.h || 2;
+        const r0 = Math.min(cb.row, b.rows - Math.min(ch, b.rows));
+        for (let dr = 0; dr < Math.min(ch, b.rows); dr++) for (let dc = 0; dc < cw; dc++) used.add(`${(cb.col + dc) % cnt}:${r0 + dr}`);
+      }
+      for (const ob of (ed.obsidian || [])) {
+        if (ob.beltId !== beltId) continue;
+        const ow = ob.w || 1, oh = ob.h || 1;
+        const r0 = Math.min(ob.row, b.rows - oh);
+        for (let dr = 0; dr < oh; dr++) for (let dc = 0; dc < ow; dc++) used.add(`${(ob.col + dc) % cnt}:${r0 + dr}`);
+      }
+      for (const rn of (ed.ruins || [])) {
+        if (rn.beltId !== beltId) continue;
+        const rw = rn.w || 2, rh = rn.h || 2;
+        const r0 = Math.min(rn.row, b.rows - rh);
+        for (let dr = 0; dr < rh; dr++) for (let dc = 0; dc < rw; dc++) used.add(`${(rn.col + dc) % cnt}:${r0 + dr}`);
+      }
+      for (const sk of (ed.sockets || [])) {
+        if (sk.beltId !== beltId) continue;
+        const sw = sk.w || 2, sh = Math.min(sk.h || 2, b.rows);
+        const r0 = Math.min(sk.row, b.rows - sh);
+        for (let dr = 0; dr < sh; dr++) for (let dc = 0; dc < sw; dc++) used.add(`${(sk.col + dc) % cnt}:${r0 + dr}`);
+      }
+      for (const fm of (ed.fumaroles || [])) {
+        if (fm.beltId !== beltId) continue;
+        const fw = fm.w || 1, fh = fm.h || 1;
+        const r0 = Math.min(fm.row, b.rows - fh);
+        for (let dr = 0; dr < fh; dr++) for (let dc = 0; dc < fw; dc++) used.add(`${(fm.col + dc) % cnt}:${r0 + dr}`);
+      }
+      for (const pl of (ed.piles || [])) {
+        if (pl.beltId !== beltId) continue;
+        const pw = pl.w || 2, ph = pl.h || 1;
+        const r0 = Math.min(pl.row, b.rows - ph);
+        for (let dr = 0; dr < ph; dr++) for (let dc = 0; dc < pw; dc++) used.add(`${(pl.col + dc) % cnt}:${r0 + dr}`);
+      }
+      const [altW, altH] = (state.buildingSizes && state.buildingSizes.altar) || [3, 3];
+      for (const ped of (ed.pedestals || [])) {
+        if (ped.beltId !== beltId) continue;
+        const hC = Math.min(altH, b.rows);
+        const r0 = Math.min(ped.row, b.rows - hC);
+        for (let dr = 0; dr < hC; dr++) for (let dc = 0; dc < altW; dc++) used.add(`${(ped.col + dc) % cnt}:${r0 + dr}`);
+      }
+      return used;
+    }
+
+    function generateRandomCity() {
+      const list = [];
+      const usedByBelt = [0, 1, 2, 3].map(bi => getOccupiedByEditor(bi));
+      const tryPlace = (tpl, preferredBelts) => {
+        const sz = (state.buildingSizes && state.buildingSizes[tpl.id]) || [2, 2];
+        const baseW = sz[0], baseH = sz[1];
+        // На плотных сетках прямоугольные здания (w != h) можно КРУТИТЬ (вдоль или поперёк кольца!)
+        const orientations = (baseW !== baseH && beltGeom[0].rows >= 4)
+          ? (Math.random() < 0.5 ? [[baseW, baseH], [baseH, baseW]] : [[baseH, baseW], [baseW, baseH]])
+          : [[baseW, baseH]];
+        for (const bi of preferredBelts) {
+          const b = beltGeom[bi];
+          const cnt = state.counts[bi];
+          const perIsland = cnt / 6;
+          const used = usedByBelt[bi];
+          for (const [w, h] of orientations) {
+            if (h > b.rows) continue;
+            const coords = [];
+            for (let r = 0; r <= b.rows - h; r++) for (let c = 0; c < cnt; c++) coords.push([c, r]);
+            for (let i = coords.length - 1; i > 0; i--) {
+              const j = Math.floor(Math.random() * (i + 1));
+              [coords[i], coords[j]] = [coords[j], coords[i]];
+            }
+            for (const [c, r] of coords) {
+              if (bi === 2 && (c % perIsland) + w > perIsland) continue;
+              let ok = true;
+              for (let dr = 0; dr < h && ok; dr++) for (let dc = 0; dc < w && ok; dc++) {
+                if (used.has(`${(c + dc) % cnt}:${r + dr}`)) ok = false;
+              }
+              if (!ok) continue;
+              for (let dr = 0; dr < h; dr++) for (let dc = 0; dc < w; dc++) used.add(`${(c + dc) % cnt}:${r + dr}`);
+              list.push({ id: tpl.id, bi, col: c, row: r, w, h, color: tpl.color, label: tpl.label });
+              // Поля маиса (1×1) вокруг каждой Фермы — сохраняем ту же физ. площадь (на 2× сетке больше мелких 1×1 полей!)
+              if (tpl.id === 'farm') {
+                const targetFields = Math.round(4 * (b.rows / 3) * (cnt / [18, 30, 42, 54][bi]));
+                let placedF = 0;
+                for (let dc = -1; dc <= w && placedF < targetFields; dc++) {
+                  for (let dr = -1; dr <= h && placedF < targetFields; dr++) {
+                    const fc = (c + dc + cnt) % cnt, fr = r + dr;
+                    if (fr < 0 || fr >= b.rows) continue;
+                    if (bi === 2 && Math.floor(fc / perIsland) !== Math.floor(c / perIsland)) continue;
+                    if (used.has(`${fc}:${fr}`)) continue;
+                    used.add(`${fc}:${fr}`);
+                    list.push({ id: 'field', bi, col: fc, row: fr, w: 1, h: 1, color: '#65a30d', label: '🌾' });
+                    placedF++;
+                  }
+                }
+              }
+              return true;
+            }
+          }
+        }
+        return false;
+      };
+
+      // ТОТ ЖЕ игровой баланс и количество зданий на всех плотностях (дома крупнее в клетках, но их ровно столько же!)
+      const plan = [
+        { id: 'hut',             n: 10, belts: [0, 1] },
+        { id: 'birthing_house',  n: 1,  belts: [0, 1] },
+        { id: 'child_shelter',   n: 2,  belts: [0, 1, 2] },
+        { id: 'healer_hut',      n: 3,  belts: [0, 1, 2] },
+        { id: 'shaman_hut',      n: 2,  belts: [0, 1, 2] },
+        { id: 'kitchen',         n: 3,  belts: [0, 1, 2] },
+        { id: 'ritual_plaza',    n: 3,  belts: [1, 2, 3] },
+        { id: 'fire_post',       n: 3,  belts: [1, 2, 3] },
+        { id: 'stone_house',     n: 20, belts: [1, 2, 3] },
+        { id: 'observatory',     n: 2,  belts: [1, 2] },
+        { id: 'farm',            n: 4,  belts: [1, 2, 3] },
+        { id: 'sawmill',         n: 3,  belts: [1, 2, 3] },
+        { id: 'animal_pen',      n: 2,  belts: [2, 3] },
+        { id: 'copal_collector', n: 3,  belts: [1, 2] },
+        { id: 'bathhouse',       n: 2,  belts: [1, 2, 3] },
+        { id: 'water_tower',     n: 3,  belts: [2, 3] },
+        { id: 'scout_camp',      n: 2,  belts: [3, 2] },
+        { id: 'ext_lumber',      n: 2,  belts: [3] },
+        { id: 'hunter_hut',      n: 3,  belts: [3, 2] },
+        { id: 'prison_cage',     n: 2,  belts: [3, 2] },
+        { id: 'obsidian_works',  n: 3,  belts: [3] },
+        { id: 'ruin_camp',       n: 2,  belts: [3] },
+        { id: 'resonator',       n: 3,  belts: [3] },
+        { id: 'depot',           n: 7,  belts: [1, 2, 3] },
+        { id: 'crystal_bank',    n: 8,  belts: [2, 3, 1] }
+      ];
+      for (const step of plan) {
+        const tpl = CITY_TEMPLATES.find(t => t.id === step.id);
+        if (!tpl) continue;
+        for (let k = 0; k < step.n; k++) tryPlace(tpl, step.belts);
+      }
+
       state.randomCity = list;
     }
 
@@ -313,8 +1346,8 @@
     }
 
     function drawSampleBuilding(bi, b, count, colStart, rowStart, spanW, spanH, color, label) {
-      const rIn = b.rIn + rowStart * ROW_H + 1.5;
-      const rOut = b.rIn + (rowStart + spanH) * ROW_H - 1.5;
+      const rIn = b.rIn + rowStart * b.rowH + 1.2;
+      const rOut = b.rIn + (rowStart + spanH) * b.rowH - 1.2;
       const rMid = (rIn + rOut) / 2;
       // Для Пояса 3 следим, чтобы здание не пересекало перегородку между островами
       let c0 = colStart;
@@ -325,7 +1358,8 @@
       const ang0 = getCellAngles(bi, count, c0, rMid);
       const ang1 = getCellAngles(bi, count, (c0 + spanW - 1) % count, rMid);
       const a0 = ang0.a0 + 0.5;
-      const a1 = ang1.a1 - 0.5;
+      let a1 = ang1.a1 - 0.5;
+      if (a1 <= a0) a1 += 360;
       traceArc(rIn, rOut, a0, a1);
       ctx.fillStyle = color;
       ctx.fill();
@@ -345,11 +1379,15 @@
     }
 
     function render() {
-      ctx.clearRect(0, 0, W, W);
+      const v = state.view;
+      ctx.setTransform(v.dpr, 0, 0, v.dpr, 0, 0);
+      ctx.fillStyle = '#12100e';
+      ctx.fillRect(0, 0, v.w, v.h);
 
+      const scale = v.baseScale * state.cam.zoom;
       ctx.save();
-      ctx.translate(CX + state.cam.x, CY + state.cam.y);
-      ctx.scale(state.cam.zoom, state.cam.zoom);
+      ctx.translate(v.w / 2 + state.cam.x, v.h / 2 + state.cam.y);
+      ctx.scale(scale, scale);
       ctx.translate(-CX, -CY);
 
       // Лава
@@ -374,11 +1412,11 @@
         const b = beltGeom[bi];
         const count = state.counts[bi];
         for (let r = 0; r < b.rows; r++) {
-          const r0 = b.rIn + r * ROW_H, r1 = r0 + ROW_H;
+          const r0 = b.rIn + r * b.rowH, r1 = r0 + b.rowH;
           const rMid = (r0 + r1) / 2;
           const usableCirc = (2 * Math.PI * rMid) - (bi === 2 ? 6 * (CANAL_W + 2.5) : 0);
           const cellW = usableCirc / count;
-          const ratio = cellW / ROW_H; // 1.0 = идеальный квадрат
+          const ratio = cellW / b.rowH; // 1.0 = идеальный квадрат
 
           let fillColor = bi % 2 === 0 ? '#2d6a4f' : '#255942';
           if (state.showHeatmap) {
@@ -444,10 +1482,195 @@
         }
       }
 
-      // Кольцо 1 (ров Пирамиды)
+      // Кольцо 1 (ров Пирамиды) + 4 стартовых каменных моста с каждой стороны Пирамиды
       ctx.strokeStyle = '#00e5ff';
       ctx.lineWidth = MOAT_W;
       ctx.beginPath(); ctx.arc(CX, CY, PYR_R + MOAT_W / 2, 0, Math.PI * 2); ctx.stroke();
+      for (const deg of [-90, 0, 90, 180]) {
+        const pt = polar(PYR_R + MOAT_W / 2, deg);
+        ctx.save();
+        ctx.translate(pt.x, pt.y);
+        ctx.rotate(degToRad(deg));
+        ctx.fillStyle = '#78716c';
+        ctx.fillRect(-(MOAT_W + 4) / 2, -7.5, MOAT_W + 4, 15);
+        ctx.strokeStyle = '#d6d3d1';
+        ctx.lineWidth = 1.3;
+        ctx.strokeRect(-(MOAT_W + 4) / 2, -7.5, MOAT_W + 4, 15);
+        ctx.restore();
+      }
+
+      // Объекты Редактора карты: Лес, Сейбы, Пьедесталы Алтарей (+ пунктир до Пирамиды!), Стартовые кучи
+      const ed = state.editor;
+      if (ed) {
+        // 1. Лес (1×1)
+        for (const k of ed.forest) {
+          const [bId, col, row] = k.split(':').map(Number);
+          const b = beltGeom[bId - 1];
+          if (!b || row >= b.rows) continue;
+          const cnt = state.counts[bId - 1];
+          const c = ((col % cnt) + cnt) % cnt;
+          const r0 = b.rIn + row * b.rowH, r1 = r0 + b.rowH;
+          const { a0, a1 } = getCellAngles(bId - 1, cnt, c, (r0 + r1) / 2);
+          traceArc(r0 + 0.8, r1 - 0.8, a0 + 0.3, a1 - 0.3);
+          ctx.fillStyle = 'rgba(22, 101, 52, 0.88)'; ctx.fill();
+          ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 1; ctx.stroke();
+        }
+        // 2. Сейбы (масштабируются под плотность сетки): обычная 🌳 Сейба vs 🌟 Сейба+
+        for (const cb of ed.ceibas) {
+          const b = beltGeom[cb.beltId - 1];
+          if (!b) continue;
+          const cnt = state.counts[cb.beltId - 1];
+          const cw = cb.w || 2, ch = Math.min(cb.h || 2, b.rows);
+          const isPlus = cb.hasFissure === true;
+          drawSampleBuilding(cb.beltId - 1, b, cnt, cb.col % cnt, Math.min(cb.row, b.rows - ch), cw, ch, isPlus ? '#d97706' : '#65a30d', isPlus ? '🌟 Сейба+' : '🌳 Сейба');
+        }
+        // 2b. Бесшовные россыпи Обсидиана (сливаются в единые скальные массивы, как лес!)
+        if (ed.obsidian && ed.obsidian.length > 0) {
+          for (const ob of ed.obsidian) {
+            const b = beltGeom[ob.beltId - 1];
+            if (!b) continue;
+            const cnt = state.counts[ob.beltId - 1];
+            const ow = ob.w || 1, oh = ob.h || 1;
+            const r0 = b.rIn + Math.min(ob.row, b.rows - oh) * b.rowH;
+            const r1 = r0 + oh * b.rowH;
+            const ang0 = getCellAngles(ob.beltId - 1, cnt, ((ob.col % cnt) + cnt) % cnt, (r0 + r1) / 2);
+            const ang1 = getCellAngles(ob.beltId - 1, cnt, (((ob.col + ow - 1) % cnt) + cnt) % cnt, (r0 + r1) / 2);
+            let a1 = ang1.a1;
+            if (a1 < ang0.a0) a1 += 360;
+            traceArc(r0 - 0.35, r1 + 0.35, ang0.a0 - 0.25, a1 + 0.25);
+            ctx.fillStyle = '#0f172a'; ctx.fill();
+          }
+          for (const ob of ed.obsidian) {
+            const b = beltGeom[ob.beltId - 1];
+            if (!b) continue;
+            const cnt = state.counts[ob.beltId - 1];
+            const ow = ob.w || 1, oh = ob.h || 1;
+            const r0 = b.rIn + Math.min(ob.row, b.rows - oh) * b.rowH;
+            const rMid = r0 + (oh * b.rowH) / 2;
+            const ang0 = getCellAngles(ob.beltId - 1, cnt, ((ob.col % cnt) + cnt) % cnt, rMid);
+            const ang1 = getCellAngles(ob.beltId - 1, cnt, (((ob.col + ow - 1) % cnt) + cnt) % cnt, rMid);
+            let a1 = ang1.a1;
+            if (a1 < ang0.a0) a1 += 360;
+            const pt = polar(rMid, (ang0.a0 + a1) / 2);
+            const sc = Math.min(1, b.rowH / 13);
+            ctx.save(); ctx.translate(pt.x, pt.y);
+            ctx.fillStyle = '#312e81';
+            ctx.beginPath();
+            ctx.moveTo(-4.5 * sc, 2.8 * sc); ctx.lineTo(0, -4.2 * sc); ctx.lineTo(4.2 * sc, 2.5 * sc); ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(129, 140, 248, 0.78)'; ctx.lineWidth = 0.85; ctx.stroke();
+            ctx.restore();
+          }
+        }
+        // 3. Пьедесталы Алтарей (живой размер из buildingSizes.altar, по умолчанию 3×3) + прямая линия логистики до Пирамиды!
+        const [altW, altH] = (state.buildingSizes && state.buildingSizes.altar) || [3, 3];
+        for (const ped of ed.pedestals) {
+          const b = beltGeom[ped.beltId - 1];
+          if (!b) continue;
+          const cnt = state.counts[ped.beltId - 1];
+          const col = ((ped.col % cnt) + cnt) % cnt;
+          const hClamped = Math.min(altH, b.rows);
+          const row = Math.min(ped.row, b.rows - hClamped);
+          const rMid = b.rIn + (row + hClamped / 2) * b.rowH;
+          const aL = getCellAngles(ped.beltId - 1, cnt, col, rMid).a0;
+          const aR = getCellAngles(ped.beltId - 1, cnt, (col + altW - 1) % cnt, rMid).a1;
+          let midDeg = (aL + aR) / 2;
+          if (aR < aL) midDeg = (aL + aR + 360) / 2;
+          const pt = polar(rMid, midDeg);
+          const pEdge = polar(PYR_R + MOAT_W, midDeg);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(192, 132, 252, 0.72)';
+          ctx.lineWidth = 1.8;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath(); ctx.moveTo(pt.x, pt.y); ctx.lineTo(pEdge.x, pEdge.y); ctx.stroke();
+          ctx.restore();
+          drawSampleBuilding(ped.beltId - 1, b, cnt, col, row, altW, hClamped, '#7e22ce', `🏛️ ${altW}×${hClamped}`);
+        }
+        // 4. Древние руины Предтеч (2×2), Гнёзда Кристаллов Щита (1×1 + радиус купола) и Серные разломы (2×1)
+        for (const rn of (ed.ruins || [])) {
+          const b = beltGeom[rn.beltId - 1];
+          if (!b) continue;
+          const cnt = state.counts[rn.beltId - 1];
+          const rw = rn.w || 2, rh = rn.h || 2;
+          const col = ((rn.col % cnt) + cnt) % cnt;
+          const row = Math.min(rn.row, b.rows - rh);
+          drawSampleBuilding(rn.beltId - 1, b, cnt, col, row, rw, rh, '#57534e', '🏚️ Руины');
+        }
+        for (const fm of (ed.fumaroles || [])) {
+          const b = beltGeom[fm.beltId - 1];
+          if (!b) continue;
+          const cnt = state.counts[fm.beltId - 1];
+          const fw = fm.w || 1, fh = fm.h || 1;
+          const col = ((fm.col % cnt) + cnt) % cnt;
+          const row = Math.min(fm.row, b.rows - fh);
+          drawSampleBuilding(fm.beltId - 1, b, cnt, col, row, fw, fh, '#b91c1c', fw > 1 ? '🌋 Разлом' : '🌋');
+        }
+        for (const sk of (ed.sockets || [])) {
+          const b = beltGeom[sk.beltId - 1];
+          if (!b) continue;
+          const cnt = state.counts[sk.beltId - 1];
+          const sw = sk.w || 2, sh = Math.min(sk.h || 2, b.rows);
+          const col = ((sk.col % cnt) + cnt) % cnt;
+          const row = Math.min(sk.row, b.rows - sh);
+          const rMid = b.rIn + (row + sh / 2) * b.rowH;
+          const ang0 = getCellAngles(sk.beltId - 1, cnt, col, rMid);
+          const ang1 = getCellAngles(sk.beltId - 1, cnt, (col + sw - 1) % cnt, rMid);
+          let a1 = ang1.a1; if (a1 <= ang0.a0) a1 += 360;
+          const pt = polar(rMid, (ang0.a0 + a1) / 2);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+          ctx.fillStyle = 'rgba(14, 165, 233, 0.06)';
+          ctx.lineWidth = 1.4;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.arc(pt.x, pt.y, 76, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.restore();
+          drawSampleBuilding(sk.beltId - 1, b, cnt, col, row, sw, sh, '#0284c7', '🗿 Голем');
+        }
+        // 5. Стартовые залежи дерева и маиса — соседние 1×1 клетки объединяются в единые юниты-кластеры!
+        const pileClusters = groupPileClusters(ed.piles || []);
+        for (const cl of pileClusters) {
+          const b = beltGeom[cl.beltId - 1];
+          if (!b) continue;
+          const cnt = state.counts[cl.beltId - 1];
+          const colHex = cl.type === 'wood' ? '#92400e' : '#4d7c0f';
+          const borderHex = cl.type === 'wood' ? '#fbbf24' : '#bef264';
+          let sx = 0, sy = 0;
+          for (const cell of cl.cells) {
+            const rIn = b.rIn + cell.row * b.rowH + 0.8;
+            const rOut = b.rIn + (cell.row + 1) * b.rowH - 0.8;
+            const rMid = (rIn + rOut) / 2;
+            const ang = getCellAngles(cl.beltId - 1, cnt, cell.col, rMid);
+            traceArc(rIn, rOut, ang.a0 + 0.35, ang.a1 - 0.35);
+            ctx.fillStyle = colHex; ctx.fill();
+            ctx.strokeStyle = borderHex; ctx.lineWidth = 1.2; ctx.stroke();
+            const pt = polar(rMid, (ang.a0 + ang.a1) / 2);
+            sx += pt.x; sy += pt.y;
+          }
+          // Общий бейдж юнита в центре объединённого кластера
+          const mx = sx / cl.cells.length, my = sy / cl.cells.length;
+          ctx.save();
+          ctx.fillStyle = 'rgba(20, 17, 15, 0.85)';
+          ctx.beginPath(); ctx.roundRect(mx - 15, my - 7, 30, 14, 5); ctx.fill();
+          ctx.strokeStyle = borderHex; ctx.lineWidth = 1; ctx.stroke();
+          ctx.fillStyle = '#ffffff'; ctx.font = 'bold 8.5px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(`${cl.type === 'wood' ? '🪵' : '🌽'}×${cl.cells.length}`, mx, my + 0.5);
+          ctx.restore();
+        }
+      }
+
+      // Подсветка клетки под курсором при выбранной кисти редактора
+      if (state.tool !== 'none' && state.hoverCell) {
+        const hc = state.hoverCell;
+        const b = beltGeom[hc.beltId - 1];
+        const cnt = state.counts[hc.beltId - 1];
+        const r0 = b.rIn + hc.row * b.rowH, r1 = r0 + b.rowH;
+        const { a0, a1 } = getCellAngles(hc.beltId - 1, cnt, hc.col, (r0 + r1) / 2);
+        traceArc(r0, r1, a0, a1);
+        ctx.fillStyle = state.tool === 'erase' ? 'rgba(239, 68, 68, 0.35)' : 'rgba(250, 204, 21, 0.32)';
+        ctx.fill();
+        ctx.strokeStyle = state.tool === 'erase' ? '#f87171' : '#fde047';
+        ctx.lineWidth = 1.8; ctx.stroke();
+      }
 
       // Здания: либо рандомная застройка города, либо эталонные (1×1, 2×1, 2×2)
       if (state.randomCity) {
@@ -462,6 +1685,12 @@
           drawSampleBuilding(bi, b, cnt, Math.floor(cnt * 0.28), 0, 2, 1, '#c25938', '2×1');
           drawSampleBuilding(bi, b, cnt, Math.floor(cnt * 0.55), 0, 2, 2, '#4d9a3e', '2×2');
         }
+      }
+
+      // Несносимый стартовый Главный склад (4×4 ровно над Пирамидой на 12 часах, отступ 1 клетка)
+      {
+        const md = getMainDepotRect();
+        drawSampleBuilding(0, beltGeom[0], state.counts[0], md.col, md.row, md.w, md.h, '#b45309', '📦 Гл.склад');
       }
 
       // Пирамида
@@ -484,12 +1713,12 @@
 
       if (state.cam.zoom > 1.02) {
         ctx.save();
-        ctx.fillStyle = 'rgba(28, 25, 23, 0.8)';
-        ctx.fillRect(14, W - 34, 78, 24);
+        ctx.fillStyle = 'rgba(28, 25, 23, 0.85)';
+        ctx.fillRect(14, v.h - 36, 86, 24);
         ctx.fillStyle = '#e7e5e4';
         ctx.font = '12px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(`🔍 ${state.cam.zoom.toFixed(1)}x`, 53, W - 18);
+        ctx.fillText(`🔍 ${state.cam.zoom.toFixed(1)}x`, 57, v.h - 20);
         ctx.restore();
       }
 
@@ -508,34 +1737,215 @@
         const wMin = (2 * Math.PI * b.rIn - canalDeduct) / cnt;
         const wMid = (2 * Math.PI * rMid - canalDeduct) / cnt;
         const wMax = (2 * Math.PI * b.rOut - canalDeduct) / cnt;
-        const ratio = wMid / ROW_H;
+        const ratio = wMid / b.rowH;
         const cells = cnt * b.rows;
         total += cells;
 
-        const cls = (ratio >= 1.1 && ratio <= 1.9) ? 'ok' : (ratio > 2.3 || ratio < 0.8) ? 'bad' : 'warn';
+        const cls = (ratio >= 1.0 && ratio <= 1.85) ? 'ok' : (ratio > 2.3 || ratio < 0.75) ? 'bad' : 'warn';
         const tr = document.createElement('tr');
         tr.innerHTML = `
-          <td><b>П${bi + 1}</b></td>
+          <td><b>П${bi + 1}</b> <span style="color:#78716c;font-size:9.5px;">(${b.rows}р)</span></td>
           <td>${cnt}</td>
-          <td>${wMid.toFixed(1)} <span style="color:#78716c;font-size:10px;">(${wMin.toFixed(0)}..${wMax.toFixed(0)})</span></td>
+          <td>${wMid.toFixed(1)}×${b.rowH.toFixed(1)}</td>
           <td class="${cls}">${ratio.toFixed(2)}:1</td>
           <td>${cells}</td>
         `;
         tbody.appendChild(tr);
       }
+      const sumRows = beltGeom.reduce((s, b) => s + b.rows, 0);
       document.getElementById('total-cells').textContent = total;
-      document.getElementById('config-code').textContent = `Сектора: ${state.counts.join(' / ')} (${total} кл.)`;
+      document.getElementById('config-code').textContent = `Сектора: ${state.counts.join('/')} · Ряды: ${beltGeom.map(b => b.rows).join('/')} (${sumRows} р., ${total} кл.)`;
+      updateAnalytics(total);
+    }
+
+    function updateAnalytics(totalCells) {
+      const barsEl = document.getElementById('belt-bars-chart');
+      const bodyEl = document.getElementById('city-breakdown-body');
+      if (!barsEl || !bodyEl) return;
+
+      const city = state.randomCity || [];
+      const [altW, altH] = (state.buildingSizes && state.buildingSizes.altar) || [3, 3];
+      const pedCount = (state.editor && state.editor.pedestals ? state.editor.pedestals.length : 0);
+
+      let totalNature = 0, totalBuilt = 0, totalHousing = 0, totalJobs = pedCount * 2;
+      let barsHtml = '';
+
+      for (let bi = 0; bi < 4; bi++) {
+        const cap = state.counts[bi] * beltGeom[bi].rows;
+        const nat = getOccupiedByEditor(bi).size;
+        const bld = city.filter(x => x.bi === bi).reduce((s, x) => s + x.w * x.h, 0);
+        totalNature += nat;
+        totalBuilt += bld;
+        const natPct = Math.min(100, (nat / cap) * 100);
+        const bldPct = Math.min(100 - natPct, (bld / cap) * 100);
+        barsHtml += `
+          <div class="bar-row">
+            <span class="bar-lbl">П${bi + 1}</span>
+            <div class="bar-track" title="Природа/Пьедесталы: ${nat} · Здания: ${bld} · Свободно: ${Math.max(0, cap - nat - bld)}">
+              <div style="width:${natPct.toFixed(1)}%; background:#16a34a;"></div>
+              <div style="width:${bldPct.toFixed(1)}%; background:#d97706;"></div>
+            </div>
+            <span class="bar-val">${nat + bld}/${cap}</span>
+          </div>`;
+      }
+      barsEl.innerHTML = barsHtml + `<div style="font-size:10px; color:#78716c; display:flex; gap:10px; margin-bottom:6px;"><span>🟢 Природа и Пьедесталы (${totalNature})</span><span>🟠 Здания (${totalBuilt})</span><span>⬛ Свободно (${Math.max(0, totalCells - totalNature - totalBuilt)})</span></div>`;
+
+      const countsById = {};
+      for (const b of city) {
+        if (!countsById[b.id]) countsById[b.id] = { n: 0, cells: 0, w: b.w, h: b.h };
+        countsById[b.id].n++;
+        countsById[b.id].cells += b.w * b.h;
+      }
+
+      let rowsHtml = '';
+      {
+        const md = getMainDepotRect();
+        rowsHtml += `<tr><td style="text-align:left;">📦 Главный склад (старт)</td><td>${md.w}×${md.h}</td><td><b>1</b></td><td>${md.w * md.h}</td><td>🔒 Несносимый</td></tr>`;
+      }
+      if (pedCount > 0) {
+        rowsHtml += `<tr><td style="text-align:left;">🏛️ Алтари (Пьедесталы)</td><td>${altW}×${altH}</td><td><b>${pedCount}</b></td><td>${pedCount * altW * altH}</td><td>👷 ${pedCount * 2}</td></tr>`;
+      }
+      for (const tpl of CITY_TEMPLATES) {
+        const st = countsById[tpl.id];
+        if (!st) continue;
+        totalHousing += st.n * tpl.housing;
+        totalJobs += st.n * tpl.workers;
+        const ppl = tpl.housing ? `🏠 ${st.n * tpl.housing}` : tpl.workers ? `👷 ${st.n * tpl.workers}` : '—';
+        rowsHtml += `<tr><td style="text-align:left;">${tpl.name}</td><td>${st.w}×${st.h}</td><td><b>${st.n}</b></td><td>${st.cells}</td><td>${ppl}</td></tr>`;
+      }
+      if (countsById.field) {
+        rowsHtml += `<tr><td style="text-align:left;">🌾 Поля маиса</td><td>1×1</td><td><b>${countsById.field.n}</b></td><td>${countsById.field.cells}</td><td>—</td></tr>`;
+      }
+      if ((state.editor && state.editor.obsidian && state.editor.obsidian.length) > 0) {
+        const obN = state.editor.obsidian.length;
+        const obCells = state.editor.obsidian.reduce((s, o) => s + (o.w || 1) * (o.h || 1), 0);
+        rowsHtml += `<tr><td style="text-align:left;">🖤 Россыпи обсидиана</td><td>1×1 / 2×1</td><td><b>${obN}</b></td><td>${obCells}</td><td>Край лавы</td></tr>`;
+      }
+      if (!rowsHtml) {
+        rowsHtml = `<tr><td colspan="5" style="color:#78716c; padding:8px;">Нажми «🎲 Рандомная застройка», чтобы увидеть сводку по зданиям и вместимости плато</td></tr>`;
+      }
+      bodyEl.innerHTML = rowsHtml;
+
+      document.getElementById('kpi-housing').textContent = totalHousing;
+      document.getElementById('kpi-jobs').textContent = totalJobs;
+      document.getElementById('kpi-fill').textContent = Math.round(((totalNature + totalBuilt) / Math.max(1, totalCells)) * 100) + '%';
     }
 
     const backLink = document.getElementById('link-back-game');
     const backBaseHref = backLink ? backLink.getAttribute('href').split('?')[0] : 'game.html';
 
+    function groupPileClusters(piles) {
+      const cellMap = new Map();
+      for (const pl of (piles || [])) {
+        const b = beltGeom[pl.beltId - 1];
+        if (!b) continue;
+        const cnt = state.counts[pl.beltId - 1];
+        const pw = pl.w || 1, ph = pl.h || 1;
+        const type = pl.type || 'wood';
+        for (let dr = 0; dr < ph; dr++) {
+          for (let dc = 0; dc < pw; dc++) {
+            const col = (((pl.col || 0) + dc) % cnt + cnt) % cnt;
+            const row = Math.max(0, Math.min(b.rows - 1, (pl.row || 0) + dr));
+            const k = `${type}:${pl.beltId}:${col}:${row}`;
+            if (!cellMap.has(k)) cellMap.set(k, { key: k, type, beltId: pl.beltId, col, row });
+          }
+        }
+      }
+      const visited = new Set();
+      const clusters = [];
+      for (const item of cellMap.values()) {
+        if (visited.has(item.key)) continue;
+        const queue = [item];
+        visited.add(item.key);
+        const cells = [];
+        const cnt = state.counts[item.beltId - 1];
+        const b = beltGeom[item.beltId - 1];
+        const perIsl = cnt / 6;
+        while (queue.length > 0) {
+          const cur = queue.shift();
+          cells.push(cur);
+          const isl0 = Math.floor(cur.col / perIsl);
+          const neighs = [
+            [(cur.col + 1) % cnt, cur.row],
+            [(cur.col - 1 + cnt) % cnt, cur.row],
+            [cur.col, cur.row + 1],
+            [cur.col, cur.row - 1]
+          ];
+          for (const [nc, nr] of neighs) {
+            if (nr < 0 || nr >= b.rows) continue;
+            if (cur.beltId === 3 && Math.floor(nc / perIsl) !== isl0) continue;
+            const nk = `${cur.type}:${cur.beltId}:${nc}:${nr}`;
+            if (!visited.has(nk) && cellMap.has(nk)) {
+              visited.add(nk);
+              queue.push(cellMap.get(nk));
+            }
+          }
+        }
+        clusters.push({ type: item.type, beltId: item.beltId, cells });
+      }
+      return clusters;
+    }
+
     function persistConfig() {
       try {
-        localStorage.setItem('twd_map_cfg', JSON.stringify({ layout: state.layout, counts: state.counts }));
+        localStorage.setItem('twd_map_cfg', JSON.stringify({
+          layout: state.layout,
+          counts: state.counts,
+          rows: state.rows,
+          editor: state.editor,
+          buildingSizes: state.buildingSizes
+        }));
       } catch (_) {}
       if (backLink) {
-        backLink.setAttribute('href', `${backBaseHref}?layout=${state.layout}&counts=${state.counts.join(',')}`);
+        backLink.setAttribute('href', `${backBaseHref}?layout=${state.layout}&counts=${state.counts.join(',')}&rows=${state.rows.join(',')}`);
+      }
+      const pedBtn = document.getElementById('tool-pedestal-btn');
+      if (pedBtn && state.buildingSizes && state.buildingSizes.altar) {
+        const [aw, ah] = state.buildingSizes.altar;
+        pedBtn.textContent = `🏛️ Пьедестал (${aw}×${ah})`;
+      }
+      const stEl = document.getElementById('ed-stats');
+      if (stEl && state.editor) {
+        const e = state.editor;
+        const plusCnt = (e.ceibas || []).filter(c => c.hasFissure === true).length;
+        const cls = groupPileClusters(e.piles || []);
+        const wCls = cls.filter(c => c.type === 'wood').length;
+        const fCls = cls.filter(c => c.type === 'foodRaw').length;
+        stEl.innerHTML = `<span>🏛️ <b>${e.pedestals.length}</b> · 🌲 <b>${e.forest.length}</b> · 🌳 <b>${e.ceibas.length}</b> (🌟${plusCnt}) · 🖤 <b>${(e.obsidian || []).length}</b> · 🏚️ <b>${(e.ruins || []).length}</b> · 🛡️ <b>${(e.sockets || []).length}</b> · 🌋 <b>${(e.fumaroles || []).length}</b> · 🪵<b>${wCls}</b>/🌽<b>${fCls}</b> юн.</span>`;
+      }
+    }
+
+    function buildSizesEditor() {
+      const box = document.getElementById('sizes-editor');
+      if (!box) return;
+      box.innerHTML = '';
+      for (const [id, meta] of Object.entries(DEFAULT_BUILDING_SIZES)) {
+        const [curW, curH] = state.buildingSizes[id] || [meta.w, meta.h];
+        const row = document.createElement('div');
+        row.className = 'size-item';
+        const makeSel = (val, maxVal, onChange) => {
+          const s = document.createElement('select');
+          s.style.cssText = 'background:#141210; color:#fde68a; border:1px solid #57534e; border-radius:4px; padding:1px 4px; font-size:11px; cursor:pointer;';
+          for (let n = 1; n <= maxVal; n++) {
+            const o = document.createElement('option');
+            o.value = n; o.textContent = n;
+            if (n === val) o.selected = true;
+            s.appendChild(o);
+          }
+          s.addEventListener('change', () => onChange(Number(s.value)));
+          return s;
+        };
+        const lbl = document.createElement('span');
+        lbl.className = 'size-item-lbl';
+        lbl.textContent = meta.name;
+        const ctrls = document.createElement('span');
+        ctrls.style.cssText = 'display:inline-flex; align-items:center; gap:3px; flex-shrink:0;';
+        const selW = makeSel(curW, 6, v => { state.buildingSizes[id] = [v, state.buildingSizes[id][1]]; if (state.randomCity) generateRandomCity(); persistConfig(); render(); });
+        const xTxt = document.createElement('span'); xTxt.textContent = '×'; xTxt.style.color = '#78716c';
+        const selH = makeSel(curH, 6, v => { state.buildingSizes[id] = [state.buildingSizes[id][0], v]; if (state.randomCity) generateRandomCity(); persistConfig(); render(); });
+        ctrls.append(selW, xTxt, selH);
+        row.append(lbl, ctrls);
+        box.appendChild(row);
       }
     }
 
@@ -545,8 +1955,21 @@
         if (saved) {
           if (saved.layout === 'glyph' || saved.layout === 'even') state.layout = saved.layout;
           if (Array.isArray(saved.counts) && saved.counts.length === 4) state.counts = saved.counts.map(Number);
+          if (Array.isArray(saved.rows) && saved.rows.length === 4) {
+            state.rows = saved.rows.map(Number);
+            rebuildBeltGeom();
+          }
+          if (saved.buildingSizes && typeof saved.buildingSizes === 'object') {
+            state.buildingSizes = { ...cloneDefaultSizes(), ...saved.buildingSizes };
+          }
+          if (saved.editor && Array.isArray(saved.editor.pedestals)) state.editor = saved.editor;
         }
       } catch (_) {}
+      if (!state.editor || (!state.editor.pedestals.length && !state.editor.forest.length && !state.editor.ceibas.length && !state.editor.piles.length)) {
+        state.editor = makeDefaultEditor(state.counts);
+      }
+      document.getElementById('chk-buildings').checked = state.showBuildings;
+      buildSizesEditor();
       const params = new URLSearchParams(window.location.search);
       const pLay = params.get('layout');
       if (pLay === 'glyph' || pLay === 'even') state.layout = pLay;
@@ -620,54 +2043,578 @@
       state.showHeatmap = e.target.checked; render();
     });
 
-    // Зум колёсиком в точку под курсором + пан перетаскиванием
+    // Зум колёсиком в точку под курсором + пан перетаскиванием (на весь экран без обрезки в кружок)
     function getScreenPos(e) {
       const rect = canvas.getBoundingClientRect();
-      return {
-        sx: ((e.clientX - rect.left) / rect.width) * W,
-        sy: ((e.clientY - rect.top) / rect.height) * W
-      };
+      return { sx: e.clientX - rect.left, sy: e.clientY - rect.top };
     }
     function clampCam() {
-      const c = state.cam;
+      const c = state.cam, v = state.view;
       if (c.zoom <= 1.001) { c.zoom = 1; c.x = 0; c.y = 0; return; }
-      const maxPan = CX * (c.zoom - 1);
-      c.x = Math.max(-maxPan, Math.min(maxPan, c.x));
-      c.y = Math.max(-maxPan, Math.min(maxPan, c.y));
+      const halfWorld = (W / 2) * v.baseScale * c.zoom;
+      const maxX = Math.max(0, halfWorld - v.w * 0.25);
+      const maxY = Math.max(0, halfWorld - v.h * 0.25);
+      c.x = Math.max(-maxX, Math.min(maxX, c.x));
+      c.y = Math.max(-maxY, Math.min(maxY, c.y));
     }
     canvas.addEventListener('wheel', (e) => {
       e.preventDefault();
       const { sx, sy } = getScreenPos(e);
-      const c = state.cam, oldZ = c.zoom;
-      const nextZ = Math.max(1.0, Math.min(4.0, oldZ * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
-      const wx = CX + (sx - CX - c.x) / oldZ;
-      const wy = CY + (sy - CY - c.y) / oldZ;
+      const c = state.cam, v = state.view;
+      const oldScale = v.baseScale * c.zoom;
+      const nextZ = Math.max(1.0, Math.min(4.5, c.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
+      const newScale = v.baseScale * nextZ;
+      const wx = CX + (sx - v.w / 2 - c.x) / oldScale;
+      const wy = CY + (sy - v.h / 2 - c.y) / oldScale;
       c.zoom = nextZ;
-      c.x = sx - CX - (wx - CX) * nextZ;
-      c.y = sy - CY - (wy - CY) * nextZ;
+      c.x = sx - v.w / 2 - (wx - CX) * newScale;
+      c.y = sy - v.h / 2 - (wy - CY) * newScale;
       clampCam();
       render();
     }, { passive: false });
+    function screenToWorld(sx, sy) {
+      const c = state.cam, v = state.view;
+      const scale = v.baseScale * c.zoom;
+      return { x: CX + (sx - v.w / 2 - c.x) / scale, y: CY + (sy - v.h / 2 - c.y) / scale };
+    }
+    function pickCellAt(wx, wy) {
+      const r = Math.hypot(wx - CX, wy - CY);
+      const deg = (Math.atan2(wy - CY, wx - CX) * 180) / Math.PI;
+      const inRange = (d, a0, a1) => {
+        let rel = (d - a0) % 360;
+        if (rel < 0) rel += 360;
+        return rel >= 0 && rel <= (a1 - a0);
+      };
+      for (let bi = 0; bi < 4; bi++) {
+        const b = beltGeom[bi];
+        if (r >= b.rIn && r < b.rOut) {
+          const row = Math.min(b.rows - 1, Math.floor((r - b.rIn) / b.rowH));
+          const cnt = state.counts[bi];
+          const rMid = b.rIn + (row + 0.5) * b.rowH;
+          for (let col = 0; col < cnt; col++) {
+            const { a0, a1 } = getCellAngles(bi, cnt, col, rMid);
+            if (inRange(deg, a0, a1)) return { beltId: bi + 1, col, row };
+          }
+        }
+      }
+      return null;
+    }
+
+    function applyEditorTool(cell, forceErase = false) {
+      if (!cell) return;
+      const tool = forceErase ? 'erase' : state.tool;
+      if (tool === 'none') return;
+      const ed = state.editor;
+      const key = `${cell.beltId}:${cell.col}:${cell.row}`;
+
+      if (tool === 'erase') {
+        const [altW, altH] = (state.buildingSizes && state.buildingSizes.altar) || [3, 3];
+        ed.forest = ed.forest.filter(k => k !== key);
+        ed.pedestals = ed.pedestals.filter(p => {
+          if (p.beltId !== cell.beltId) return true;
+          const cnt = state.counts[p.beltId - 1];
+          const b = beltGeom[p.beltId - 1];
+          const r0 = Math.min(p.row, b.rows - Math.min(altH, b.rows));
+          const inRow = cell.row >= r0 && cell.row < r0 + altH;
+          let inCol = false;
+          for (let dc = 0; dc < altW; dc++) if ((p.col + dc) % cnt === cell.col) inCol = true;
+          return !(inRow && inCol);
+        });
+        ed.ceibas = ed.ceibas.filter(c => !(c.beltId === cell.beltId && (c.row === cell.row || c.row + 1 === cell.row) && (c.col === cell.col || (c.col + 1) % state.counts[c.beltId - 1] === cell.col)));
+        ed.obsidian = (ed.obsidian || []).filter(o => {
+          if (o.beltId !== cell.beltId) return true;
+          const ow = o.w || 1, oh = o.h || 1, cnt = state.counts[o.beltId - 1];
+          const inR = cell.row >= o.row && cell.row < o.row + oh;
+          let inC = false; for (let dc = 0; dc < ow; dc++) if ((o.col + dc) % cnt === cell.col) inC = true;
+          return !(inR && inC);
+        });
+        ed.ruins = (ed.ruins || []).filter(r => {
+          if (r.beltId !== cell.beltId) return true;
+          const rw = r.w || 2, rh = r.h || 2, cnt = state.counts[r.beltId - 1];
+          const inR = cell.row >= r.row && cell.row < r.row + rh;
+          let inC = false; for (let dc = 0; dc < rw; dc++) if ((r.col + dc) % cnt === cell.col) inC = true;
+          return !(inR && inC);
+        });
+        ed.sockets = (ed.sockets || []).filter(s => {
+          if (s.beltId !== cell.beltId) return true;
+          const sw = s.w || 2, sh = s.h || 2, cnt = state.counts[s.beltId - 1];
+          const inR = cell.row >= s.row && cell.row < s.row + sh;
+          let inC = false; for (let dc = 0; dc < sw; dc++) if ((s.col + dc) % cnt === cell.col) inC = true;
+          return !(inR && inC);
+        });
+        ed.fumaroles = (ed.fumaroles || []).filter(f => {
+          if (f.beltId !== cell.beltId) return true;
+          const fw = f.w || 1, fh = f.h || 1, cnt = state.counts[f.beltId - 1];
+          const inR = cell.row >= f.row && cell.row < f.row + fh;
+          let inC = false; for (let dc = 0; dc < fw; dc++) if ((f.col + dc) % cnt === cell.col) inC = true;
+          return !(inR && inC);
+        });
+        ed.piles = ed.piles.filter(p => {
+          if (p.beltId !== cell.beltId) return true;
+          const pw = p.w || 2, ph = p.h || 1, cnt = state.counts[p.beltId - 1];
+          const inR = cell.row >= p.row && cell.row < p.row + ph;
+          let inC = false; for (let dc = 0; dc < pw; dc++) if ((p.col + dc) % cnt === cell.col) inC = true;
+          return !(inR && inC);
+        });
+      } else if (tool === 'forest') {
+        if (!ed.forest.includes(key)) ed.forest.push(key);
+      } else if (tool === 'pedestal') {
+        const exists = ed.pedestals.findIndex(p => p.beltId === cell.beltId && p.col === cell.col && p.row === cell.row);
+        if (exists >= 0) ed.pedestals.splice(exists, 1);
+        else ed.pedestals.push({ beltId: cell.beltId, col: cell.col, row: cell.row });
+      } else if (tool === 'ceiba' || tool === 'ceiba_plus') {
+        const b = beltGeom[cell.beltId - 1];
+        const r = Math.min(cell.row, b.rows - 2);
+        const wantPlus = tool === 'ceiba_plus';
+        const exists = ed.ceibas.findIndex(c => c.beltId === cell.beltId && c.col === cell.col && c.row === r);
+        if (exists >= 0) {
+          if (Boolean(ed.ceibas[exists].hasFissure) === wantPlus) ed.ceibas.splice(exists, 1);
+          else ed.ceibas[exists].hasFissure = wantPlus;
+        } else {
+          ed.ceibas.push({ beltId: cell.beltId, col: cell.col, row: r, hasFissure: wantPlus });
+        }
+      } else if (tool === 'obsidian') {
+        if (!ed.obsidian) ed.obsidian = [];
+        const exists = ed.obsidian.findIndex(o => o.beltId === cell.beltId && o.col === cell.col && o.row === cell.row);
+        if (exists >= 0) ed.obsidian.splice(exists, 1);
+        else ed.obsidian.push({ beltId: cell.beltId, col: cell.col, row: cell.row, w: 1, h: 1 });
+      } else if (tool === 'ruin') {
+        if (!ed.ruins) ed.ruins = [];
+        const b = beltGeom[cell.beltId - 1];
+        const r = Math.min(cell.row, b.rows - 2);
+        const exists = ed.ruins.findIndex(x => x.beltId === cell.beltId && x.col === cell.col && x.row === r);
+        if (exists >= 0) ed.ruins.splice(exists, 1);
+        else ed.ruins.push({ beltId: cell.beltId, col: cell.col, row: r, w: 2, h: 2 });
+      } else if (tool === 'socket') {
+        if (!ed.sockets) ed.sockets = [];
+        const b = beltGeom[cell.beltId - 1];
+        const sw = 2;
+        const sh = Math.min(3, Math.max(2, b.rows));
+        const r = Math.min(cell.row, b.rows - sh);
+        const exists = ed.sockets.findIndex(x => x.beltId === cell.beltId && x.col === cell.col && x.row === r);
+        if (exists >= 0) ed.sockets.splice(exists, 1);
+        else ed.sockets.push({ beltId: cell.beltId, col: cell.col, row: r, w: sw, h: sh });
+      } else if (tool === 'fumarole') {
+        if (!ed.fumaroles) ed.fumaroles = [];
+        const exists = ed.fumaroles.findIndex(x => x.beltId === cell.beltId && x.col === cell.col && x.row === cell.row);
+        if (exists >= 0) {
+          if (!state.painting) ed.fumaroles.splice(exists, 1);
+        } else {
+          ed.fumaroles.push({ beltId: cell.beltId, col: cell.col, row: cell.row, w: 1, h: 1 });
+        }
+      } else if (tool === 'pile_wood' || tool === 'pile_food') {
+        const type = tool === 'pile_wood' ? 'wood' : 'foodRaw';
+        const idx = ed.piles.findIndex(p => p.beltId === cell.beltId && p.col === cell.col && p.row === cell.row);
+        if (idx >= 0) {
+          if (!state.painting) ed.piles.splice(idx, 1);
+        } else {
+          ed.piles.push({ beltId: cell.beltId, col: cell.col, row: cell.row, w: 1, h: 1, type });
+        }
+      }
+      persistConfig();
+      render();
+    }
+
+    document.querySelectorAll('#editor-tools [data-tool]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.tool = btn.dataset.tool;
+        document.querySelectorAll('#editor-tools [data-tool]').forEach(b => b.classList.toggle('active', b === btn));
+        canvas.style.cursor = state.tool === 'none' ? 'default' : 'crosshair';
+        render();
+      });
+    });
+    document.getElementById('btn-ed-preset').addEventListener('click', () => {
+      state.editor = makeDefaultEditor(state.counts);
+      if (state.randomCity) generateRandomCity();
+      persistConfig();
+      render();
+    });
+    document.getElementById('btn-ed-random').addEventListener('click', () => {
+      state.editor = makeRandomEditor(state.counts);
+      if (state.randomCity) generateRandomCity();
+      persistConfig();
+      render();
+    });
+    document.getElementById('btn-ed-clear').addEventListener('click', () => {
+      state.editor = { pedestals: [], forest: [], ceibas: [], obsidian: [], ruins: [], sockets: [], fumaroles: [], piles: [] };
+      if (state.randomCity) generateRandomCity();
+      persistConfig();
+      render();
+    });
+    document.getElementById('btn-reset-sizes').addEventListener('click', () => {
+      state.buildingSizes = cloneDefaultSizes();
+      buildSizesEditor();
+      persistConfig();
+      render();
+    });
+
+    function buildPresetPayload() {
+      return {
+        version: 1,
+        layout: state.layout,
+        counts: [...state.counts],
+        buildingSizes: JSON.parse(JSON.stringify(state.buildingSizes)),
+        editor: JSON.parse(JSON.stringify(state.editor))
+      };
+    }
+
+    document.getElementById('btn-export-copy').addEventListener('click', async () => {
+      const btn = document.getElementById('btn-export-copy');
+      const txt = JSON.stringify(buildPresetPayload(), null, 2);
+      try {
+        await navigator.clipboard.writeText(txt);
+        btn.textContent = '✓ Скопировано!';
+        setTimeout(() => { btn.textContent = '📋 Копировать JSON'; }, 1600);
+      } catch (_) {
+        prompt('Скопируй JSON пресета:', txt);
+      }
+    });
+
+    document.getElementById('btn-export-file').addEventListener('click', () => {
+      const txt = JSON.stringify(buildPresetPayload(), null, 2);
+      const blob = new Blob([txt], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `twd_preset_${state.layout}_${state.counts.join('-')}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    });
+
+    const inpImport = document.getElementById('inp-import-json');
+    document.getElementById('btn-import-file').addEventListener('click', () => inpImport.click());
+    inpImport.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(String(reader.result || '{}'));
+          if (data.layout === 'even' || data.layout === 'glyph') state.layout = data.layout;
+          if (Array.isArray(data.counts) && data.counts.length === 4) state.counts = data.counts.map(Number);
+          if (data.buildingSizes && typeof data.buildingSizes === 'object') {
+            state.buildingSizes = { ...cloneDefaultSizes(), ...data.buildingSizes };
+          }
+          if (data.editor && typeof data.editor === 'object') {
+            state.editor = {
+              pedestals: Array.isArray(data.editor.pedestals) ? data.editor.pedestals : [],
+              forest: Array.isArray(data.editor.forest) ? data.editor.forest : [],
+              ceibas: Array.isArray(data.editor.ceibas) ? data.editor.ceibas : [],
+              obsidian: Array.isArray(data.editor.obsidian) ? data.editor.obsidian : [],
+              ruins: Array.isArray(data.editor.ruins) ? data.editor.ruins : [],
+              sockets: Array.isArray(data.editor.sockets) ? data.editor.sockets : [],
+              fumaroles: Array.isArray(data.editor.fumaroles) ? data.editor.fumaroles : [],
+              piles: Array.isArray(data.editor.piles) ? data.editor.piles : []
+            };
+          }
+          document.getElementById('lay-even').classList.toggle('active', state.layout === 'even');
+          document.getElementById('lay-glyph').classList.toggle('active', state.layout === 'glyph');
+          buildSizesEditor();
+          syncSliders();
+        } catch (err) {
+          alert('Не удалось прочитать JSON пресета: ' + err.message);
+        }
+        inpImport.value = '';
+      };
+      reader.readAsText(file);
+    });
+
+    canvas.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      if (state.tool !== 'none') {
+        const { sx, sy } = getScreenPos(e);
+        const w = screenToWorld(sx, sy);
+        applyEditorTool(pickCellAt(w.x, w.y), true);
+      }
+    });
     canvas.addEventListener('mousedown', (e) => {
-      if (state.cam.zoom <= 1.02) return;
       const { sx, sy } = getScreenPos(e);
+      if (e.button === 1) {
+        e.preventDefault();
+        state.panning = true;
+        state.panStart = { sx, sy, cx: state.cam.x, cy: state.cam.y };
+        return;
+      }
+      if (e.button === 0 && state.tool !== 'none') {
+        const w = screenToWorld(sx, sy);
+        applyEditorTool(pickCellAt(w.x, w.y), false);
+        if (state.tool === 'forest' || state.tool === 'obsidian' || state.tool === 'fumarole' || state.tool === 'pile_wood' || state.tool === 'pile_food' || state.tool === 'erase') state.painting = true;
+        return;
+      }
+      if (state.cam.zoom <= 1.02) return;
       state.panning = true;
       state.panStart = { sx, sy, cx: state.cam.x, cy: state.cam.y };
     });
     window.addEventListener('mousemove', (e) => {
-      if (!state.panning) return;
       const { sx, sy } = getScreenPos(e);
-      state.cam.x = state.panStart.cx + (sx - state.panStart.sx);
-      state.cam.y = state.panStart.cy + (sy - state.panStart.sy);
-      clampCam();
-      render();
+      if (state.panning) {
+        state.cam.x = state.panStart.cx + (sx - state.panStart.sx);
+        state.cam.y = state.panStart.cy + (sy - state.panStart.sy);
+        clampCam();
+        render();
+        return;
+      }
+      if (state.tool !== 'none') {
+        const w = screenToWorld(sx, sy);
+        const hc = pickCellAt(w.x, w.y);
+        state.hoverCell = hc;
+        if (state.painting && hc) applyEditorTool(hc, false);
+        else render();
+      }
     });
-    window.addEventListener('mouseup', () => { state.panning = false; });
+    window.addEventListener('mouseup', () => { state.panning = false; state.painting = false; });
     window.addEventListener('keydown', (e) => {
+      if (e.code === 'Escape') {
+        const m = document.getElementById('analytics-modal');
+        if (m && !m.classList.contains('hidden')) { m.classList.add('hidden'); return; }
+      }
       if (e.code === 'Digit0' || e.code === 'Numpad0') { state.cam = { zoom: 1, x: 0, y: 0 }; render(); }
     });
 
+    // =========================================================================
+    // ПОЛНОЭКРАННАЯ СВОДНАЯ АНАЛИТИКА И ГРАФИКИ ТЕНДЕНЦИЙ («📊 Аналитика»)
+    // =========================================================================
+    function renderAnalyticsModal() {
+      const totalCells = state.counts.reduce((s, c, i) => s + c * beltGeom[i].rows, 0);
+      const startPop = Math.max(10, Number(document.getElementById('an-start-pop').value) || 22);
+      const hutBeds = Math.max(1, Number(document.getElementById('an-hut-beds').value) || 2);
+      const woodPerCell = Math.max(8, Number(document.getElementById('an-wood-cell').value) || 24);
+      const peakPop = Math.max(60, Number(document.getElementById('an-peak-pop').value) || 140);
+
+      const sz = state.buildingSizes || cloneDefaultSizes();
+      const area = (id) => { const p = sz[id] || [2, 2]; return p[0] * p[1]; };
+      const hutArea = area('hut');
+      const ed = state.editor || {};
+      const pedCells = (ed.pedestals || []).length * area('altar');
+      const ceibaCells = (ed.ceibas || []).length * 4;
+      const obsCells = (ed.obsidian || []).reduce((s, o) => s + (o.w || 1) * (o.h || 1), 0);
+      const ruinCells = (ed.ruins || []).reduce((s, r) => s + (r.w || 2) * (r.h || 2), 0);
+      const sockCells = (ed.sockets || []).length;
+      const fumCells = (ed.fumaroles || []).reduce((s, f) => s + (f.w || 1) * (f.h || 1), 0);
+      const anchors = 1 + pedCells + ceibaCells + obsCells + ruinCells + sockCells + fumCells; // 1 = Главный склад
+      const forestCells = (ed.forest || []).length;
+      const woodPiles = (ed.piles || []).filter(p => p.type === 'wood').reduce((s, p) => s + (p.w || 1) * (p.h || 1), 0);
+      const densityFactor = Math.max(1, totalCells / 528);
+      const effWoodPerCell = woodPerCell / densityFactor;
+      const totalWood = Math.round(forestCells * effWoodPerCell + woodPiles * (18 / densityFactor) + 68);
+      const needWood = Math.round(1450 + peakPop * 6.5);
+
+      const belt1Cool = state.counts[0] * 2;
+      const belt1ForestCool = (ed.forest || []).filter(k => { const [b, , r] = k.split(':').map(Number); return b === 1 && r < 2; }).length;
+      const freeDay1 = Math.max(0, belt1Cool - 1 - belt1ForestCool);
+      const hutsDay1 = Math.ceil(startPop / hutBeds);
+      const hutsDay1Cells = hutsDay1 * hutArea;
+
+      // 1. Вердикты старта и дерева
+      const vDay1 = document.getElementById('an-verdict-day1');
+      const d1Cls = hutsDay1Cells <= freeDay1 - 8 ? 'ok' : hutsDay1Cells <= freeDay1 ? 'warn' : 'bad';
+      vDay1.className = 'an-verdict ' + d1Cls;
+      vDay1.innerHTML = `<b>Старт (День 1 · ${startPop} чел.):</b> нужно <b>${hutsDay1}</b> хижин (${sz.hut[0]}×${sz.hut[1]} по ${hutBeds} м.) = <b>${hutsDay1Cells} кл.</b> при <b>${freeDay1}</b> прохладных клетках Пояса 1. ` +
+        (d1Cls === 'ok' ? '✅ Отлично влезает — остаётся место под Шамана, Знахаря и Кухню.' :
+         d1Cls === 'warn' ? '⚠️ Впритык — службы придётся ставить на горячий 3-й ряд.' :
+         '❌ Не влезает в прохладную зону Пояса 1! Уменьши размер Хижины (напр. 2×1) или увеличь мест до 4.');
+
+      const vWood = document.getElementById('an-verdict-wood');
+      const wRatio = totalWood / Math.max(1, needWood);
+      const wCls = wRatio >= 1.1 && wRatio <= 1.7 ? 'ok' : wRatio >= 0.9 ? 'warn' : 'bad';
+      vWood.className = 'an-verdict ' + wCls;
+      vWood.innerHTML = `<b>Древесина (${forestCells} кл. леса = ${Math.round(forestCells / totalCells * 100)}% плато):</b> всего на карте <b>~${totalWood}🪵</b> против расчётного расхода <b>~${needWood}🪵</b>. ` +
+        (wCls === 'ok' ? '✅ Идеальный запас (~15–40% на ошибки и просеки).' :
+         wCls === 'warn' ? '⚠️ На грани — стоит чуть подкрутить лес или дерево/кл.' :
+         wRatio < 0.9 ? '❌ Леса не хватит до финала — добавь рощ!' : '⚠️ Леса с избытком — можно проредить.');
+
+      // 2. Расчёт 4 этапов кампании
+      const stages = [
+        {
+          name: '1. Старт (Д1–2 · П1)',
+          pop: startPop,
+          jobs: 14,
+          bedCap: hutBeds,
+          unitArea: hutArea,
+          econCells: area('shaman_hut') + area('healer_hut') + area('kitchen') + area('sawmill')
+        },
+        {
+          name: '2. Демо Тир I (Д3–7 · П1–2)',
+          pop: Math.round(startPop + (peakPop - startPop) * 0.22),
+          jobs: 30,
+          bedCap: hutBeds,
+          unitArea: hutArea,
+          econCells: 2 * area('shaman_hut') + 2 * area('healer_hut') + area('kitchen') + 2 * area('sawmill') + area('farm') + 5 + area('copal_collector') + area('bathhouse') + 2 * area('depot') + 4
+        },
+        {
+          name: '3. Мидгейм (Тир II–III · +Дома 2×2)',
+          pop: Math.round(startPop + (peakPop - startPop) * 0.62),
+          jobs: 64,
+          bedCap: Math.max(hutBeds, 4),
+          unitArea: 4,
+          econCells: 2 * area('shaman_hut') + 3 * area('healer_hut') + 2 * area('kitchen') + 3 * area('sawmill') + 2 * area('farm') + 12 + 3 * area('copal_collector') + 2 * area('bathhouse') + 4 * area('depot') + 6
+        },
+        {
+          name: '4. Финал (Тир IV–V · Дома 2×2)',
+          pop: peakPop,
+          jobs: Math.round(peakPop * 0.72),
+          bedCap: Math.max(hutBeds, 6),
+          unitArea: 4,
+          econCells: 3 * area('shaman_hut') + 4 * area('healer_hut') + 3 * area('kitchen') + 4 * area('sawmill') + 4 * area('farm') + 20 + 4 * area('copal_mine') + 3 * area('bathhouse') + 6 * area('depot') + 12
+        }
+      ].map(st => {
+        const huts = Math.ceil(st.pop / st.bedCap);
+        const hutCells = huts * st.unitArea;
+        const used = anchors + hutCells + st.econCells;
+        const pct = Math.round((used / totalCells) * 100);
+        return { ...st, huts, hutCells, used, pct, freePop: st.pop - st.jobs };
+      });
+
+      document.getElementById('an-cap-lbl').textContent = totalCells;
+      document.getElementById('an-stages-body').innerHTML = stages.map(st => {
+        const cls = st.pct > 100 ? 'bad' : st.pct >= 75 ? 'ok' : 'warn';
+        return `<tr>
+          <td style="text-align:left;"><b>${st.name}</b></td>
+          <td>${st.pop}</td>
+          <td>${st.jobs}</td>
+          <td style="color:${st.freePop < 4 ? '#f87171' : '#4ade80'};">${st.freePop}</td>
+          <td>${st.huts}</td>
+          <td>${st.hutCells}</td>
+          <td>${st.econCells}</td>
+          <td>${anchors}</td>
+          <td><b>${st.used}</b> / ${totalCells}</td>
+          <td class="${cls}">${st.pct}%</td>
+        </tr>`;
+      }).join('');
+
+      // 3. SVG-график 1: Линии тенденций (Население vs Рабочие места)
+      const svgPop = document.getElementById('an-svg-pop');
+      const maxP = Math.max(100, peakPop * 1.15);
+      const xs = [65, 195, 325, 455];
+      const py = (val) => 155 - (val / maxP) * 130;
+      const popPts = stages.map((s, i) => `${xs[i]},${py(s.pop).toFixed(1)}`).join(' ');
+      const jobPts = stages.map((s, i) => `${xs[i]},${py(s.jobs).toFixed(1)}`).join(' ');
+      svgPop.innerHTML = `
+        <line x1="40" y1="155" x2="495" y2="155" stroke="#44403c" stroke-width="1"/>
+        <line x1="40" y1="25" x2="495" y2="25" stroke="#292524" stroke-dasharray="4 4"/>
+        <polyline fill="none" stroke="#38bdf8" stroke-width="2.6" points="${popPts}"/>
+        <polyline fill="none" stroke="#fbbf24" stroke-width="2.4" stroke-dasharray="6 3" points="${jobPts}"/>
+        ${stages.map((s, i) => `
+          <circle cx="${xs[i]}" cy="${py(s.pop).toFixed(1)}" r="4.5" fill="#38bdf8"/>
+          <text x="${xs[i]}" y="${(py(s.pop) - 8).toFixed(1)}" fill="#bae6fd" font-size="10.5" text-anchor="middle">${s.pop}</text>
+          <circle cx="${xs[i]}" cy="${py(s.jobs).toFixed(1)}" r="4" fill="#fbbf24"/>
+          <text x="${xs[i]}" y="${(py(s.jobs) + 14).toFixed(1)}" fill="#fde68a" font-size="10" text-anchor="middle">${s.jobs}</text>
+          <text x="${xs[i]}" y="176" fill="#a8a29e" font-size="10.5" text-anchor="middle">Этап ${i + 1}</text>
+        `).join('')}
+        <text x="46" y="16" fill="#38bdf8" font-size="10.5">● Жители</text>
+        <text x="120" y="16" fill="#fbbf24" font-size="10.5">● Рабочие места</text>
+      `;
+
+      // 4. SVG-график 2: Накопительные столбцы заполнения плато (Якоря + Жильё + Экономика vs Лимит)
+      const svgCells = document.getElementById('an-svg-cells');
+      const maxC = Math.max(totalCells * 1.1, ...stages.map(s => s.used * 1.08));
+      const cy = (val) => 155 - (val / maxC) * 128;
+      const limitY = cy(totalCells).toFixed(1);
+      svgCells.innerHTML = `
+        <line x1="35" y1="155" x2="495" y2="155" stroke="#44403c" stroke-width="1"/>
+        <line x1="35" y1="${limitY}" x2="495" y2="${limitY}" stroke="#ef4444" stroke-width="1.4" stroke-dasharray="5 3"/>
+        <text x="492" y="${Number(limitY) - 4}" fill="#fca5a5" font-size="10" text-anchor="end">Лимит ${totalCells} кл.</text>
+        ${stages.map((s, i) => {
+          const x = xs[i] - 24, w = 48;
+          const hAnc = (anchors / maxC) * 128;
+          const hEco = (s.econCells / maxC) * 128;
+          const hHut = (s.hutCells / maxC) * 128;
+          const yAnc = 155 - hAnc;
+          const yEco = yAnc - hEco;
+          const yHut = yEco - hHut;
+          return `
+            <rect x="${x}" y="${yAnc.toFixed(1)}" width="${w}" height="${hAnc.toFixed(1)}" fill="#7e22ce"/>
+            <rect x="${x}" y="${yEco.toFixed(1)}" width="${w}" height="${hEco.toFixed(1)}" fill="#16a34a"/>
+            <rect x="${x}" y="${yHut.toFixed(1)}" width="${w}" height="${hHut.toFixed(1)}" fill="#d97706"/>
+            <text x="${xs[i]}" y="${(yHut - 5).toFixed(1)}" fill="${s.pct > 100 ? '#f87171' : '#fef3c7'}" font-size="10.5" font-weight="700" text-anchor="middle">${s.pct}%</text>
+            <text x="${xs[i]}" y="176" fill="#a8a29e" font-size="10.5" text-anchor="middle">Этап ${i + 1}</text>
+          `;
+        }).join('')}
+        <text x="40" y="16" fill="#d97706" font-size="10">■ Жильё</text>
+        <text x="102" y="16" fill="#16a34a" font-size="10">■ Экономика</text>
+        <text x="184" y="16" fill="#a855f7" font-size="10">■ Якоря</text>
+      `;
+
+      // 5. Сравнительная таблица вариантов Хижины
+      const finalEcon = stages[3].econCells;
+      const variants = [
+        { label: '1×1 на 2 места', w: 1, h: 1, beds: 2 },
+        { label: '2×1 на 2 места', w: 2, h: 1, beds: 2 },
+        { label: '2×1 на 3 места', w: 2, h: 1, beds: 3 },
+        { label: '2×2 на 2 места', w: 2, h: 2, beds: 2 },
+        { label: '2×2 на 4 места', w: 2, h: 2, beds: 4 },
+        { label: '2×2 на 6 мест',  w: 2, h: 2, beds: 6 }
+      ];
+      document.getElementById('an-huts-compare').innerHTML = variants.map(v => {
+        const d1H = Math.ceil(startPop / v.beds), d1C = d1H * v.w * v.h;
+        const finH = Math.ceil(peakPop / v.beds), finC = finH * v.w * v.h;
+        const finPct = Math.round(((anchors + finalEcon + finC) / totalCells) * 100);
+        const d1Ok = d1C <= freeDay1 ? '<span class="ok">✅ Да</span>' : '<span class="bad">❌ Нет</span>';
+        const finCls = finPct > 100 ? 'bad' : (finPct >= 72 && finPct <= 94) ? 'ok' : 'warn';
+        return `<tr>
+          <td style="text-align:left;"><b>${v.label}</b></td>
+          <td>${d1H} шт. (${d1C} кл.)</td>
+          <td>${d1Ok}</td>
+          <td>${finH} шт. (${finC} кл.)</td>
+          <td class="${finCls}">${finPct}%</td>
+        </tr>`;
+      }).join('');
+    }
+
+    document.getElementById('btn-open-analytics').addEventListener('click', () => {
+      renderAnalyticsModal();
+      document.getElementById('analytics-modal').classList.remove('hidden');
+    });
+    document.getElementById('btn-close-analytics').addEventListener('click', () => {
+      document.getElementById('analytics-modal').classList.add('hidden');
+    });
+    document.getElementById('analytics-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'analytics-modal') document.getElementById('analytics-modal').classList.add('hidden');
+    });
+    ['an-start-pop', 'an-hut-beds', 'an-wood-cell', 'an-peak-pop'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('input', renderAnalyticsModal);
+    });
+
+    function applyLabVariant(variantId) {
+      const v = LAB_VARIANTS.find(x => x.id === variantId);
+      if (!v) return;
+      state.activeVariantId = v.id;
+      state.counts = [...v.counts];
+      state.rows = [...v.rows];
+      rebuildBeltGeom();
+      state.buildingSizes = { ...cloneDefaultSizes(), ...JSON.parse(JSON.stringify(v.sizes || {})) };
+      state.editor = makeDefaultEditor(state.counts);
+      buildSizesEditor();
+      generateRandomCity();
+      document.getElementById('btn-rand-city').classList.add('active');
+      document.querySelectorAll('#variant-presets .var-btn').forEach(b => b.classList.toggle('active', b.dataset.vid === v.id));
+      const descEl = document.getElementById('variant-desc');
+      if (descEl) descEl.innerHTML = `<b style="color:#fde68a;">${v.title}:</b> ${v.desc}`;
+      syncSliders();
+    }
+
+    function initVariantButtons() {
+      const box = document.getElementById('variant-presets');
+      if (!box) return;
+      box.innerHTML = LAB_VARIANTS.map(v => `
+        <button class="var-btn" data-vid="${v.id}">
+          <b>${v.title}</b>
+          <span>${v.sub}</span>
+        </button>
+      `).join('');
+      box.querySelectorAll('.var-btn').forEach(btn => {
+        btn.addEventListener('click', () => applyLabVariant(btn.dataset.vid));
+      });
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    rebuildBeltGeom();
+    initVariantButtons();
     loadInitialConfig();
+    resizeCanvas();
     syncSliders();
   </script>
 </body>

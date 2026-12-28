@@ -12,10 +12,10 @@ window.TWDMap = (function () {
   const RING5_W = 18.0; // Жирное 5-е финальное кольцо перед лавой!
 
   const BELTS = [
-    { id: 1, rows: 3, count: 18, step: 20,      rIn: 47,    rOut: 92    }, // 3*18 = 54
-    { id: 2, rows: 3, count: 30, step: 12,      rIn: 100.5, rOut: 145.5 }, // 3*30 = 90
-    { id: 3, rows: 4, count: 42, step: 360 / 42, rIn: 154,  rOut: 214   }, // 4*42 = 168 (6 островов × 7)
-    { id: 4, rows: 4, count: 54, step: 360 / 54, rIn: 222.5, rOut: 282.5 } // 4*54 = 216 (итого 528)
+    { id: 1, rows: 6, rowH: 7.5, count: 36,  step: 10,       rIn: 47,    rOut: 92    }, // 6*36 = 216
+    { id: 2, rows: 6, rowH: 7.5, count: 60,  step: 6,        rIn: 100.5, rOut: 145.5 }, // 6*60 = 360
+    { id: 3, rows: 8, rowH: 7.5, count: 84,  step: 360 / 84, rIn: 154,   rOut: 214   }, // 8*84 = 672 (6 островов × 14)
+    { id: 4, rows: 8, rowH: 7.5, count: 108, step: 360 / 108,rIn: 222.5, rOut: 282.5 }  // 8*108 = 864 (итого 2112)
   ];
 
   const C2_IN = 92,    C2_OUT = 100.5;
@@ -33,13 +33,22 @@ window.TWDMap = (function () {
     { id: 2, a0: 162, a1: 258 }
   ];
 
-  function applyBeltCounts(counts) {
-    if (!Array.isArray(counts) || counts.length !== 4) return;
-    for (let i = 0; i < 4; i++) {
-      const n = Math.max(6, Math.min(84, Math.round(Number(counts[i]) / 6) * 6));
-      if (!Number.isFinite(n)) continue;
-      BELTS[i].count = n;
-      BELTS[i].step = 360 / n;
+  function applyBeltCounts(counts, rows) {
+    if (Array.isArray(counts) && counts.length === 4) {
+      for (let i = 0; i < 4; i++) {
+        const n = Math.max(6, Math.min(120, Math.round(Number(counts[i]) / 6) * 6));
+        if (!Number.isFinite(n)) continue;
+        BELTS[i].count = n;
+        BELTS[i].step = 360 / n;
+      }
+    }
+    if (Array.isArray(rows) && rows.length === 4) {
+      for (let i = 0; i < 4; i++) {
+        const r = Math.max(2, Math.min(12, Math.round(Number(rows[i]))));
+        if (!Number.isFinite(r)) continue;
+        BELTS[i].rows = r;
+        BELTS[i].rowH = (BELTS[i].rOut - BELTS[i].rIn) / r;
+      }
     }
     const step2 = BELTS[1].step;
     const gapCells = Math.max(1, Math.round(24 / step2));
@@ -267,29 +276,25 @@ window.TWDMap = (function () {
 
   // Мгновенная проверка: остужается ли клетка водой прямо сейчас (целевая температура 0 или 1)
   function isCellWaterCooled(b, colIdx, rowIdx, state) {
-    if (state.waterLevel <= 0) return b.id === 1 && rowIdx <= 1;
+    if (state.waterLevel <= 0) return b.id === 1 && rowIdx < Math.ceil(b.rows * 0.67);
     if (b.id === 1) return true;
     const ws = state.waterCache;
-    const ang = getCellAngles(b, colIdx, b.rIn + (rowIdx + 0.5) * ROW_H);
+    const ang = getCellAngles(b, colIdx, b.rIn + (rowIdx + 0.5) * b.rowH);
     const midDeg = (ang.a0 + ang.a1) / 2;
 
-    // 1. Остужение от соседнего залитого ручья
-    const leftIdx = colIdx;
-    const rightIdx = (colIdx + 1) % b.count;
-    const prevIdx = (colIdx - 1 + b.count) % b.count;
-    const nextIdx = (colIdx + 2) % b.count;
-    if (
-      ws.wateredSegs.has(keySeg(b.id, leftIdx, rowIdx)) ||
-      ws.wateredSegs.has(keySeg(b.id, rightIdx, rowIdx)) ||
-      ws.wateredSegs.has(keySeg(b.id, prevIdx, rowIdx)) ||
-      ws.wateredSegs.has(keySeg(b.id, nextIdx, rowIdx))
-    ) return true;
+    // 1. Остужение от соседнего залитого ручья (физическая ширина полосы масштабируется под плотность сетки!)
+    const coolReach = Math.max(1, Math.round(b.count / [18, 30, 42, 54][b.id - 1]));
+    for (let dc = -coolReach; dc <= coolReach + 1; dc++) {
+      const ray = (colIdx + dc + b.count) % b.count;
+      if (ws.wateredSegs.has(keySeg(b.id, ray, rowIdx))) return true;
+    }
 
+    const halfRows = Math.ceil(b.rows / 2);
     // 2. Остужение от древних колец/глифов
     if (state.mapLayout === 'even') {
       if (b.id === 2) return ws.isR2At(midDeg);
-      if (b.id === 3) return rowIdx < 2 ? ws.isR3At(midDeg) : ws.isR4At(midDeg);
-      if (b.id === 4) return rowIdx < 2 ? ws.isR4At(midDeg) : ws.isR5At(midDeg);
+      if (b.id === 3) return rowIdx < halfRows ? ws.isR3At(midDeg) : ws.isR4At(midDeg);
+      if (b.id === 4) return rowIdx < halfRows ? ws.isR4At(midDeg) : ws.isR5At(midDeg);
       return false;
     }
 
@@ -297,11 +302,11 @@ window.TWDMap = (function () {
       return RING2_ARCS.some(a => ws.fedArcs2.has(a.id) && inArc(midDeg, a.a0 - 7.5, a.a1 + 7.5));
     }
     if (b.id === 3) {
-      if (rowIdx < 2) return SHURIKEN_BLADES.some(bl => ws.fedBlades.has(bl.id) && inArc(midDeg, bl.inA0 - 5, bl.stepDeg + 5));
+      if (rowIdx < halfRows) return SHURIKEN_BLADES.some(bl => ws.fedBlades.has(bl.id) && inArc(midDeg, bl.inA0 - 5, bl.stepDeg + 5));
       return state.waterLevel >= 3 && SHURIKEN_BLADES.some(bl => ws.fedBlades.has(bl.id) && inArc(midDeg, bl.stepDeg - 5, bl.outA1 + 5));
     }
     if (b.id === 4) {
-      if (rowIdx < 2) return state.waterLevel >= 3 && SHURIKEN_BLADES.some(bl => ws.fedBlades.has(bl.id) && inArc(midDeg, bl.stepDeg - 5, bl.outA1 + 5));
+      if (rowIdx < halfRows) return state.waterLevel >= 3 && SHURIKEN_BLADES.some(bl => ws.fedBlades.has(bl.id) && inArc(midDeg, bl.stepDeg - 5, bl.outA1 + 5));
       return ws.isR5At(midDeg);
     }
     return false;
@@ -318,7 +323,7 @@ window.TWDMap = (function () {
     }
   }
 
-  function updateCellTemps(state, dt, heatMult = 1.0) {
+  function updateCellTemps(state, dt, heatMult = 1.0, forceCoolAll = false) {
     if (!state.cellTemp) initCellTemps(state);
     const C = window.TWD_CONFIG;
     const coolStep = dt / (C.GROUND_COOL_SEC || 4.0);
@@ -328,7 +333,7 @@ window.TWDMap = (function () {
         for (let c = 0; c < b.count; c++) {
           const k = keyCell(b.id, c, r);
           const cur = state.cellTemp[k] ?? 1;
-          const target = isCellWaterCooled(b, c, r, state) ? 0 : 1;
+          const target = (forceCoolAll || isCellWaterCooled(b, c, r, state)) ? 0 : 1;
           if (cur > target) state.cellTemp[k] = Math.max(target, cur - coolStep);
           else if (cur < target) state.cellTemp[k] = Math.min(target, cur + heatStep);
         }
@@ -353,8 +358,8 @@ window.TWDMap = (function () {
     const { r, deg } = toPolar(x, y);
     for (const b of BELTS) {
       if (r >= b.rIn && r < b.rOut) {
-        const rowIdx = Math.min(b.rows - 1, Math.floor((r - b.rIn) / ROW_H));
-        const rMid = b.rIn + (rowIdx + 0.5) * ROW_H;
+        const rowIdx = Math.min(b.rows - 1, Math.floor((r - b.rIn) / b.rowH));
+        const rMid = b.rIn + (rowIdx + 0.5) * b.rowH;
         if (b.id === 3) {
           const perIsland = b.count / 6;
           let rel = (deg - (-60)) % 360;
@@ -381,9 +386,9 @@ window.TWDMap = (function () {
     const { r, deg } = toPolar(x, y);
     for (const b of BELTS) {
       if (r >= b.rIn - 4 && r <= b.rOut + 4) {
-        const rowIdx = Math.max(0, Math.min(b.rows - 1, Math.floor((r - b.rIn) / ROW_H)));
-        const r0 = b.rIn + rowIdx * ROW_H;
-        const r1 = r0 + ROW_H;
+        const rowIdx = Math.max(0, Math.min(b.rows - 1, Math.floor((r - b.rIn) / b.rowH)));
+        const r0 = b.rIn + rowIdx * b.rowH;
+        const r1 = r0 + b.rowH;
         const rMid = (r0 + r1) / 2;
 
         // Проверяем попадание в жирную древнюю канаву в Поясе 3
@@ -417,8 +422,8 @@ window.TWDMap = (function () {
   // Геометрия дугового здания (spanW × spanH ячеек)
   function getBuildingGeometry(beltId, colStart, rowStart, spanW, spanH) {
     const b = BELTS[beltId - 1];
-    const rIn = b.rIn + rowStart * ROW_H + 1.5;
-    const rOut = b.rIn + (rowStart + spanH) * ROW_H - 1.5;
+    const rIn = b.rIn + rowStart * b.rowH + 1.0;
+    const rOut = b.rIn + (rowStart + spanH) * b.rowH - 1.0;
     const midR = (rIn + rOut) / 2;
     const ang0 = getCellAngles(b, colStart, midR);
     const ang1 = getCellAngles(b, (colStart + spanW - 1) % b.count, midR);
@@ -470,12 +475,23 @@ window.TWDMap = (function () {
     return false;
   }
 
-  // Природные объекты карты: бесшовные лесные массивы, 2 Священные Сейбы (Копал) и 3 залежи Обсидиана (тизер Пояса 4)
+  function getSavedEditorMap() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('twd_map_cfg') || 'null');
+      if (saved && saved.editor && typeof saved.editor === 'object') return saved.editor;
+    } catch (_) {}
+    return null;
+  }
+
+  // Природные объекты карты: бесшовные лесные массивы, 2 Священные Сейбы (Копал), 3 Священных постамента Алтарей и 3 залежи Обсидиана
   function createMapFeatures() {
     const C = window.TWD_CONFIG;
-    const woodPerCell = (C && C.FOREST_WOOD_PER_CELL) || 24;
+    const baseWoodPerCell = (C && C.FOREST_WOOD_PER_CELL) || 24;
+    const densityFactor = Math.max(1, (BELTS[0].rows / 3) * (BELTS[0].count / 18));
+    const woodPerCell = Math.max(6, Math.round(baseWoodPerCell / densityFactor));
     const innerCeibaAmt = (C && C.INNER_CEIBA_COPAL_AMOUNT) || 32;
     const ceibaAmt = (C && C.CEIBA_COPAL_AMOUNT) || 90;
+    const ed = getSavedEditorMap();
 
     const b1 = BELTS[0], b2 = BELTS[1], b3 = BELTS[2], b4 = BELTS[3];
     const occupied = new Set();
@@ -483,73 +499,208 @@ window.TWDMap = (function () {
     // Резерв Главного стартового склада (палаток со старта нет, как во Frostpunk)
     occupied.add(keyCell(1, 1 % b1.count, 0));
 
-    // 1. Священные Сейбы (2×2 клетки): ближняя надломленная в Поясе 2 (32 копала — быстро вскроет Янтарный разлом в демо!), дальняя великая в Поясе 3 (90 копала)
-    const c1Col = Math.round(b2.count * 0.23) % b2.count;
-    const perIsl3 = b3.count / 6;
-    const c2Col = Math.floor(3 * perIsl3) + Math.min(2, Math.max(0, perIsl3 - 2)); // Остров №4 (~8-9 часов)
-    const ceibaSpecs = [
-      { id: 'ceiba-1', name: 'Надломленная Сейба', beltId: 2, colStart: c1Col, rowStart: 0, amount: innerCeibaAmt, isOldCeiba: true },
-      { id: 'ceiba-2', name: 'Великая Сейба',      beltId: 3, colStart: c2Col, rowStart: 0, amount: ceibaAmt, isOldCeiba: false }
-    ];
+    // 0. Священные постаменты под Алтари (живой размер Алтаря, по умолчанию 3×3): из редактора или канон Шефа (col 2/16/30, row 1 на Поясе 3)
+    const altDef = C && C.BUILDINGS && C.BUILDINGS.altar;
+    const altW = (altDef && altDef.spanW) || 3;
+    const altH = (altDef && altDef.spanH) || 3;
+    const perIsl3Def = b3.count / 6;
+    const centerOff3 = Math.max(0, Math.floor((perIsl3Def - altW) / 2));
+    const defaultPedSpecs = (b3.count === 42)
+      ? [{ beltId: 3, col: 2, row: 1 }, { beltId: 3, col: 16, row: 1 }, { beltId: 3, col: 30, row: 1 }]
+      : [0, 2, 4].map(isl => ({ beltId: 3, col: (isl * perIsl3Def + centerOff3) % b3.count, row: Math.max(0, Math.floor((b3.rows - Math.min(altH, b3.rows)) / 2)) }));
+    const rawPeds = (ed && Array.isArray(ed.pedestals) && ed.pedestals.length > 0) ? ed.pedestals : defaultPedSpecs;
+    const pedestals = rawPeds.map((p, idx) => {
+      const b = BELTS[Math.max(0, Math.min(3, (p.beltId || 3) - 1))];
+      const colStart = ((p.col || 0) % b.count + b.count) % b.count;
+      const hClamped = Math.min(altH, b.rows);
+      const rowStart = Math.max(0, Math.min(b.rows - hClamped, p.row || 0));
+      const geom = getBuildingGeometry(b.id, colStart, rowStart, altW, hClamped);
+      for (const ck of geom.cellKeys) occupied.add(ck);
+      return { id: 'ped-' + idx, name: `Священный постамент ${idx + 1}`, beltId: b.id, geom, x: geom.x, y: geom.y, altarBuilt: false };
+    });
+
+    // 1. Священные Сейбы (2×2 клетки): из редактора или дефолт
+    let ceibaSpecs;
+    if (ed && Array.isArray(ed.ceibas) && ed.ceibas.length > 0) {
+      ceibaSpecs = ed.ceibas.map((c, idx) => {
+        const b = BELTS[Math.max(0, Math.min(3, (c.beltId || 2) - 1))];
+        return {
+          id: 'ceiba-' + (idx + 1),
+          name: c.hasFissure === true ? (idx === 0 ? 'Надломленная Сейба+' : 'Великая Сейба+') : 'Священная Сейба',
+          beltId: b.id,
+          colStart: ((c.col || 0) % b.count + b.count) % b.count,
+          rowStart: Math.max(0, Math.min(b.rows - Math.min(c.h || 2, b.rows), c.row || 0)),
+          w: c.w || 2,
+          h: Math.min(c.h || 2, b.rows),
+          amount: idx === 0 ? innerCeibaAmt : ceibaAmt,
+          isOldCeiba: idx === 0,
+          hasFissure: c.hasFissure !== undefined ? Boolean(c.hasFissure) : true
+        };
+      });
+    } else {
+      const kW = Math.max(1, Math.round(b2.count / 30));
+      const kH = Math.max(1, Math.round(b2.rows / 3));
+      const cw = 2 * kW, ch = Math.min(2 * kH, b3.rows);
+      const r3 = Math.max(0, Math.floor((b3.rows - ch) / 2));
+      ceibaSpecs = [
+        { id: 'ceiba-1', name: 'Священная Сейба', beltId: 2, colStart: Math.round(b2.count * 0.93) % b2.count, rowStart: 0, w: cw, h: Math.min(ch, b2.rows), amount: innerCeibaAmt, isOldCeiba: true, hasFissure: false },
+        { id: 'ceiba-2', name: 'Великая Сейба+', beltId: 3, colStart: Math.round(b3.count * 0.21) % b3.count, rowStart: r3, w: cw, h: ch, amount: ceibaAmt, isOldCeiba: false, hasFissure: true },
+        { id: 'ceiba-3', name: 'Великая Сейба+', beltId: 3, colStart: Math.round(b3.count * 0.55) % b3.count, rowStart: r3, w: cw, h: ch, amount: ceibaAmt, isOldCeiba: false, hasFissure: true },
+        { id: 'ceiba-4', name: 'Священная Сейба', beltId: 3, colStart: Math.round(b3.count * 0.88) % b3.count, rowStart: r3, w: cw, h: ch, amount: ceibaAmt, isOldCeiba: false, hasFissure: false }
+      ];
+    }
     const ceibas = ceibaSpecs.map(s => {
-      const geom = getBuildingGeometry(s.beltId, s.colStart, s.rowStart, 2, 2);
+      const geom = getBuildingGeometry(s.beltId, s.colStart, s.rowStart, s.w || 2, s.h || 2);
       for (const ck of geom.cellKeys) occupied.add(ck);
       return {
         id: s.id, name: s.name, beltId: s.beltId, geom, x: geom.x, y: geom.y,
-        phase: 'tree', // 'tree' -> 'fissure' -> mineBuilt: true
-        amount: s.amount, maxAmount: s.amount, mineBuilt: false, isOldCeiba: Boolean(s.isOldCeiba)
+        phase: 'tree', // 'tree' -> 'fissure' (если hasFissure) | 'depleted' -> mineBuilt: true
+        amount: s.amount, maxAmount: s.amount, mineBuilt: false, isOldCeiba: Boolean(s.isOldCeiba),
+        hasFissure: s.hasFissure !== false
       };
     });
 
-    // 2. Тизер залежей Обсидиана на Поясе 4 у самого края лавы (2×1 клетки)
-    const obsAngles = [0.16, 0.50, 0.84];
-    const obsidianNodes = obsAngles.map((frac, idx) => {
-      const colStart = Math.floor(b4.count * frac) % b4.count;
-      const geom = getBuildingGeometry(4, colStart, 2, 2, 1);
+    // 2. Россыпи Обсидиана на Поясе 4 у самого края лавы (из редактора или скопления 1×1 / 2×1 по кромке)
+    let obsidianNodes;
+    if (ed && Array.isArray(ed.obsidian) && ed.obsidian.length > 0) {
+      obsidianNodes = ed.obsidian.map((o, idx) => {
+        const b = BELTS[Math.max(0, Math.min(3, (o.beltId || 4) - 1))];
+        const colStart = ((o.col || 0) % b.count + b.count) % b.count;
+        const ow = o.w || 1, oh = o.h || 1;
+        const rowStart = Math.max(0, Math.min(b.rows - oh, o.row != null ? o.row : 3));
+        const geom = getBuildingGeometry(b.id, colStart, rowStart, ow, oh);
+        for (const ck of geom.cellKeys) occupied.add(ck);
+        return { id: 'obs-' + idx, name: 'Выход обсидиана', beltId: b.id, geom, x: geom.x, y: geom.y };
+      });
+    } else {
+      const obsSpecs = [
+        [0.09, 0, 3, 2], [0.09, 2, 3, 1], [0.09, 1, 2, 1],
+        [0.31, 0, 3, 1], [0.31, 1, 3, 2], [0.56, 0, 3, 2],
+        [0.56, 2, 3, 2], [0.79, 0, 3, 1], [0.79, 2, 3, 2]
+      ];
+      obsidianNodes = obsSpecs.map(([frac, dc, row, w], idx) => {
+        const colStart = (Math.floor(b4.count * frac) + dc) % b4.count;
+        const geom = getBuildingGeometry(4, colStart, row, w, 1);
+        for (const ck of geom.cellKeys) occupied.add(ck);
+        return { id: 'obs-' + idx, name: 'Выход обсидиана', beltId: 4, geom, x: geom.x, y: geom.y };
+      });
+    }
+
+    // 2б. Руины Предтеч, 6 Пьедесталов Защитных Големов (2×3) и Серные разломы (из редактора или 6-й канон по дефолту!)
+    const defFeat = Math.max(2, Math.round(2 * (b2.count / 30)));
+    const rawRuins = (ed && Array.isArray(ed.ruins) && ed.ruins.length > 0) ? ed.ruins
+      : [0.00, 0.33, 0.50, 0.83].map(fr => ({ beltId: 4, col: Math.round(b4.count * fr) % b4.count, row: 0, w: defFeat, h: Math.min(defFeat, b4.rows) }));
+    const ruins = rawRuins.map((rn, idx) => {
+      const b = BELTS[Math.max(0, Math.min(3, (rn.beltId || 4) - 1))];
+      const rw = rn.w || 2, rh = Math.min(rn.h || 2, b.rows);
+      const colStart = ((rn.col || 0) % b.count + b.count) % b.count;
+      const rowStart = Math.max(0, Math.min(b.rows - rh, rn.row || 0));
+      const geom = getBuildingGeometry(b.id, colStart, rowStart, rw, rh);
       for (const ck of geom.cellKeys) occupied.add(ck);
-      return {
-        id: 'obs-' + idx, name: 'Залежь обсидиана', beltId: 4, geom, x: geom.x, y: geom.y
-      };
+      return { id: 'ruin-' + idx, name: 'Руины Предтеч', beltId: b.id, geom, x: geom.x, y: geom.y };
+    });
+    const rawSockets = (ed && Array.isArray(ed.sockets) && ed.sockets.length > 0) ? ed.sockets
+      : [0, 1, 2, 3, 4, 5].map(i => ({ beltId: 4, col: (Math.round(b4.count * ((i + 0.5) / 6)) - 1 + b4.count) % b4.count, row: Math.min(2, Math.max(0, b4.rows - 3)), w: 2, h: Math.min(3, b4.rows) }));
+    const sockets = rawSockets.map((sk, idx) => {
+      const b = BELTS[Math.max(0, Math.min(3, (sk.beltId || 4) - 1))];
+      const sw = sk.w || 2, sh = Math.min(sk.h || 3, b.rows);
+      const colStart = ((sk.col || 0) % b.count + b.count) % b.count;
+      const rowStart = Math.max(0, Math.min(b.rows - sh, sk.row || 0));
+      const geom = getBuildingGeometry(b.id, colStart, rowStart, sw, sh);
+      for (const ck of geom.cellKeys) occupied.add(ck);
+      return { id: 'sock-' + idx, name: 'Пьедестал Защитного Голема', beltId: b.id, geom, x: geom.x, y: geom.y };
+    });
+    const fumaroles = (ed && Array.isArray(ed.fumaroles) ? ed.fumaroles : []).map((fm, idx) => {
+      const b = BELTS[Math.max(0, Math.min(3, (fm.beltId || 4) - 1))];
+      const fw = fm.w || 1, fh = Math.min(fm.h || 1, b.rows);
+      const colStart = ((fm.col || 0) % b.count + b.count) % b.count;
+      const rowStart = Math.max(0, Math.min(b.rows - fh, fm.row || 0));
+      const geom = getBuildingGeometry(b.id, colStart, rowStart, fw, fh);
+      for (const ck of geom.cellKeys) occupied.add(ck);
+      return { id: 'fum-' + idx, name: 'Серный разлом', beltId: b.id, geom, x: geom.x, y: geom.y };
     });
 
-    // 3. Бесшовные лесные массивы (кластеры клеток в Поясах 1, 2 и 3)
+    // Резервируем клетки стартового Главного склада (ровно над Пирамидой, отступ 1 кл.)
+    {
+      const b0 = BELTS[0];
+      const dw = b0.rows >= 4 ? Math.min(4, b0.count) : 2;
+      const dh = Math.min(4, Math.max(1, b0.rows - 1));
+      const r0 = b0.rows >= 2 ? 1 : 0;
+      const c0 = (b0.count - Math.floor(dw / 2)) % b0.count;
+      for (let dr = 0; dr < dh; dr++) for (let dc = 0; dc < dw; dc++) occupied.add(keyCell(1, (c0 + dc) % b0.count, r0 + dr));
+    }
+
+    // 3. Бесшовные лесные массивы: из редактора grid_lab.html или дефолт
     const forestCells = new Map();
-    function addGrove(beltId, fracStart, colSpan, rowStart, rowEnd) {
-      const b = BELTS[beltId - 1];
-      let startCol = Math.floor(b.count * fracStart) % b.count;
-      for (let dc = 0; dc < colSpan; dc++) {
-        const colIdx = (startCol + dc) % b.count;
-        for (let rowIdx = rowStart; rowIdx <= Math.min(b.rows - 1, rowEnd); rowIdx++) {
-          const ck = keyCell(beltId, colIdx, rowIdx);
-          if (occupied.has(ck) || forestCells.has(ck)) continue;
-          const geom = getBuildingGeometry(beltId, colIdx, rowIdx, 1, 1);
-          forestCells.set(ck, {
-            key: ck, beltId, colIdx, rowIdx,
-            wood: woodPerCell, maxWood: woodPerCell,
-            geom, x: geom.x, y: geom.y
-          });
-          occupied.add(ck);
+    if (ed && Array.isArray(ed.forest) && ed.forest.length > 0) {
+      for (const rawKey of ed.forest) {
+        const [bId, col, row] = String(rawKey).split(':').map(Number);
+        const b = BELTS[bId - 1];
+        if (!b || row < 0 || row >= b.rows) continue;
+        const colIdx = ((col % b.count) + b.count) % b.count;
+        const ck = keyCell(b.id, colIdx, row);
+        if (occupied.has(ck) || forestCells.has(ck)) continue;
+        const geom = getBuildingGeometry(b.id, colIdx, row, 1, 1);
+        forestCells.set(ck, { key: ck, beltId: b.id, colIdx, rowIdx: row, wood: woodPerCell, maxWood: woodPerCell, geom, x: geom.x, y: geom.y });
+        occupied.add(ck);
+      }
+    } else {
+      function addGrove(beltId, fracStart, colSpan, rowStart, rowEnd) {
+        const b = BELTS[beltId - 1];
+        let startCol = Math.floor(b.count * fracStart) % b.count;
+        for (let dc = 0; dc < colSpan; dc++) {
+          const colIdx = (startCol + dc) % b.count;
+          for (let rowIdx = rowStart; rowIdx <= Math.min(b.rows - 1, rowEnd); rowIdx++) {
+            const ck = keyCell(beltId, colIdx, rowIdx);
+            if (occupied.has(ck) || forestCells.has(ck)) continue;
+            const geom = getBuildingGeometry(beltId, colIdx, rowIdx, 1, 1);
+            forestCells.set(ck, {
+              key: ck, beltId, colIdx, rowIdx,
+              wood: woodPerCell, maxWood: woodPerCell,
+              geom, x: geom.x, y: geom.y
+            });
+            occupied.add(ck);
+          }
         }
       }
+      addGrove(1, 0.28, 3, 1, 2);
+      addGrove(1, 0.64, 3, 1, 2);
+      addGrove(2, 0.04, 4, 0, 1);
+      addGrove(2, 0.54, 4, 1, 2);
+      addGrove(3, 0.19, 4, 0, 2);
+      addGrove(3, 0.85, 4, 1, 2);
     }
-    // Пояс 1: 2 компактные рощи (рядом со стартом, чтобы быстро поставить первую Лесопилку)
-    addGrove(1, 0.28, 3, 1, 2);
-    addGrove(1, 0.64, 3, 1, 2);
-    // Пояс 2: 2 средние рощи
-    addGrove(2, 0.04, 4, 0, 1);
-    addGrove(2, 0.54, 4, 1, 2);
-    // Пояс 3: 2 богатые рощи на островах
-    addGrove(3, 0.19, 4, 0, 2);
-    addGrove(3, 0.85, 4, 1, 2);
 
-    return { forestCells, ceibas, obsidianNodes };
+    return { forestCells, ceibas, obsidianNodes, pedestals, ruins, sockets, fumaroles };
   }
 
-  // Проверка размещения здания со снэппингом к 528-ячеечной сетке (18/30/42/54)
-  function canPlaceBuilding(typeId, x, y, state) {
+  // Проверка размещения здания со снэппингом к сетке (поддерживает поворот rotated = true!)
+  function canPlaceBuilding(typeId, x, y, state, rotated = false) {
     const def = window.TWD_CONFIG.BUILDINGS[typeId];
     if (!def || !def.buildable) return { ok: false, reason: 'Нельзя построить' };
     if (def.isAtlas) return { ok: true, reason: 'Активировать древний чертёж' };
+
+    if (def.isBridge) {
+      const rings = [
+        { id: 2, rIn: C2_IN, rOut: C2_OUT },
+        { id: 3, rIn: C3_IN, rOut: C3_OUT },
+        { id: 4, rIn: C4_IN, rOut: C4_OUT }
+      ];
+      const p = toPolar(x, y);
+      let best = null, bestDist = 18;
+      for (const rg of rings) {
+        const rMid = (rg.rIn + rg.rOut) / 2;
+        const d = Math.abs(p.r - rMid);
+        if (d < bestDist) { bestDist = d; best = { ringId: rg.id, rIn: rg.rIn, rOut: rg.rOut, rMid, deg: p.deg }; }
+      }
+      if (!best) return { ok: false, reason: 'Наведи на широкое водное кольцо (2, 3 или 4)' };
+      const bridges = state.bridges || [];
+      if (bridges.some(br => br.ringId === best.ringId && angleDiff(br.deg, best.deg) < 12)) {
+        return { ok: false, reason: 'Рядом уже стоит мост' };
+      }
+      const pt = polar(best.rMid, best.deg);
+      return { ok: true, bridge: { ...best, x: pt.x, y: pt.y } };
+    }
 
     if (def.isStream || def.isDeleteStream) {
       const seg = findNearestStreamSeg(x, y, state);
@@ -593,6 +744,18 @@ window.TWDMap = (function () {
     }
 
     // Шахта копала: ставится строго поверх Янтарного разлома под усохшей Сейбой!
+    if (def.onPedestalOnly) {
+      const peds = state.pedestals || [];
+      let best = null, bestD = 40;
+      for (const p of peds) {
+        const d = Math.hypot(p.x - x, p.y - y);
+        if (d < bestD) { bestD = d; best = p; }
+      }
+      if (!best) return { ok: false, reason: 'Алтарь ставится только на Священный постамент (🏛️)!' };
+      if (best.altarBuilt) return { ok: false, geom: best.geom, reason: 'На этом постаменте уже стоит Алтарь!' };
+      return { ok: true, geom: best.geom, pedestalId: best.id };
+    }
+
     if (def.onFissureOnly) {
       const fissure = findNearestCeiba(state, x, y, 'fissure', 38);
       if (!fissure) return { ok: false, reason: 'Ставится только на Янтарный разлом под усохшей Сейбой!' };
@@ -613,8 +776,11 @@ window.TWDMap = (function () {
     if (!hit) return { ok: false, reason: 'Наведи на ячейку сетки' };
 
     const b = hit.belt;
-    const spanW = def.spanW || 1;
-    const spanH = def.spanH || 1;
+    const rawW = def.spanW || 1;
+    const rawH = def.spanH || 1;
+    const spanW = rotated ? rawH : rawW;
+    const spanH = rotated ? rawW : rawH;
+    if (spanH > b.rows) return { ok: false, reason: 'Здание не влезает по глубине пояса (нажми R для поворота)' };
 
     // Сдвигаем rowStart внутрь, если не влезает к внешнему краю пояса
     let rowStart = hit.rowIdx;
@@ -669,6 +835,7 @@ window.TWDMap = (function () {
     }
     if (state.ceibas) {
       for (const cb of state.ceibas) {
+        if (cb.phase === 'depleted') continue;
         for (const ck of geom.cellKeys) {
           if (cb.geom.cellKeys.includes(ck)) {
             return { ok: false, geom, reason: cb.phase === 'tree' ? 'Занято Священной Сейбой' : 'Здесь Янтарный разлом (только под Шахту)' };
@@ -681,6 +848,24 @@ window.TWDMap = (function () {
         for (const ck of geom.cellKeys) {
           if (obs.geom.cellKeys.includes(ck)) {
             return { ok: false, geom, reason: 'Занято залежами обсидиана' };
+          }
+        }
+      }
+    }
+    if (state.ruins) {
+      for (const rn of state.ruins) {
+        for (const ck of geom.cellKeys) {
+          if (rn.geom.cellKeys.includes(ck)) {
+            return { ok: false, geom, reason: 'Занято Руинами Предтеч' };
+          }
+        }
+      }
+    }
+    if (state.fumaroles) {
+      for (const fm of state.fumaroles) {
+        for (const ck of geom.cellKeys) {
+          if (fm.geom.cellKeys.includes(ck)) {
+            return { ok: false, geom, reason: 'Здесь Серный разлом — строить нельзя!' };
           }
         }
       }
@@ -707,25 +892,93 @@ window.TWDMap = (function () {
     return { ok: true, geom };
   }
 
-  // Стартовые природные кучи (поваленные стволы, дикий маис и 2 древних кристалла — копал теперь добывается с Сейбы!)
+  // Стартовые природные кучи (из редактора grid_lab.html: соседние 1×1 клетки объединяются в один юнит-кластер!)
   function createStarterPiles() {
-    const specs = [
-      // Пояс 1 (рядом со стартом — поваленные деревья и дикий маис для Дня 1)
-      { type: 'wood',    amount: 42, r: 68,  deg: -135 },
-      { type: 'wood',    amount: 38, r: 72,  deg: -32 },
-      { type: 'foodRaw', amount: 28, r: 66,  deg: -60 },
-      { type: 'wood',    amount: 35, r: 75,  deg: 185 },
-      // Пояс 2 (дополнительные поваленные стволы и дикий маис)
-      { type: 'wood',    amount: 48, r: 122, deg: -115 },
-      { type: 'foodRaw', amount: 30, r: 120, deg: 75 },
-      // Пояс 3 и 4 (древние кристаллы Атлантиды)
-      { type: 'crystal', amount: 1,  r: 188, deg: -155 },
-      { type: 'crystal', amount: 1,  r: 254, deg: 105 }
-    ];
-    return specs.map((s, i) => {
-      const p = polar(s.r, s.deg);
-      return { id: 'pile-' + i, ...s, maxAmount: s.amount, x: p.x, y: p.y, workers: 0, maxWorkers: s.type === 'crystal' ? 2 : 5 };
-    });
+    const ed = getSavedEditorMap();
+    const out = [];
+    if (ed && Array.isArray(ed.piles) && ed.piles.length > 0) {
+      // Раскладываем все элементы в 1×1 клетки и склеиваем смежные по стороне одного типа в единые юниты (BFS)
+      const cellMap = new Map();
+      for (const pl of ed.piles) {
+        const b = BELTS[Math.max(0, Math.min(3, (pl.beltId || 1) - 1))];
+        const pw = pl.w || 1, ph = pl.h || 1;
+        const type = pl.type || 'wood';
+        for (let dr = 0; dr < ph; dr++) {
+          for (let dc = 0; dc < pw; dc++) {
+            const col = (((pl.col || 0) + dc) % b.count + b.count) % b.count;
+            const row = Math.max(0, Math.min(b.rows - 1, (pl.row || 0) + dr));
+            const k = `${type}:${b.id}:${col}:${row}`;
+            if (!cellMap.has(k)) cellMap.set(k, { key: k, type, beltId: b.id, b, col, row });
+          }
+        }
+      }
+      const visited = new Set();
+      let clusterIdx = 0;
+      for (const item of cellMap.values()) {
+        if (visited.has(item.key)) continue;
+        const queue = [item];
+        visited.add(item.key);
+        const group = [];
+        while (queue.length > 0) {
+          const cur = queue.shift();
+          group.push(cur);
+          const cnt = cur.b.count;
+          const perIsl = cnt / 6;
+          const isl0 = Math.floor(cur.col / perIsl);
+          const neighs = [
+            [(cur.col + 1) % cnt, cur.row],
+            [(cur.col - 1 + cnt) % cnt, cur.row],
+            [cur.col, cur.row + 1],
+            [cur.col, cur.row - 1]
+          ];
+          for (const [nc, nr] of neighs) {
+            if (nr < 0 || nr >= cur.b.rows) continue;
+            if (cur.beltId === 3 && Math.floor(nc / perIsl) !== isl0) continue;
+            const nk = `${cur.type}:${cur.beltId}:${nc}:${nr}`;
+            if (!visited.has(nk) && cellMap.has(nk)) {
+              visited.add(nk);
+              queue.push(cellMap.get(nk));
+            }
+          }
+        }
+        const cells = group.map(gItem => {
+          const geom = getBuildingGeometry(gItem.beltId, gItem.col, gItem.row, 1, 1);
+          return { beltId: gItem.beltId, col: gItem.col, row: gItem.row, geom, x: geom.x, y: geom.y };
+        });
+        const cx = cells.reduce((s, c) => s + c.x, 0) / cells.length;
+        const cy = cells.reduce((s, c) => s + c.y, 0) / cells.length;
+        const dFact = Math.max(1, (BELTS[0].rows / 3) * (BELTS[0].count / 18));
+        const unitWeight = (item.type === 'foodRaw' ? 12 : 18) / dFact;
+        const amt = Math.max(10, Math.round(unitWeight * cells.length));
+        const maxW = Math.min(8, Math.max(3, Math.round(cells.length / Math.sqrt(dFact)) + 1));
+        out.push({
+          id: 'pile-' + (clusterIdx++),
+          type: item.type,
+          amount: amt,
+          maxAmount: amt,
+          x: cx,
+          y: cy,
+          cells,
+          workers: 0,
+          maxWorkers: maxW
+        });
+      }
+    } else {
+      const specs = [
+        // Край Пояса 1 и Пояс 2 — подальше от Главного склада, чтобы ощущалась логистика
+        { type: 'wood',    amount: 65, r: 84,  deg: -145 },
+        { type: 'wood',    amount: 60, r: 84,  deg: 165 },
+        { type: 'wood',    amount: 62, r: 118, deg: -30 },
+        { type: 'wood',    amount: 70, r: 126, deg: 60 },
+        { type: 'foodRaw', amount: 30, r: 84,  deg: -65 },
+        { type: 'foodRaw', amount: 34, r: 122, deg: 115 }
+      ];
+      specs.forEach((s, i) => {
+        const p = polar(s.r, s.deg);
+        out.push({ id: 'pile-' + i, ...s, maxAmount: s.amount, x: p.x, y: p.y, workers: 0, maxWorkers: 5 });
+      });
+    }
+    return out;
   }
 
   function getPointBeltAndRow(x, y) {
@@ -805,6 +1058,24 @@ window.TWDMap = (function () {
           if (isPointInBuilding(wx, wy, bld.geom, -2.2)) {
             owner = bi;
             break;
+          }
+        }
+        if (owner === NAV_FREE && dist >= PYRAMID_RADIUS + 0.5 && dist <= PYRAMID_RADIUS + MOAT_W - 0.5) {
+          const deg = radToDeg(Math.atan2(wy - CY, wx - CX));
+          const onPyrBridge = [-90, 0, 90, 180].some(bd => angleDiff(deg, bd) <= 13);
+          if (!onPyrBridge) owner = NAV_WALL_NATURE;
+        }
+        if (owner === NAV_FREE && state.waterCache) {
+          const ws = state.waterCache;
+          const deg = radToDeg(Math.atan2(wy - CY, wx - CX));
+          let floodedRing = 0;
+          if (dist >= C2_IN + 1 && dist <= C2_OUT - 1 && ws.isR2At(deg)) floodedRing = 2;
+          else if (dist >= C3_IN + 1 && dist <= C3_OUT - 1 && ws.isR3At(deg)) floodedRing = 3;
+          else if (dist >= C4_IN + 1 && dist <= C4_OUT - 1 && ws.isR4At(deg)) floodedRing = 4;
+          if (floodedRing > 0) {
+            const bridges = state.bridges || [];
+            const hasBridge = bridges.some(br => br.ringId === floodedRing && angleDiff(br.deg, deg) <= 7.5);
+            if (!hasBridge) owner = NAV_WALL_NATURE;
           }
         }
         if (owner === NAV_FREE && state.ceibas) {

@@ -8,9 +8,13 @@ window.TWDSim = (function () {
     const features = M.createMapFeatures();
     const fernMask = M.createFernMask();
 
-    // Единственная стартовая постройка — неразрушимый Главный склад (без палаток, как Stockpile во Frostpunk!)
-    const b1Count = M.BELTS[0].count;
-    const whGeom = M.getBuildingGeometry(1, 1 % b1Count, 0, 1, 1);
+    // Единственная стартовая постройка — неразрушимый Главный склад (4×4 ровно над Пирамидой на 12 часах, отступ 1 кл.)
+    const b0 = M.BELTS[0];
+    const whW = b0.rows >= 4 ? Math.min(4, b0.count) : 2;
+    const whH = Math.min(4, Math.max(1, b0.rows - 1));
+    const whRow = b0.rows >= 2 ? 1 : 0;
+    const whCol = (b0.count - Math.floor(whW / 2)) % b0.count;
+    const whGeom = M.getBuildingGeometry(1, whCol, whRow, whW, whH);
 
     const buildings = [
       { id: 'b-wh-0', typeId: 'warehouse', x: whGeom.x, y: whGeom.y, beltId: 1, geom: whGeom, workers: 0, onFire: false, fireProgress: 0, hp: 100, constructing: false, buildProgress: 1, buildTime: 1 }
@@ -43,6 +47,16 @@ window.TWDSim = (function () {
       wrathTimerHours: 0,        // 100%-й гнев богов после проваленного Суда Эры
       builtSegs: new Set(),      // Готовые посекционные ручьи "beltId:rayIdx:rowIdx"
       buildingSegs: new Map(),   // Строящиеся секции ручьёв (1 строитель на секцию)
+      bridges: [],               // Деревянные мосты через залитые кольца 2/3/4
+      chronicleLaws: [],         // Принятые эдикты Скрижали Истории в текущей партии
+      chronicleFlags: {},        // Активные модификаторы от эдиктов Скрижали
+      triggeredChronicleIds: new Set(),
+      activeQuests: [],          // Активные квесты-обещания с таймерами (макс 2)
+      scheduledEvents: [],       // Отложенные последствия прошлых выборов
+      triggeredScenes: new Set(),
+      totalHours: 0,
+      narrativeCooldownHours: 1.5,
+      weatherOverride: null,     // null = авто по Эре | 'calm' | 'heatwave' | 'rockfall' | 'acid_rain'
       waterCache: null,
 
       res: {
@@ -66,7 +80,20 @@ window.TWDSim = (function () {
       forestCells: features.forestCells,
       ceibas: features.ceibas,
       obsidianNodes: features.obsidianNodes,
-      rocks: [], particles: [], activeEvent: null, pendingStoryEvents: [],
+      pedestals: features.pedestals || [],
+      ruins: features.ruins || [],
+      sockets: features.sockets || [],
+      fumaroles: features.fumaroles || [],
+      rocks: [], particles: [],
+      techNotice: null,
+      activeEvent: {
+        kind: 'intro',
+        autoOpen: true,
+        title: '🌋 Плато над лавой — День 1',
+        text: 'Двадцать два беглеца от засухи и отравленного дождя нашли живую воду под древней Пирамидой. Путь назад рухнул в лаву. У вас 0 энергии и 22 бездомных (в хижине по 2 места): к ночи стройте хижины от змей, наладьте дрова, Алтарь и Знахаря — и удержите баланс Каменного Колеса.',
+        cta: 'Начать выживание (ОК)'
+      },
+      pendingStoryEvents: [],
       _rockTimer: 6, _wrathRockTimer: 12, _favorZeroWarned: false, _overflowWarnCooldown: 0, _snakeTimerHours: 0, _birthTimerHours: 0, _trampleAccum: 0, _lastEraId: 1, _nextId: 100,
 
       stats: { deathsHunger: 0, deathsRock: 0, deathsSnake: 0, deathsSacrifice: 0, fledRiot: 0, births: 0, firesPutOut: 0, sacrificesMade: 0, rocksBlocked: 0, wastedOfferings: 0 },
@@ -89,6 +116,7 @@ window.TWDSim = (function () {
 
   function refreshWater(state) {
     state.waterCache = M.computeWaterState(state);
+    if (state.navGrid) M.rebuildNavGrid(state);
   }
 
   function setMapLayout(state, layout) {
@@ -223,7 +251,7 @@ window.TWDSim = (function () {
     const C = window.TWD_CONFIG || {};
     const unlocked = hasTech(state, 'tech_shields_1');
     const active = Boolean(state && state.shieldActive && unlocked);
-    const effMult = hasTech(state, 'tech_core_efficiency') ? 0.85 : 1.0;
+    const effMult = (hasTech(state, 'tech_core_efficiency') ? 0.85 : 1.0) * (state && state.chronicleFlags && state.chronicleFlags.machinePath ? 0.8 : 1.0);
     const baseCost = (C.SHIELD_BASE_ENERGY_PER_HOUR != null ? C.SHIELD_BASE_ENERGY_PER_HOUR : 2.5) * effMult;
     const perCrystalCost = (C.SHIELD_CRYSTAL_ENERGY_PER_HOUR != null ? C.SHIELD_CRYSTAL_ENERGY_PER_HOUR : 1.4) * effMult;
     const crystalRadius = (C.SHIELD_CRYSTAL_RADIUS != null ? C.SHIELD_CRYSTAL_RADIUS : 48);
@@ -316,8 +344,19 @@ window.TWDSim = (function () {
 
   function getCurrentEra(state) {
     const eras = window.TWD_CONFIG.ERAS;
-    for (const e of eras) { if (state.day >= e.startDay && state.day <= e.endDay) return e; }
-    return eras[eras.length - 1];
+    let base = eras[eras.length - 1];
+    for (const e of eras) { if (state.day >= e.startDay && state.day <= e.endDay) { base = e; break; } }
+    if (state && state.weatherOverride) {
+      const ov = state.weatherOverride;
+      const map = {
+        calm: { cataclysm: null, cataclysmLabel: 'Затишье (тест)' },
+        heatwave: { cataclysm: 'heatwave', cataclysmLabel: 'Волна жара (тест)' },
+        rockfall: { cataclysm: 'rockfall', cataclysmLabel: 'Каменный дождь (тест)' },
+        acid_rain: { cataclysm: 'acid_rain', cataclysmLabel: 'Отравленный дождь (тест)' }
+      };
+      if (map[ov]) return { ...base, ...map[ov] };
+    }
+    return base;
   }
 
   function getNextEraInfo(state) {
@@ -679,14 +718,33 @@ window.TWDSim = (function () {
     addLog(state, '[ДЕБАГ] Все доступные в демо технологии (Ур. 0 + Тир I) открыты.', 'good');
   }
 
+  function releaseFromBuild(state, c) {
+    if (!c) return;
+    if (c.buildSegKey && state.buildingSegs) {
+      const seg = state.buildingSegs.get(c.buildSegKey);
+      if (seg && seg.builderId === c.id) seg.builderId = null;
+      c.buildSegKey = null;
+    }
+    c.buildTargetId = null;
+  }
+
+  function pickFreeAdultForJob(state) {
+    const free = getFreeAdults(state);
+    if (free.length === 0) return null;
+    // Сначала берём совсем праздных; если все свободные заняты на стройке — снимаем со стройки!
+    const idleOnly = free.find(c => !c.buildTargetId && !c.buildSegKey);
+    const c = idleOnly || free[0];
+    releaseFromBuild(state, c);
+    return c;
+  }
+
   function changeWorkers(state, building, delta) {
     const def = window.TWD_CONFIG.BUILDINGS[building.typeId];
     if (!def.maxWorkers) return;
     if (delta > 0) {
       if (building.workers >= def.maxWorkers) return;
-      const free = getFreeAdults(state);
-      if (free.length === 0) return;
-      const c = free[0];
+      const c = pickFreeAdultForJob(state);
+      if (!c) return;
       c.assignedBuildingId = building.id; c.state = 'work'; c.targetPileId = null;
       building.workers++;
     } else if (delta < 0 && building.workers > 0) {
@@ -700,9 +758,8 @@ window.TWDSim = (function () {
     if (!pile) return;
     if (delta > 0) {
       if (pile.workers >= pile.maxWorkers) return;
-      const free = getFreeAdults(state);
-      if (free.length === 0) return;
-      const c = free[0];
+      const c = pickFreeAdultForJob(state);
+      if (!c) return;
       c.targetPileId = pile.id; c.state = 'gather';
       pile.workers++;
     } else if (delta < 0 && pile.workers > 0) {
@@ -712,7 +769,7 @@ window.TWDSim = (function () {
     }
   }
 
-  function tryBuild(state, typeId, x, y) {
+  function tryBuild(state, typeId, x, y, rotated = false) {
     if (state.gameOver || state.victory || state.atlasCutscene.active) return { ok: false, reason: 'Игра завершена' };
     const def = window.TWD_CONFIG.BUILDINGS[typeId];
     if (!def || !def.buildable) return { ok: false, reason: 'Недоступно' };
@@ -732,7 +789,7 @@ window.TWDSim = (function () {
       return { ok: true, isAtlas: true };
     }
 
-    const check = M.canPlaceBuilding(typeId, x, y, state);
+    const check = M.canPlaceBuilding(typeId, x, y, state, rotated);
     if (!check.ok) return check;
 
     if (def.isDeleteStream) {
@@ -755,6 +812,14 @@ window.TWDSim = (function () {
     if (!canAfford(state, def.cost)) return { ok: false, reason: 'Не хватает ресурсов!' };
     spendCost(state, def.cost);
 
+    if (def.isBridge) {
+      if (!state.bridges) state.bridges = [];
+      state.bridges.push({ id: 'br-' + (++state._nextId), ...check.bridge });
+      M.rebuildNavGrid(state);
+      addLog(state, `🌉 Построен деревянный мост через Кольцо ${check.bridge.ringId}.`, 'good');
+      return { ok: true };
+    }
+
     if (def.isStream) {
       state.buildingSegs.set(check.seg.key, {
         key: check.seg.key, beltId: check.seg.b.id, rayIdx: check.seg.rayIdx, rowIdx: check.seg.rowIdx,
@@ -766,7 +831,8 @@ window.TWDSim = (function () {
 
     const g = check.geom;
     const secPerHour = (window.TWD_CONFIG.SECONDS_PER_DAY || 360) / 24;
-    const area = (def.spanW || 1) * (def.spanH || 1);
+    const densityFactor = Math.max(1, (M.BELTS[0].rows / 3) * (M.BELTS[0].count / 18));
+    const area = Math.max(1, Math.round(((def.spanW || 1) * (def.spanH || 1)) / densityFactor));
     const hoursMap = window.TWD_CONFIG.BUILD_HOURS_BY_AREA || { 1: 10, 2: 15, 4: 22 };
     const bHours = hoursMap[area] || (8 + area * 3.5);
     const bTime = def.isField
@@ -778,6 +844,7 @@ window.TWDSim = (function () {
       workers: 0, onFire: false, fireProgress: 0, hp: 100,
       constructing: true, buildProgress: 0, buildTime: bTime,
       fissureId: check.fissureId || null,
+      pedestalId: check.pedestalId || null,
       altarResource: typeId === 'altar' ? getCurrentEra(state).favored : null,
       depotResource: typeId === 'depot' ? 'wood' : null,
       shieldEnabled: typeId === 'shield_crystal' ? true : undefined
@@ -785,6 +852,10 @@ window.TWDSim = (function () {
     if (check.fissureId && state.ceibas) {
       const f = state.ceibas.find(x => x.id === check.fissureId);
       if (f) f.mineBuilt = true;
+    }
+    if (check.pedestalId && state.pedestals) {
+      const p = state.pedestals.find(x => x.id === check.pedestalId);
+      if (p) p.altarBuilt = true;
     }
     state.buildings.push(b);
     if (!def.isField) M.rebuildNavGrid(state);
@@ -977,7 +1048,22 @@ window.TWDSim = (function () {
     updateHomeAssignments(state);
 
     // 1. Расход Энергии на воду и сеть Щита (Пояс 1 + каждый активный Защитный кристалл у воды). Щит НЕ остужает плато!
-    M.updateCellTemps(state, dt, era.cataclysm === 'heatwave' ? 1.8 : 1.0);
+    const isAcidRain = (era.cataclysm === 'acid_rain');
+    M.updateCellTemps(state, dt, era.cataclysm === 'heatwave' ? 1.8 : 1.0, isAcidRain);
+    if (isAcidRain) {
+      const wh = state.buildings.find(x => x.typeId === 'warehouse');
+      const whShielded = wh ? isPointShielded(state, wh.x, wh.y) : false;
+      if (!whShielded) {
+        const spoil = (C.ACID_RAIN_FOOD_SPOIL_PER_HOUR || 1.6) * dtHours;
+        if (state.res.foodRaw > 0) state.res.foodRaw = Math.max(0, state.res.foodRaw - spoil);
+        if (state.res.rations > 0) state.res.rations = Math.max(0, state.res.rations - spoil * 0.65);
+        state._rainWarnTimer = (state._rainWarnTimer || 0) - dtHours;
+        if (state._rainWarnTimer <= 0) {
+          state._rainWarnTimer = 6;
+          addLog(state, '☣️ Отравленный дождь остудил плато, но без Купола Щита портит еду на складах!', 'warn');
+        }
+      }
+    }
     state.res.energy -= (getWaterEnergyCost(state, state.waterLevel) + shieldNet.currentCost) * dtHours;
     if (state.res.energy <= 0) {
       state.res.energy = 0;
@@ -992,7 +1078,8 @@ window.TWDSim = (function () {
     }
 
     // 2. Распад Милости и гнев богов на 0%
-    state.favor = Math.max(0, state.favor - C.FAVOR_DECAY_PER_HOUR * dtHours);
+    const favorDecayMult = (state.chronicleFlags && state.chronicleFlags.godsPath) ? 0.75 : 1.0;
+    state.favor = Math.max(0, state.favor - C.FAVOR_DECAY_PER_HOUR * favorDecayMult * dtHours);
     if (state.favor <= 0.01) {
       if (!state._favorZeroWarned) {
         state._favorZeroWarned = true;
@@ -1024,6 +1111,10 @@ window.TWDSim = (function () {
             const f = state.ceibas.find(x => x.id === b.fissureId);
             if (f) f.mineBuilt = false;
           }
+          if (b.pedestalId && state.pedestals) {
+            const p = state.pedestals.find(x => x.id === b.pedestalId);
+            if (p) p.altarBuilt = false;
+          }
           b._destroyed = true;
         }
         continue;
@@ -1054,7 +1145,8 @@ window.TWDSim = (function () {
         const freeF = getFreeStorage(state, 'foodRaw');
         if (effWorkers > 0 && freeF > 0.001) {
           const farmMult = hasTech(state, 'tech_fertile_silt') ? 1.35 : 1.0;
-          state.res.foodRaw += Math.min(freeF, effWorkers * def.prodPerWorkerHour * farmMult * heatPenalty * dtHours);
+          const rainFarmMult = (isAcidRain && !isPointShielded(state, b.x, b.y)) ? (C.ACID_RAIN_FARM_MULT || 0.2) : 1.0;
+          state.res.foodRaw += Math.min(freeF, effWorkers * def.prodPerWorkerHour * farmMult * heatPenalty * rainFarmMult * dtHours);
         }
       } else if (b.typeId === 'kitchen') {
         const feastMult = hasTech(state, 'tech_feasts') ? 1.25 : 1.0;
@@ -1083,13 +1175,16 @@ window.TWDSim = (function () {
             state.research.progressHours = 0;
             if (tech.isTierUnlock) {
               state.research.unlockedTiers.add(tech.unlocksTier);
-              addLog(state, `📜 Открыт Уровень ${tech.unlocksTier} технологий! Новые чертежи доступны в древе знаний.`, 'good');
+              const extra = `Открыт Уровень ${tech.unlocksTier} технологий!`;
+              addLog(state, `📜 ${extra} Новые чертежи доступны в древе знаний.`, 'good');
+              state.techNotice = { id: tech.id, name: tech.name, extra };
             } else {
               const unlockedNames = (tech.unlocks || [])
                 .map(bid => (C.BUILDINGS[bid] ? C.BUILDINGS[bid].name : bid))
                 .join(', ');
-              const extra = unlockedNames ? ` Открыто: ${unlockedNames}.` : (tech.effectLabel ? ` Эффект: ${tech.effectLabel}.` : '');
-              addLog(state, `🔮 Расшифровано: «${tech.name}»!${extra}`, 'good');
+              const extra = unlockedNames ? `Открыто: ${unlockedNames}` : (tech.effectLabel ? tech.effectLabel : 'Исследование завершено');
+              addLog(state, `🔮 Расшифровано: «${tech.name}»! ${extra}.`, 'good');
+              state.techNotice = { id: tech.id, name: tech.name, extra };
               if (tech.id === 'tech_gate_study') {
                 queueStoryEvent(state, {
                   title: '🗿 Шёпот у северного обрыва',
@@ -1118,7 +1213,8 @@ window.TWDSim = (function () {
     }
 
     // 4. Голод (приоритет: готовые пайки; если пайков нет — едят сырой маис 1:1, что невыгодно и снижает Довольство)
-    const totalFoodNeed = state.citizens.length * C.FOOD_PER_CITIZEN_PER_DAY * dtDays;
+    const foodLawMult = (state.chronicleFlags && state.chronicleFlags.thinRations) ? 0.75 : 1.0;
+    const totalFoodNeed = state.citizens.length * C.FOOD_PER_CITIZEN_PER_DAY * foodLawMult * dtDays;
     let fedRatio = 1;
     let eatingRaw = false;
     if (state.res.rations >= totalFoodNeed) state.res.rations -= totalFoodNeed;
@@ -1306,10 +1402,14 @@ window.TWDSim = (function () {
         const cLoc = M.getPointBeltAndRow(c.x, c.y);
         const onHotGround = cLoc && !M.isCellCooled(cLoc.b, cLoc.colIdx, cLoc.rowIdx, state);
         if (onHotGround) {
-          c.heatExposure = (c.heatExposure || 0) + (C.OVERHEAT_GAIN_PER_HOUR || 42) * dtHours;
+          const heatLawGain = (state.chronicleFlags && state.chronicleFlags.forcedHeatWork) ? 1.25 : (state.chronicleFlags && state.chronicleFlags.carefulHeat) ? 0.7 : 1.0;
+          const isTransit = (c.state === 'walk' || c.state === 'idle' || c.state === 'carry');
+          const actMult = isTransit ? (C.OVERHEAT_WALK_MULT || 0.42) : 1.0;
+          c.heatExposure = (c.heatExposure || 0) + (C.OVERHEAT_GAIN_PER_HOUR || 24) * actMult * heatLawGain * dtHours;
           if (c.heatExposure >= 100) {
             c.heatExposure = 0;
             c.sickTimer = C.OVERHEAT_BURN_SICK_HOURS || 6;
+            state._hadHeatBurn = true;
             addLog(state, `🔥 Житель получил тепловой ожог на раскалённой земле (отлёживается ${c.sickTimer} ч).`, 'warn');
           }
         } else if (c.heatExposure > 0) {
@@ -1318,8 +1418,56 @@ window.TWDSim = (function () {
       }
 
       if (c.sickTimer > 0) {
-        c.sickTimer -= dtHours;
-        if (c.hungerDays > 0.7 && Math.random() < 0.03 * dtHours) { removeCitizen(state, c, 'snake'); addLog(state, 'Житель умер от укуса змеи.', 'danger'); continue; }
+        // Ищем свободную койку в работающей Хижине Знахаря
+        let hB = c.healerBuildingId ? state.buildings.find(b => b.id === c.healerBuildingId && !b.constructing && !b.onFire) : null;
+        if (hB && getHealerStatus(hB, state).capacity <= 0) { c.healerBuildingId = null; hB = null; }
+        if (!hB) {
+          for (const hb of state.buildings) {
+            if (hb.typeId !== 'healer_hut' || hb.constructing || hb.onFire) continue;
+            const hs = getHealerStatus(hb, state);
+            if (hs.patientsCount < hs.capacity) { c.healerBuildingId = hb.id; hB = hb; break; }
+          }
+        }
+        let healRate = 1.0;
+        if (hB) {
+          const atHealer = Math.hypot(c.x - hB.x, c.y - hB.y) < 16;
+          if (atHealer) {
+            const copalSaveMult = (state.chronicleFlags && state.chronicleFlags.copalHealers) ? 0.5 : 1.0;
+            const needCopal = (C.HEALER_COPAL_PER_PATIENT_HOUR || 0.14) * copalSaveMult * dtHours;
+            if (state.res.copal >= needCopal) {
+              state.res.copal -= needCopal;
+              healRate = C.HEALER_RATE_WITH_COPAL || 3.0;
+            } else {
+              healRate = C.HEALER_RATE_NO_COPAL || 1.6;
+            }
+            c.untreatedHours = 0;
+          }
+        } else {
+          c.untreatedHours = (c.untreatedHours || 0) + dtHours;
+          if (c.untreatedHours >= (C.UNTREATED_SICK_DEATH_HOURS || 10) && Math.random() < 0.05 * dtHours) {
+            removeCitizen(state, c, 'snake');
+            addLog(state, 'Житель погиб без помощи Знахаря.', 'danger');
+            continue;
+          }
+        }
+        c.sickTimer -= dtHours * healRate;
+        if (c.sickTimer <= 0) {
+          c.sickTimer = 0;
+          c.healerBuildingId = null;
+          c.untreatedHours = 0;
+        }
+        if (c.sickTimer > 0 && c.hungerDays > 0.7 && !hB && Math.random() < 0.03 * dtHours) { removeCitizen(state, c, 'snake'); addLog(state, 'Житель умер от укуса змеи.', 'danger'); continue; }
+      } else {
+        c.healerBuildingId = null;
+        c.untreatedHours = 0;
+      }
+
+      // Отравление кислотным дождём вне купола Щита
+      if (isAcidRain && !c.isChild && !c.sleepingInside && c.sickTimer <= 0 && !isPointShielded(state, c.x, c.y)) {
+        if (Math.random() < (C.ACID_RAIN_POISON_CHANCE_PER_HOUR || 0.075) * dtHours) {
+          c.sickTimer = 6;
+          addLog(state, '☣️ Житель отравился кислотным дождём вне Купола Щита (нужен Знахарь)!', 'warn');
+        }
       }
       if (!c.isChild && state.morale < C.RIOT_MORALE_THRESHOLD) {
         if (!c.rioting && Math.random() < 0.06 * dtHours) { c.rioting = true; addLog(state, 'Житель взбунтовался против богов!', 'danger'); }
@@ -1341,8 +1489,9 @@ window.TWDSim = (function () {
         }
       }
 
-      // СОН (21:00–06:00): кто с жильём — идёт спать в дом, бездомные ложатся на улице
-      if (phase === 'sleep' && !c.rioting) {
+      // СОН (21:00–06:00): кто с жильём — идёт спать в дом, бездомные ложатся на улице (кроме ночной смены на Алтарях!)
+      const isNightAltarWorker = (phase === 'sleep' && state.chronicleFlags && state.chronicleFlags.altarNightShift && c.assignedBuildingId && state.buildings.some(b => b.id === c.assignedBuildingId && b.typeId === 'altar' && !b.constructing && !b.onFire));
+      if (phase === 'sleep' && !c.rioting && !isNightAltarWorker) {
         if (c.homeBuildingId) {
           const home = state.buildings.find(b => b.id === c.homeBuildingId);
           if (home) {
@@ -1375,6 +1524,13 @@ window.TWDSim = (function () {
       if (phase !== 'sleep') c.sleepSpot = null;
 
       if (c.isChild || c.sickTimer > 0 || c.rioting) {
+        if (c.sickTimer > 0 && c.healerBuildingId) {
+          const hB = state.buildings.find(b => b.id === c.healerBuildingId && !b.constructing && !b.onFire);
+          if (hB) {
+            if (moveCitizenToward(c, hB.x + Math.sin(i) * 4, hB.y + Math.cos(i) * 4, dt, state, hB.id)) c.state = 'healing';
+            continue;
+          }
+        }
         c.workTimer -= dt;
         if (c.workTimer <= 0) {
           c.workTimer = 2 + Math.random() * 3;
@@ -1388,7 +1544,10 @@ window.TWDSim = (function () {
       // ОТДЫХ И ВЕЧЕРНЯЯ СТРОЙКА (18:00–21:00): если есть стройка — достраивают после смены, иначе гуляют и отдыхают
       if (phase === 'rest') {
         if (c.state === 'haul_to_pyramid' && c.carryType) {
-          const pTarget = M.polar(M.PYRAMID_RADIUS + 4, M.toPolar(c.x, c.y).deg);
+          const cDeg = M.toPolar(c.x, c.y).deg;
+          let bestDeg = -90, bestD = 999;
+          for (const bd of [-90, 0, 90, 180]) { const d = M.angleDiff(cDeg, bd); if (d < bestD) { bestD = d; bestDeg = bd; } }
+          const pTarget = M.polar(M.PYRAMID_RADIUS + 2, bestDeg);
           if (moveCitizenToward(c, pTarget.x, pTarget.y, dt, state)) {
             deliverAltarOffering(state, c.carryType, era);
             c.carryType = null; c.state = 'rest';
@@ -1507,7 +1666,10 @@ window.TWDSim = (function () {
           const rType = b.altarResource || 'wood', offer = C.ALTAR_OFFERINGS[rType];
           if (c.altarCooldown > 0) c.altarCooldown = Math.max(0, c.altarCooldown - dtHours);
           if (c.state === 'haul_to_pyramid') {
-            const pTarget = M.polar(M.PYRAMID_RADIUS + 4, M.toPolar(c.x, c.y).deg);
+            const cDeg = M.toPolar(c.x, c.y).deg;
+            let bestDeg = -90, bestD = 999;
+            for (const bd of [-90, 0, 90, 180]) { const d = M.angleDiff(cDeg, bd); if (d < bestD) { bestD = d; bestDeg = bd; } }
+            const pTarget = M.polar(M.PYRAMID_RADIUS + 2, bestDeg);
             if (moveCitizenToward(c, pTarget.x, pTarget.y, dt, state)) {
               deliverAltarOffering(state, rType, era);
               c.carryType = null; c.state = 'work';
@@ -1591,13 +1753,18 @@ window.TWDSim = (function () {
                 }
                 if (cb.amount <= 0.05) {
                   cb.amount = 0;
-                  cb.phase = 'fissure';
                   navDirty = true;
-                  for (let k = 0; k < 16; k++) {
-                    const a = Math.random() * Math.PI * 2;
-                    state.particles.push({ x: cb.x, y: cb.y, vx: Math.cos(a) * (25 + Math.random() * 40), vy: Math.sin(a) * (25 + Math.random() * 40), life: 1.0, maxLife: 1.0, color: '#f59e0b', size: 3.5 });
+                  if (cb.hasFissure !== false) {
+                    cb.phase = 'fissure';
+                    for (let k = 0; k < 16; k++) {
+                      const a = Math.random() * Math.PI * 2;
+                      state.particles.push({ x: cb.x, y: cb.y, vx: Math.cos(a) * (25 + Math.random() * 40), vy: Math.sin(a) * (25 + Math.random() * 40), life: 1.0, maxLife: 1.0, color: '#f59e0b', size: 3.5 });
+                    }
+                    addLog(state, `🌟 ${cb.name} иссякла! Под ней вскрылся Янтарный разлом — изучи «Глубинные копи» и построй Шахту копала.`, 'warn');
+                  } else {
+                    cb.phase = 'depleted';
+                    addLog(state, `🌳 ${cb.name} отдала всю смолу и усохла — под ней нет копи копала, земля свободна.`, 'info');
                   }
-                  addLog(state, `🌳 ${cb.name} иссякла! Под ней вскрылся Янтарный разлом — изучи «Глубинные копи» и построй Шахту копала.`, 'warn');
                 }
               }
             }
@@ -1658,15 +1825,127 @@ window.TWDSim = (function () {
       }
     }
 
+    // 10. Режиссёр нарратива, многоголосых диалогов и квестов-обещаний (narrative.js)
+    if (window.TWDNarrative) {
+      window.TWDNarrative.stepNarrative(state, dtHours, api);
+    }
+
     if (state.citizens.length <= 3) { state.gameOver = true; state.endReason = 'Племя вымерло на раскалённом плато под гневом богов.'; }
   }
 
-  return {
+  function getHealerStatus(b, state) {
+    const C = window.TWD_CONFIG || {};
+    const bedsArr = C.HEALER_BEDS_BY_WORKERS || [0, 2, 3];
+    const activeWorkers = state.citizens.filter(c => c.assignedBuildingId === b.id && !c.rioting && c.sickTimer <= 0).length;
+    const capacity = (b.constructing || b.onFire) ? 0 : (bedsArr[Math.min(activeWorkers, bedsArr.length - 1)] || 0);
+    const patientsCount = state.citizens.filter(c => c.healerBuildingId === b.id && c.sickTimer > 0).length;
+    return { activeWorkers, capacity, patientsCount };
+  }
+
+  function getLogisticsEstimate(b, state) {
+    if (!b || b.constructing) return null;
+    const C = window.TWD_CONFIG || {};
+    const secPerHour = (C.SECONDS_PER_DAY || 360) / 24;
+    const avgSpeed = ((C.CITIZEN_SPEED_MIN || 22) + (C.CITIZEN_SPEED_MAX || 26)) * 0.5;
+    const activeWorkers = Math.max(0, state.citizens.filter(c => c.assignedBuildingId === b.id && !c.rioting && c.sickTimer <= 0).length);
+    const wCount = Math.max(1, activeWorkers);
+
+    if (b.typeId === 'sawmill') {
+      const sm = getSawmillStatus(b, state);
+      if (!sm.nearestCell) return null;
+      const distPx = Math.hypot(sm.nearestCell.x - b.x, sm.nearestCell.y - b.y);
+      const tripHours = (2 * distPx / avgSpeed) / secPerHour;
+      const sawMult = hasTech(state, 'tech_sharp_saws') ? 1.35 : 1.0;
+      const cycleHours = ((C.SAWMILL_CHOP_HOURS || 1.1) / sawMult) + tripHours;
+      const perWorker = (C.SAWMILL_CARRY_AMOUNT || 5) / Math.max(0.2, cycleHours);
+      return {
+        distPx: Math.round(distPx),
+        perHour: +(perWorker * (activeWorkers > 0 ? activeWorkers : 0)).toFixed(1),
+        perWorkerHour: +perWorker.toFixed(1),
+        tx: sm.nearestCell.x, ty: sm.nearestCell.y,
+        color: '#4ade80', unit: '🪵/ч'
+      };
+    }
+    if (b.typeId === 'copal_collector') {
+      const cs = getCopalCollectorStatus(b, state);
+      if (!cs.ceiba) return null;
+      const distPx = Math.hypot(cs.ceiba.x - b.x, cs.ceiba.y - b.y);
+      const tripHours = (2 * distPx / avgSpeed) / secPerHour;
+      const cycleHours = (C.COPAL_HARVEST_HOURS || 1.4) + tripHours;
+      const perWorker = (C.COPAL_CARRY_AMOUNT || 3) / Math.max(0.2, cycleHours);
+      return {
+        distPx: Math.round(distPx),
+        perHour: +(perWorker * (activeWorkers > 0 ? activeWorkers : 0)).toFixed(1),
+        perWorkerHour: +perWorker.toFixed(1),
+        tx: cs.ceiba.x, ty: cs.ceiba.y,
+        color: '#fbbf24', unit: '🟡/ч'
+      };
+    }
+    if (b.typeId === 'altar') {
+      const pol = M.toPolar(b.x, b.y);
+      const pTarget = M.polar(M.PYRAMID_RADIUS + 4, pol.deg);
+      const distPx = Math.hypot(pTarget.x - b.x, pTarget.y - b.y);
+      const tripHours = (2 * distPx / avgSpeed) / secPerHour;
+      const cycleHours = (C.ALTAR_TRIP_COOLDOWN_HOURS != null ? C.ALTAR_TRIP_COOLDOWN_HOURS : 0.5) + tripHours;
+      const tripsPerWorker = 1 / Math.max(0.2, cycleHours);
+      return {
+        distPx: Math.round(distPx),
+        perHour: +(tripsPerWorker * (activeWorkers > 0 ? activeWorkers : 0)).toFixed(1),
+        perWorkerHour: +tripsPerWorker.toFixed(1),
+        tx: pTarget.x, ty: pTarget.y,
+        color: '#c084fc', unit: 'ходок/ч'
+      };
+    }
+    return null;
+  }
+
+  function applyChronicleChoice(state, chronicleId, title, choice) {
+    if (!state.chronicleFlags) state.chronicleFlags = {};
+    if (!state.chronicleLaws) state.chronicleLaws = [];
+    if (choice.effect) state.chronicleFlags[choice.effect] = true;
+    if (choice.morale) state.morale = Math.max(0, Math.min(100, state.morale + choice.morale));
+    if (choice.favor) state.favor = Math.max(0, Math.min(100, state.favor + choice.favor));
+    state.chronicleLaws.push({ id: chronicleId, title, label: choice.label, desc: choice.desc });
+    addLog(state, `📜 Скрижаль: принято «${choice.label}» (${choice.desc}).`, 'info');
+  }
+
+  function getActiveEventWorldPos(state) {
+    const ev = state && state.activeEvent;
+    if (!ev || ev.kind === 'intro') return null;
+    if (ev.citizenId) {
+      const c = state.citizens.find(x => x.id === ev.citizenId);
+      if (c) return { x: c.x, y: c.y, symbol: '!', color: '#f87171', kind: 'citizen' };
+    }
+    if (ev.buildingId) {
+      const b = state.buildings.find(x => x.id === ev.buildingId);
+      if (b) return { x: b.x, y: b.y, symbol: '!', color: '#fbbf24', kind: 'building' };
+    }
+    const anchor = (ev.scene && ev.scene.anchor) || ev.anchor || 'pyramid';
+    if (anchor === 'sick') {
+      const sick = state.citizens.find(c => c.sickTimer > 0);
+      if (sick) return { x: sick.x, y: sick.y, symbol: '!', color: '#f87171', kind: 'citizen' };
+    }
+    if (anchor === 'altar') {
+      const a = state.buildings.find(b => b.typeId === 'altar' && !b.constructing);
+      if (a) return { x: a.x, y: a.y, symbol: '!', color: '#fbbf24', kind: 'building' };
+    }
+    if (anchor === 'ceiba' && state.ceibas && state.ceibas.length > 0) {
+      const cb = state.ceibas[0];
+      return { x: cb.x, y: cb.y, symbol: '✦', color: '#2dd4bf', kind: 'feature' };
+    }
+    if (anchor === 'warehouse') {
+      const wh = state.buildings.find(b => b.typeId === 'warehouse');
+      if (wh) return { x: wh.x, y: wh.y, symbol: '!', color: '#fbbf24', kind: 'building' };
+    }
+    return { x: M.CX, y: M.CY, symbol: ev.kind === 'story' ? '✦' : '!', color: '#2dd4bf', kind: 'pyramid' };
+  }
+
+  const api = {
     createInitialState, refreshWater, setMapLayout, setWaterLevel,
     getCrystalColor, getWheelInfo, setWheelTarget,
-    getShieldNetworkStatus, getShieldEnergyCost, isPointShielded, setShieldActive, promotePendingStory, step,
+    getShieldNetworkStatus, getShieldEnergyCost, isPointShielded, setShieldActive, promotePendingStory, applyChronicleChoice, getActiveEventWorldPos, step,
     getCurrentEra, getNextEraInfo, getDayPhase, isWorkHours, isNight, getBuildingHousing, getHousingCapacity, getAdults, getFreeAdults,
-    isBuildingWatered, getFarmFieldsStatus, getSawmillStatus, getCopalCollectorStatus,
+    isBuildingWatered, getFarmFieldsStatus, getSawmillStatus, getCopalCollectorStatus, getHealerStatus, getLogisticsEstimate,
     getStorageCaps, getFreeStorage, demolishBuilding,
     canAfford, tryBuild, changeWorkers, changePileWorkers,
     performHumanSacrifice, useCrystalInPyramid, addLog,
@@ -1674,4 +1953,5 @@ window.TWDSim = (function () {
     getMaxWaterLevel, getWaterEnergyCost, getAltarMultipliers,
     canStartResearch, startResearch, cancelResearch, unlockAllTechs
   };
+  return api;
 })();

@@ -9,17 +9,17 @@ window.TWD_CONFIG = {
   NIGHT_START_HOUR: 21,
   NIGHT_END_HOUR: 6,
 
-  // Стартовые значения (30 паломников, только Главный склад — без палаток, как во Frostpunk!)
-  START_POPULATION: 30,
-  START_WOOD: 48,
-  START_FOOD_RAW: 32,
-  START_RATIONS: 4,
+  // Стартовые значения (22 паломника, в хижине по 2 места — плотная застройка кварталами!)
+  START_POPULATION: 22,
+  START_WOOD: 68,
+  START_FOOD_RAW: 20,
+  START_RATIONS: 2,
   START_COPAL: 0,
   START_CRYSTALS: 0,
   START_ENERGY: 0,
   BASE_MAX_ENERGY: 120,
-  START_FAVOR: 65,
-  START_MORALE: 75,
+  START_FAVOR: 52,
+  START_MORALE: 72,
 
   // Вместимость Главного стартового склада (как Stockpile во Frostpunk) и бонус от Склада (Resource Depot) на 1 выбранный ресурс
   BASE_STORAGE_CAPS: {
@@ -46,13 +46,13 @@ window.TWD_CONFIG = {
   // Мощность воды Пирамиды (уровни 0..4) и сетевой Щит Пирамиды (Пояс 1 + Защитные кристаллы у ручьёв)
   WATER_ENERGY_COST_PER_HOUR: {
     0: 0,
-    1: 0.9,
-    2: 2.0,
-    3: 3.6,
-    4: 5.8
+    1: 1.2,
+    2: 2.5,
+    3: 4.2,
+    4: 6.4
   },
-  SHIELD_BASE_ENERGY_PER_HOUR: 2.5,
-  SHIELD_CRYSTAL_ENERGY_PER_HOUR: 1.4,
+  SHIELD_BASE_ENERGY_PER_HOUR: 3.0,
+  SHIELD_CRYSTAL_ENERGY_PER_HOUR: 1.6,
   SHIELD_CRYSTAL_RADIUS: 48,
 
   // Жертвы (2 режима дилеммы) и Кристалл
@@ -64,18 +64,28 @@ window.TWD_CONFIG = {
   },
   CRYSTAL_ENERGY_BURST: 90,
 
-  // Милость богов
-  FAVOR_DECAY_PER_HOUR: 0.55,
+  // Милость богов (реальное давление — за ночь ощутимо проседает)
+  FAVOR_DECAY_PER_HOUR: 1.35,
 
   // Ночные опасности (змеи — ночью для бездомных) и дневные лавовые камни + пожары
   ENABLE_ROCKS: true,
   ENABLE_SNAKES: true,
-  BASE_ROCK_INTERVAL_SEC: 42.0,
-  SNAKE_CHECK_INTERVAL_HOURS: 3,
-  BASE_SNAKE_BITE_CHANCE: 0.08,
+  BASE_ROCK_INTERVAL_SEC: 26.0,
+  SNAKE_CHECK_INTERVAL_HOURS: 2.5,
+  BASE_SNAKE_BITE_CHANCE: 0.18,
   FIRE_START_PROGRESS: 35,
   FIRE_GROW_PER_HOUR: 22,
   FIRE_EXTINGUISH_PER_WORKER_HOUR: 30,
+
+  // Медицина на Копале (Хижина Знахаря) и двусторонний Отравленный дождь
+  HEALER_BEDS_BY_WORKERS: [0, 2, 3],
+  HEALER_COPAL_PER_PATIENT_HOUR: 0.14,
+  HEALER_RATE_WITH_COPAL: 3.0,
+  HEALER_RATE_NO_COPAL: 1.6,
+  UNTREATED_SICK_DEATH_HOURS: 10,
+  ACID_RAIN_FOOD_SPOIL_PER_HOUR: 1.6,
+  ACID_RAIN_FARM_MULT: 0.2,
+  ACID_RAIN_POISON_CHANCE_PER_HOUR: 0.075,
 
   // Температура земли (0 = прохладная, 1 = раскалённая; остывает быстрее, нагревается медленнее)
   GROUND_COOL_SEC: 4.0,
@@ -83,9 +93,10 @@ window.TWD_CONFIG = {
   GROUND_COOL_THRESHOLD: 0.55,
   HOT_WALK_SPEED_MULT: 0.65,
   HOT_WORK_SPEED_MULT: 0.55,
-  OVERHEAT_GAIN_PER_HOUR: 42,
-  OVERHEAT_COOL_PER_HOUR: 60,
-  OVERHEAT_BURN_SICK_HOURS: 6,
+  OVERHEAT_GAIN_PER_HOUR: 24,
+  OVERHEAT_WALK_MULT: 0.42,
+  OVERHEAT_COOL_PER_HOUR: 65,
+  OVERHEAT_BURN_SICK_HOURS: 5,
 
   // Скорость ходьбы жителей (весомый шаг по кольцам: ~35–40 игровых минут до 4-го кольца)
   CITIZEN_SPEED_MIN: 22,
@@ -94,7 +105,7 @@ window.TWD_CONFIG = {
   // Строительство (в человеко-часах как во Frostpunk: 1x1=10ч, 2x1=15ч, 2x2=22ч) и пространственная экономика
   STREAM_BUILD_TIME: 18.0,       // 1.2 игрового часа (1 строитель)
   FIELD_BUILD_TIME: 22.5,        // 1.5 чел-часа
-  BUILD_HOURS_BY_AREA: { 1: 10, 2: 15, 4: 22 },
+  BUILD_HOURS_BY_AREA: { 1: 10, 2: 15, 3: 18, 4: 22, 6: 26, 9: 32 },
   BUILDING_MAX_BUILDERS: 5,
   ALTAR_TRIP_COOLDOWN_HOURS: 0.5,
   SAWMILL_CARRY_AMOUNT: 5,
@@ -122,11 +133,11 @@ window.TWD_CONFIG = {
   WHEEL_START_POS: 0.5,
   WHEEL_FULL_TURN_HOURS: 6.0,
 
-  // Ценность ресурсов на Алтаре (делится по текущему положению Колеса; угодный дар Эры даёт ×2 к доле Милости)
+  // Ценность ресурсов на Алтаре (сбалансировано под давление Милости: шкала не улетает мгновенно в 100%)
   ALTAR_OFFERINGS: {
-    wood:    { energy: 10, favorBase: 5, favoredMult: 2.0, amountPerTrip: 4 },
-    foodRaw: { energy: 12, favorBase: 6, favoredMult: 2.0, amountPerTrip: 4 },
-    copal:   { energy: 26, favorBase: 9, favoredMult: 2.0, amountPerTrip: 3 }
+    wood:    { energy: 9,  favorBase: 2.4, favoredMult: 2.0, amountPerTrip: 4 },
+    foodRaw: { energy: 11, favorBase: 3.0, favoredMult: 2.0, amountPerTrip: 4 },
+    copal:   { energy: 24, favorBase: 4.8, favoredMult: 2.0, amountPerTrip: 3 }
   },
 
   // Каталог построек (spanW = ширина в ячейках, spanH = глубина в рядах)
@@ -135,21 +146,21 @@ window.TWD_CONFIG = {
       id: 'warehouse', name: 'Главный склад', short: 'Гл.скл',
       cost: { wood: 0, copal: 0, energy: 0 },
       maxWorkers: 0, housing: 0, needsWater: false, buildable: false, indestructible: true,
-      spanW: 1, spanH: 1, color: '#8c6d46',
+      spanW: 4, spanH: 4, color: '#8c6d46',
       desc: 'Неразрушимый стартовый склад паломников (1×1). Задаёт базовую вместимость для всех ресурсов.'
     },
     depot: {
       id: 'depot', name: 'Склад ресурсов', short: 'Склад',
       cost: { wood: 14, copal: 0, energy: 0 },
       maxWorkers: 0, housing: 0, needsWater: false, buildable: true,
-      spanW: 1, spanH: 1, color: '#a16207',
-      desc: 'Расширяет лимит хранения одного выбранного ресурса (1×1, без рабочих). Ресурс можно переключить в любой момент.'
+      spanW: 4, spanH: 2, color: '#a16207',
+      desc: 'Расширяет лимит хранения одного выбранного ресурса (1×2, без рабочих). Ресурс можно переключить в любой момент.'
     },
     stream: {
       id: 'stream', name: 'Ручей (секция)', short: 'Ручей',
       cost: { wood: 2, copal: 0, energy: 0 },
       maxWorkers: 0, housing: 0, needsWater: false, buildable: true, isStream: true,
-      spanW: 1, spanH: 1, color: '#00d4ff',
+      spanW: 2, spanH: 2, color: '#00d4ff',
       desc: 'Проложить 1 секцию узкого ручья (можно вести с зажатой ЛКМ). Остужает соседние клетки и запитывает кольца.'
     },
     delete_stream: {
@@ -159,12 +170,26 @@ window.TWD_CONFIG = {
       spanW: 1, spanH: 1, color: '#ef4444',
       desc: 'Удалить секцию рукотворного ручья (возвращает 1 🪵).'
     },
+    bridge: {
+      id: 'bridge', name: 'Деревянный мост', short: 'Мост',
+      cost: { wood: 4, copal: 0, energy: 0 },
+      maxWorkers: 0, housing: 0, needsWater: false, buildable: true, isBridge: true,
+      spanW: 1, spanH: 1, color: '#b45309',
+      desc: 'Переправа через залитое водой широкое кольцо (2, 3 или 4). Без моста залитый канал перекрывает проход людям!'
+    },
     hut: {
       id: 'hut', name: 'Жилая хижина', short: 'Хижина',
-      cost: { wood: 12, copal: 0, energy: 0 },
-      maxWorkers: 0, housing: 6, needsWater: false, buildable: true,
-      spanW: 1, spanH: 1, color: '#b47b48',
-      desc: '6 спальных мест (1×1). Спасает ночью от змей и лавовых камней.'
+      cost: { wood: 10, copal: 0, energy: 0 },
+      maxWorkers: 0, housing: 2, needsWater: false, buildable: true,
+      spanW: 4, spanH: 2, color: '#b47b48',
+      desc: '2 спальных места (2×1). Базовое укрытие у Пирамиды; позже откроются Дома 2×2 на дальние кольца.'
+    },
+    healer_hut: {
+      id: 'healer_hut', name: 'Хижина Знахаря', short: 'Знахарь',
+      cost: { wood: 14, copal: 0, energy: 0 },
+      maxWorkers: 2, housing: 0, needsWater: false, buildable: true,
+      spanW: 4, spanH: 4, color: '#10b981',
+      desc: 'До 3 коек (2×2, 1–2 лекаря). Лечит ожоги, укусы змей и отравление дождём в 3× быстрее за счёт Копала (без Копала — 1.6×).'
     },
     sawmill: {
       id: 'sawmill', name: 'Лесопилка', short: 'Лесоп.',
@@ -172,8 +197,8 @@ window.TWD_CONFIG = {
       maxWorkers: 3, housing: 0, needsWater: false, buildable: true,
       requiredTech: 'tech_forestry',
       prodPerWorkerHour: 2.6,
-      spanW: 2, spanH: 1, color: '#7c5e3c',
-      desc: 'Ставится рядом с лесным массивом (2×1). Вырубает деревья в радиусе, освобождая место под город.'
+      spanW: 6, spanH: 4, color: '#7c5e3c',
+      desc: 'Ставится рядом с лесным массивом (3×2). Прорубает просеки и освобождает место под город.'
     },
     copal_collector: {
       id: 'copal_collector', name: 'Сборщик копала', short: 'Смола',
@@ -182,8 +207,8 @@ window.TWD_CONFIG = {
       requiredTech: 'tech_copal_harvest',
       prodPerWorkerHour: 1.5,
       crystalChancePerHour: 0.03,
-      spanW: 2, spanH: 1, color: '#ca8a04',
-      desc: 'Ставится рядом со Священной Сейбой (2×1). Собирает смолу, пока дерево не иссякнет и не вскроет Разлом.'
+      spanW: 4, spanH: 4, color: '#ca8a04',
+      desc: 'Ставится рядом со Священной Сейбой (3×2). Собирает смолу, пока дерево не иссякнет и не вскроет Разлом.'
     },
     copal_mine: {
       id: 'copal_mine', name: 'Шахта копала', short: 'Шахта',
@@ -193,7 +218,7 @@ window.TWD_CONFIG = {
       onFissureOnly: true,
       prodPerWorkerHour: 2.3,
       crystalChancePerHour: 0.05,
-      spanW: 2, spanH: 2, color: '#b45309',
+      spanW: 4, spanH: 4, color: '#b45309',
       desc: 'Строится строго поверх Янтарного разлома под усохшей Сейбой (2×2). Бесконечная добыча копала!'
     },
     farm: {
@@ -202,8 +227,8 @@ window.TWD_CONFIG = {
       maxWorkers: 5, housing: 0, needsWater: false, buildable: true,
       requiredTech: 'tech_agriculture',
       prodPerWorkerHour: 2.2,
-      spanW: 2, spanH: 1, color: '#4d9a3e',
-      desc: 'Центр земледелия (до 5 рабочих · 2×1). Работает за счёт орошённых Полей маиса в радиусе: 1 поле = 1 рабочий!'
+      spanW: 6, spanH: 4, color: '#4d9a3e',
+      desc: 'Центр земледелия (до 5 рабочих · 3×2). Работает за счёт орошённых Полей маиса в радиусе: 1 поле = 1 рабочий!'
     },
     field: {
       id: 'field', name: 'Поле маиса', short: 'Поле',
@@ -220,8 +245,8 @@ window.TWD_CONFIG = {
       requiredTech: 'tech_kitchen',
       rawInPerWorkerHour: 2.4,
       rationsOutMultiplier: 2.0,
-      spanW: 2, spanH: 1, color: '#c25938',
-      desc: 'Превращает 1 сырую кукурузу в 2 пайка (удвоение еды! · 2×1). Требует воду.'
+      spanW: 4, spanH: 4, color: '#c25938',
+      desc: 'Превращает 1 сырую кукурузу в 2 пайка (удвоение еды! · 2×2). Требует воду.'
     },
     bathhouse: {
       id: 'bathhouse', name: 'Баня', short: 'Баня',
@@ -229,22 +254,23 @@ window.TWD_CONFIG = {
       maxWorkers: 2, housing: 0, needsWater: true, buildable: true,
       requiredTech: 'tech_bathhouse',
       moraleBonus: 18,
-      spanW: 2, spanH: 2, color: '#2d9cdb',
-      desc: 'Отдых и развлечение: поднимает Довольство живых (2×2). Требует воду!'
+      spanW: 4, spanH: 4, color: '#2d9cdb',
+      desc: 'Отдых и развлечение: поднимает Довольство живых (3×2). Требует воду!'
     },
     shaman_hut: {
       id: 'shaman_hut', name: 'Дом Шамана', short: 'Шаман',
       cost: { wood: 14, copal: 0, energy: 0 },
       maxWorkers: 3, housing: 0, needsWater: false, buildable: true,
-      spanW: 2, spanH: 1, color: '#0f766e',
-      desc: 'Центр знаний (до 3 шаманов · 2×1). Исследования идут только пока здесь кто-то работает в дневную смену!'
+      spanW: 4, spanH: 4, color: '#0f766e',
+      desc: 'Центр знаний (до 3 шаманов · 2×2). Исследования идут только пока здесь кто-то работает в дневную смену!'
     },
     altar: {
       id: 'altar', name: 'Алтарь даров', short: 'Алтарь',
       cost: { wood: 14, copal: 0, energy: 0 },
       maxWorkers: 2, housing: 0, needsWater: false, buildable: true,
-      spanW: 2, spanH: 1, color: '#9b51e0',
-      desc: 'Носит выбранный ресурс в Пирамиду (2×1). Колесо Пирамиды делит груз между Милостью богов и Энергией (угодный дар Эры даёт ×2 Милости). Излишки сгорают впустую!'
+      onPedestalOnly: true,
+      spanW: 6, spanH: 6, color: '#9b51e0',
+      desc: 'Ставится только на древний Священный постамент (🏛️ · 3×3). Носильщики несут дары прямо к Пирамиде — строй прямые пути и мосты!'
     },
     crystal_bank: {
       id: 'crystal_bank', name: 'Кристалл-накопитель', short: 'Накоп.',
@@ -252,7 +278,7 @@ window.TWD_CONFIG = {
       maxWorkers: 0, housing: 0, needsWater: false, buildable: true,
       requiredTech: 'tech_energy_crystals',
       energyCapBonus: 80,
-      spanW: 1, spanH: 1, color: '#00d4ff',
+      spanW: 2, spanH: 2, color: '#00d4ff',
       desc: 'Увеличивает максимум хранимой Энергии на +80 (1×1).'
     },
     shield_crystal: {
@@ -261,7 +287,7 @@ window.TWD_CONFIG = {
       maxWorkers: 0, housing: 0, needsWater: true, buildable: true,
       requiredTech: 'tech_shields_1',
       shieldRadius: 48,
-      spanW: 1, spanH: 1, color: '#06b6d4',
+      spanW: 2, spanH: 2, color: '#06b6d4',
       desc: 'Ставится на орошённой земле у ручьёв (1×1). При включённой поддержке Щита в Пирамиде тянет Энергию по воде (+1.4⚡/ч) и поднимает локальный мини-купол на внешних поясах. Не остужает плато.'
     },
     atlas: {
@@ -815,7 +841,22 @@ window.TWD_CONFIG = {
     { id: 1, name: 'Эра I: Пробуждение', startDay: 1, endDay: 3, favored: 'wood', favoredLabel: 'Дерево', judgmentFavor: 50, cataclysm: null, cataclysmLabel: 'Затишье' },
     { id: 2, name: 'Эра II: Дыхание лавы', startDay: 4, endDay: 5, favored: 'foodRaw', favoredLabel: 'Сырая еда', judgmentFavor: 60, cataclysm: 'heatwave', cataclysmLabel: 'Волна жара' },
     { id: 3, name: 'Эра III: Гнев неба', startDay: 6, endDay: 8, favored: 'copal', favoredLabel: 'Копал', judgmentFavor: 68, cataclysm: 'rockfall', cataclysmLabel: 'Каменный дождь' },
-    { id: 4, name: 'Эра IV: Ползучая тень', startDay: 9, endDay: 11, favored: 'copal', favoredLabel: 'Копал', judgmentFavor: 74, cataclysm: 'snakes', cataclysmLabel: 'Нашествие змей' },
+    { id: 4, name: 'Эра IV: Отравленный дождь', startDay: 9, endDay: 11, favored: 'copal', favoredLabel: 'Копал', judgmentFavor: 74, cataclysm: 'acid_rain', cataclysmLabel: 'Отравленный дождь' },
     { id: 5, name: 'Эра V: Испытание богов', startDay: 12, endDay: 99, favored: 'copal', favoredLabel: 'Копал', judgmentFavor: 80, cataclysm: 'rockfall', cataclysmLabel: 'Каменный дождь + Жар' }
   ]
 };
+
+// Подхватываем кастомные размеры зданий из редактора сетки (grid_lab.html -> localStorage.twd_map_cfg.buildingSizes)
+try {
+  const _savedCfg = JSON.parse(localStorage.getItem('twd_map_cfg') || 'null');
+  if (_savedCfg && _savedCfg.buildingSizes && typeof _savedCfg.buildingSizes === 'object') {
+    for (const [bId, pair] of Object.entries(_savedCfg.buildingSizes)) {
+      if (window.TWD_CONFIG.BUILDINGS[bId] && Array.isArray(pair) && pair.length === 2) {
+        const w = Math.max(1, Math.min(4, Math.round(Number(pair[0]) || 1)));
+        const h = Math.max(1, Math.min(4, Math.round(Number(pair[1]) || 1)));
+        window.TWD_CONFIG.BUILDINGS[bId].spanW = w;
+        window.TWD_CONFIG.BUILDINGS[bId].spanH = h;
+      }
+    }
+  }
+} catch (_) {}
