@@ -475,19 +475,238 @@ window.TWDMap = (function () {
     return false;
   }
 
+  // Каноничный дефолт карты (1-в-1 совпадает с 6-м вариантом в grid_lab.html — чистый П1, органический лес мазками, 6 Големов, 4 Руины, Разломы и Сухостой!)
+  let _cachedDefaultEd = null, _cachedDefaultKey = '';
+  function buildDefaultEditorMap() {
+    const counts = BELTS.map(b => b.count);
+    const rows = BELTS.map(b => b.rows);
+    const key = counts.join(',') + '|' + rows.join(',');
+    if (_cachedDefaultEd && _cachedDefaultKey === key) return _cachedDefaultEd;
+
+    const c1 = counts[0], c2 = counts[1], c3 = counts[2], c4 = counts[3];
+    const perIsl3 = c3 / 6;
+    const altDef = window.TWD_CONFIG && window.TWD_CONFIG.BUILDINGS && window.TWD_CONFIG.BUILDINGS.altar;
+    const altW = (altDef && altDef.spanW) || 6;
+    const altH = (altDef && altDef.spanH) || 6;
+    const centerOffset = Math.max(0, Math.floor((perIsl3 - altW) / 2));
+    const kW = c2 / 30, kH = rows[1] / 3;
+    const featW = Math.max(2, Math.round(2 * kW));
+    const featH = Math.max(2, Math.round(2 * kH));
+    const pedRow = Math.max(0, Math.floor((rows[2] - Math.min(altH, rows[2])) / 2));
+
+    const pedestals = [0, 2, 4].map(isl => ({ beltId: 3, col: (isl * perIsl3 + centerOffset) % c3, row: pedRow }));
+    const cRow3 = Math.max(0, Math.floor((rows[2] - Math.min(featH, rows[2])) / 2));
+    const ceibas = [
+      { beltId: 2, col: Math.round(c2 * 0.93) % c2, row: 0, w: featW, h: Math.min(featH, rows[1]), hasFissure: false },
+      { beltId: 3, col: Math.round(c3 * 0.21) % c3, row: cRow3, w: featW, h: featH, hasFissure: true },
+      { beltId: 3, col: Math.round(c3 * 0.55) % c3, row: cRow3, w: featW, h: featH, hasFissure: true },
+      { beltId: 3, col: Math.round(c3 * 0.88) % c3, row: cRow3, w: featW, h: featH, hasFissure: false }
+    ];
+
+    const r4Last = rows[3] - 1;
+    const obsidian = [];
+    const obsMultW = Math.max(1, Math.round(c4 / 54));
+    const obsMultH = Math.max(1, Math.round(rows[3] / 4));
+    const addObsCluster = (frac, pieces) => {
+      const c0 = Math.round(c4 * frac) % c4;
+      for (const [dc, fromEdge, w] of pieces) {
+        for (let dh = 0; dh < obsMultH; dh++) {
+          const r = r4Last - fromEdge * obsMultH - dh;
+          if (r < 0) continue;
+          for (let dw = 0; dw < (w || 1) * obsMultW; dw++) {
+            if (fromEdge > 0 && dh > 0 && dw === 0) continue;
+            obsidian.push({ beltId: 4, col: (c0 + dc * obsMultW + dw + c4) % c4, row: r, w: 1, h: 1 });
+          }
+        }
+      }
+    };
+    addObsCluster(0.09, [[0,0,2], [2,0,1], [1,1,1]]);
+    addObsCluster(0.31, [[0,0,1], [1,0,2], [2,1,1]]);
+    addObsCluster(0.56, [[0,0,2], [2,0,2], [1,1,1]]);
+    addObsCluster(0.79, [[0,0,1], [1,0,1], [3,0,2]]);
+    addObsCluster(0.93, [[0,0,2], [1,1,1]]);
+
+    const sockH = Math.min(3, Math.max(2, rows[3] - 2));
+    const sockRow = Math.min(Math.round(kH), Math.max(0, rows[3] - sockH - 1));
+    const sockets = [0, 1, 2, 3, 4, 5].map(i => ({ beltId: 4, col: (Math.round(c4 * ((i + 0.5) / 6)) - 1 + c4) % c4, row: sockRow, w: 2, h: sockH }));
+    const ruins = [0.00, 0.33, 0.50, 0.83].map(fr => ({ beltId: 4, col: Math.round(c4 * fr) % c4, row: 0, w: featW, h: Math.min(featH, rows[3]) }));
+
+    const fumaroles = [];
+    const addFissureShape = (bId, frac, shapeFromEdge) => {
+      const cnt = counts[bId - 1], bRows = rows[bId - 1];
+      const c0 = Math.round(cnt * frac) % cnt;
+      const stepH = Math.max(1, Math.round(bRows / 4));
+      const stepW = Math.max(1, Math.round(cnt / (bId === 4 ? 54 : 42)));
+      for (const [dc, drFromEdge] of shapeFromEdge) {
+        for (let s = 0; s < stepH; s++) {
+          const r = bRows - 1 - (drFromEdge * stepH + s);
+          const col = (c0 + dc * stepW + (s % 2) + cnt) % cnt;
+          if (r >= 0 && r < bRows) fumaroles.push({ beltId: bId, col, row: r, w: 1, h: 1 });
+        }
+      }
+    };
+    addFissureShape(4, 0.21, [[0,0],[0,1],[1,1],[1,2]]);
+    addFissureShape(4, 0.45, [[0,1],[1,1],[2,1],[1,2]]);
+    addFissureShape(4, 0.71, [[0,0],[1,0],[1,1],[2,1]]);
+    addFissureShape(3, 0.58, [[0,0],[1,0],[1,1]]);
+
+    const blocked = new Set();
+    const markRect = (bId, col, row, w, h) => {
+      const cnt = counts[bId - 1];
+      for (let dr = 0; dr < h; dr++) for (let dc = 0; dc < w; dc++) blocked.add(`${bId}:${(col + dc + cnt) % cnt}:${row + dr}`);
+    };
+    const whW = rows[0] >= 4 ? Math.min(4, c1) : 2;
+    const whH = Math.min(4, Math.max(1, rows[0] - 1));
+    const whCol = (c1 - Math.floor(whW / 2)) % c1;
+    markRect(1, (whCol - 1 + c1) % c1, 0, whW + 2, Math.min(rows[0], whH + 2));
+    pedestals.forEach(p => markRect(p.beltId, p.col, p.row, altW, Math.min(altH, rows[p.beltId - 1])));
+    ceibas.forEach(c => markRect(c.beltId, c.col, c.row, c.w || 2, c.h || 2));
+    obsidian.forEach(o => markRect(o.beltId, o.col, o.row, 1, 1));
+    sockets.forEach(s => markRect(s.beltId, s.col, s.row, s.w || 2, s.h || 3));
+    ruins.forEach(r => markRect(r.beltId, r.col, r.row, r.w || 2, r.h || 2));
+    fumaroles.forEach(f => markRect(f.beltId, f.col, f.row, 1, 1));
+
+    const forestSet = new Set();
+    const detHash = (bId, c, r) => {
+      let h = (bId * 73856093) ^ (c * 19349663) ^ (r * 83492791);
+      h = ((h >>> 16) ^ h) * 0x45d9f3b;
+      return ((h >>> 0) % 1000) / 1000;
+    };
+    const putTree = (bId, col, r) => {
+      const cnt = counts[bId - 1], bRows = rows[bId - 1];
+      if (r < 0 || r >= bRows) return;
+      const c = ((col % cnt) + cnt) % cnt;
+      const k = `${bId}:${c}:${r}`;
+      if (!blocked.has(k)) { forestSet.add(k); blocked.add(k); }
+    };
+    const encaseCeiba = (cb) => {
+      const cnt = counts[cb.beltId - 1], bRows = rows[cb.beltId - 1];
+      const cw = cb.w || 2, ch = cb.h || 2;
+      const padW = Math.max(1, Math.round(kW)), padH = Math.max(1, Math.round(kH));
+      const perIsl = cnt / 6, islIdx = Math.floor(cb.col / perIsl);
+      for (let dc = -padW - 1; dc < cw + padW + 1; dc++) {
+        const col = (cb.col + dc + cnt) % cnt;
+        if (cb.beltId === 3 && Math.floor(col / perIsl) !== islIdx) continue;
+        for (let dr = -padH - 1; dr < ch + padH + 1; dr++) {
+          const r = cb.row + dr;
+          if (r < 0 || r >= bRows) continue;
+          const inCore = dc >= -padW && dc < cw + padW && dr >= -padH && dr < ch + padH;
+          if (inCore || detHash(cb.beltId, col, r) < 0.36) putTree(cb.beltId, col, r);
+        }
+      }
+    };
+    const addForestRibbon = (bId, fracStart, baseLen, baseRow, waveAmp, thickBase) => {
+      const cnt = counts[bId - 1], bRows = rows[bId - 1];
+      const sw = cnt / [18, 30, 42, 54][bId - 1], sh = bRows / [3, 3, 4, 4][bId - 1];
+      const len = Math.max(2, Math.round(baseLen * sw)), thick = Math.max(1, Math.round(thickBase * sh));
+      const c0 = Math.round(cnt * fracStart) % cnt, perIsl = cnt / 6, isl0 = Math.floor(c0 / perIsl);
+      for (let i = 0; i < len; i++) {
+        const col = (c0 + i) % cnt;
+        if (bId === 3 && Math.floor(col / perIsl) !== isl0) continue;
+        const hVal = detHash(bId, col, i);
+        if (i > 1 && i < len - 1 && hVal > 0.86) continue;
+        const wave = Math.round(Math.sin((i / Math.max(2, len - 1)) * Math.PI * 1.4) * waveAmp * sh);
+        const rCenter = Math.max(0, Math.min(bRows - 1, Math.round(baseRow * sh) + wave));
+        for (let dt = 0; dt < thick; dt++) {
+          if (dt === thick - 1 && hVal > 0.68) continue;
+          putTree(bId, col, rCenter + dt);
+        }
+      }
+    };
+    const addForestBrush = (bId, fracStart, baseSpan, baseR0, baseR1) => {
+      const cnt = counts[bId - 1], bRows = rows[bId - 1];
+      const sw = cnt / [18, 30, 42, 54][bId - 1], sh = bRows / [3, 3, 4, 4][bId - 1];
+      const span = Math.max(2, Math.round(baseSpan * sw));
+      const rStart = Math.round(baseR0 * sh), rEnd = Math.min(bRows - 1, Math.round((baseR1 + 1) * sh) - 1);
+      const c0 = Math.round(cnt * fracStart) % cnt;
+      const midC = (span - 1) / 2, midR = (rStart + rEnd) / 2;
+      const rx = Math.max(1, span / 2), ry = Math.max(0.8, (rEnd - rStart + 1) / 2);
+      for (let dc = -1; dc <= span; dc++) {
+        const col = (c0 + dc + cnt) % cnt;
+        for (let r = rStart - 1; r <= rEnd + 1; r++) {
+          if (r < 0 || r >= bRows) continue;
+          const dist = Math.hypot((dc - midC) / rx, (r - midR) / ry);
+          const hVal = detHash(bId, col, r);
+          if (dist < 0.72 || (dist < 1.12 && hVal < 0.62) || (dist < 1.42 && hVal < 0.22)) putTree(bId, col, r);
+        }
+      }
+    };
+    const addScatter = (bId, frac, baseRow, countBase) => {
+      const cnt = counts[bId - 1], bRows = rows[bId - 1];
+      const sw = cnt / [18, 30, 42, 54][bId - 1], sh = bRows / [3, 3, 4, 4][bId - 1];
+      const c0 = Math.round(cnt * frac) % cnt, r0 = Math.min(bRows - 1, Math.round(baseRow * sh));
+      const n = Math.max(2, Math.round(countBase * Math.sqrt(sw * sh)));
+      for (let i = 0; i < n; i++) {
+        const dc = Math.round((detHash(bId, c0 + i, 1) - 0.35) * 3 * sw);
+        const dr = Math.round((detHash(bId, c0 + i, 2) - 0.5) * 1.8 * sh);
+        putTree(bId, c0 + dc, r0 + dr);
+      }
+    };
+
+    encaseCeiba(ceibas[1]);
+    encaseCeiba(ceibas[3]);
+    addForestBrush(2, 0.14, 4.2, 0.2, 2.3);
+    addForestRibbon(2, 0.58, 7.5, 1.0, 0.8, 1.4);
+    addForestRibbon(2, 0.82, 4.5, 0.4, 0.5, 1.1);
+    addScatter(2, 0.36, 0.6, 4);
+    addScatter(2, 0.48, 2.0, 3);
+    addForestBrush(3, 0.49, 4.5, 0.2, 2.4);
+    addScatter(3, 0.08, 2.2, 3);
+    addScatter(3, 0.72, 0.5, 3);
+    addForestRibbon(4, 0.03, 7.5, 0.5, 0.7, 1.2);
+    addForestBrush(4, 0.39, 5.2, 0.0, 1.6);
+    addForestRibbon(4, 0.67, 8.0, 0.8, 0.8, 1.2);
+    addScatter(4, 0.27, 0.6, 4);
+    addScatter(4, 0.89, 1.0, 4);
+
+    const piles = [];
+    const addPileShape = (bId, frac, rBaseFrac, shape, type) => {
+      const cnt = counts[bId - 1], bRows = rows[bId - 1], perIsl = cnt / 6;
+      const c0 = Math.round(cnt * frac) % cnt, isl0 = Math.floor(c0 / perIsl);
+      const mw = Math.max(1, Math.round(cnt / [18, 30, 42, 54][bId - 1]));
+      const mh = Math.max(1, Math.round(bRows / [3, 3, 4, 4][bId - 1]));
+      const rBase = Math.round(rBaseFrac * mh);
+      for (const [dc, dr] of shape) {
+        for (let dh = 0; dh < mh; dh++) for (let dw = 0; dw < mw; dw++) {
+          const r = rBase + dr * mh + dh, col = (c0 + dc * mw + dw + cnt) % cnt;
+          if (r < 0 || r >= bRows || (bId === 3 && Math.floor(col / perIsl) !== isl0)) continue;
+          const k = `${bId}:${col}:${r}`;
+          if (blocked.has(k)) continue;
+          blocked.add(k);
+          piles.push({ beltId: bId, col, row: r, w: 1, h: 1, type });
+        }
+      }
+    };
+    addPileShape(2, 0.08, 1, [[0,0],[1,0],[2,0],[2,1]], 'wood');
+    addPileShape(2, 0.76, 0, [[0,0],[1,0],[1,1],[2,1]], 'wood');
+    addPileShape(3, 0.60, 0, [[0,0],[1,0],[0,1],[1,1]], 'wood');
+    addPileShape(4, 0.50, 0, [[0,0],[1,0],[2,0],[1,1]], 'wood');
+    addPileShape(1, 0.44, 2, [[0,0],[1,0]], 'wood');
+    addPileShape(2, 0.94, 1, [[0,0],[0,1]], 'wood');
+    addPileShape(3, 0.14, 2, [[0,0],[1,0]], 'wood');
+    addPileShape(4, 0.13, 1, [[0,0],[1,0]], 'wood');
+    addPileShape(4, 0.80, 1, [[0,0],[0,1]], 'wood');
+    addPileShape(1, 0.80, 1, [[0,1],[1,1],[1,0]], 'foodRaw');
+    addPileShape(2, 0.27, 0, [[0,0],[1,0],[2,0]], 'foodRaw');
+    addPileShape(2, 0.48, 1, [[0,0],[1,0],[2,0],[1,1]], 'foodRaw');
+
+    _cachedDefaultKey = key;
+    _cachedDefaultEd = { pedestals, forest: Array.from(forestSet), ceibas, obsidian, ruins, sockets, fumaroles, piles };
+    return _cachedDefaultEd;
+  }
+
   function getSavedEditorMap() {
     try {
       const saved = JSON.parse(localStorage.getItem('twd_map_cfg') || 'null');
       if (saved && saved.editor && typeof saved.editor === 'object') {
-        // Проверяем, что сохранённый редактор соответствует ТЕКУЩЕЙ сетке (counts + rows), иначе Алтари и лес съедут!
         const curC = BELTS.map(b => b.count).join(',');
         const curR = BELTS.map(b => b.rows).join(',');
-        const edC = Array.isArray(saved.editorCounts) ? saved.editorCounts.join(',') : (Array.isArray(saved.counts) ? saved.counts.join(',') : '');
-        const edR = Array.isArray(saved.editorRows) ? saved.editorRows.join(',') : (Array.isArray(saved.rows) ? saved.rows.join(',') : '');
+        const edC = Array.isArray(saved.editorCounts) ? saved.editorCounts.join(',') : '';
+        const edR = Array.isArray(saved.editorRows) ? saved.editorRows.join(',') : '';
         if (edC === curC && edR === curR) return saved.editor;
       }
     } catch (_) {}
-    return null;
+    return buildDefaultEditorMap();
   }
 
   // Природные объекты карты: бесшовные лесные массивы, 2 Священные Сейбы (Копал), 3 Священных постамента Алтарей и 3 залежи Обсидиана

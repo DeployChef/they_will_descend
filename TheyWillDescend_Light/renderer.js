@@ -350,23 +350,31 @@ window.TWDRenderer = (function () {
       }
     }
 
-    // 9г-2. Руины Предтеч, Гнёзда Щита и Серные разломы (перенесённые из редактора!)
+    // 9г-2. Руины Предтеч, Пьедесталы Защитных Големов и Серные разломы (иконками, как в сетке!)
     if (state.ruins) {
       for (const rn of state.ruins) {
         const g = rn.geom;
         traceArcSector(ctx, g.rIn, g.rOut, g.a0, g.a1);
         ctx.fillStyle = '#44403c'; ctx.fill();
         ctx.strokeStyle = '#a8a29e'; ctx.lineWidth = 1.4; ctx.stroke();
-        ctx.fillStyle = '#e7e5e4'; ctx.font = 'bold 7px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('РУИНЫ', rn.x, rn.y);
+        ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('🏚️', rn.x, rn.y);
       }
     }
     if (state.fumaroles) {
       for (const fm of state.fumaroles) {
         const g = fm.geom;
-        traceArcSector(ctx, g.rIn, g.rOut, g.a0, g.a1);
-        ctx.fillStyle = 'rgba(153, 27, 27, 0.9)'; ctx.fill();
-        ctx.strokeStyle = '#f97316'; ctx.lineWidth = 1.2; ctx.stroke();
+        const b = M.BELTS[g.beltId - 1];
+        const r0 = b.rIn + g.rowStart * b.rowH, r1 = b.rIn + (g.rowStart + g.spanH) * b.rowH;
+        const ang0 = M.getCellAngles(b, g.colStart, (r0 + r1) / 2);
+        const ang1 = M.getCellAngles(b, (g.colStart + g.spanW - 1) % b.count, (r0 + r1) / 2);
+        let a1 = ang1.a1; if (a1 < ang0.a0) a1 += 360;
+        traceArcSector(ctx, r0 - 0.35, r1 + 0.35, ang0.a0 - 0.25, a1 + 0.25);
+        ctx.fillStyle = 'rgba(153, 27, 27, 0.92)'; ctx.fill();
+      }
+      for (const fm of state.fumaroles) {
+        ctx.fillStyle = '#fb923c';
+        ctx.beginPath(); ctx.arc(fm.x, fm.y, 1.8, 0, Math.PI * 2); ctx.fill();
       }
     }
     if (state.sockets) {
@@ -379,8 +387,8 @@ window.TWDRenderer = (function () {
         traceArcSector(ctx, g.rIn, g.rOut, g.a0, g.a1);
         ctx.fillStyle = '#0369a1'; ctx.fill();
         ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 1.5; ctx.stroke();
-        ctx.fillStyle = '#e0f2fe'; ctx.font = 'bold 7px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('ГОЛЕМ', sk.x, sk.y);
+        ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('🗿', sk.x, sk.y);
       }
     }
 
@@ -462,30 +470,36 @@ window.TWDRenderer = (function () {
         (p.cells && p.cells.some(c => Math.hypot(uiState.hoverPos.x - c.x, uiState.hoverPos.y - c.y) <= 12))
       );
       if (p.cells && p.cells.length > 0) {
-        const fillCol = p.type === 'wood' ? 'rgba(133, 77, 14, 0.88)' : 'rgba(101, 163, 13, 0.88)';
+        const fillCol = p.type === 'wood' ? 'rgba(133, 77, 14, 0.92)' : 'rgba(101, 163, 13, 0.92)';
         const strokeCol = isSel ? '#ffffff' : isHover ? '#fde68a' : (p.type === 'wood' ? '#fbbf24' : '#bef264');
-        const ratio = Math.max(0.25, p.amount / p.maxAmount);
+        const ratio = Math.max(0.28, p.amount / p.maxAmount);
+        // Бесшовная заливка всего кластера единым блоком без внутренних рамок!
         ctx.save();
         ctx.globalAlpha = 0.45 + 0.55 * ratio;
         for (const c of p.cells) {
           const g = c.geom;
-          traceArcSector(ctx, g.rIn + 0.8, g.rOut - 0.8, g.a0 + 0.3, g.a1 - 0.3);
+          const b = M.BELTS[g.beltId - 1];
+          const r0 = b.rIn + g.rowStart * b.rowH, r1 = b.rIn + (g.rowStart + g.spanH) * b.rowH;
+          const ang = M.getCellAngles(b, g.colStart, (r0 + r1) / 2);
+          traceArcSector(ctx, r0 - 0.35, r1 + 0.35, ang.a0 - 0.25, ang.a1 + 0.25);
           ctx.fillStyle = fillCol;
           ctx.fill();
-          ctx.strokeStyle = strokeCol;
-          ctx.lineWidth = isSel ? 2.0 : isHover ? 1.5 : 0.9;
-          ctx.stroke();
+          if (isSel || isHover) {
+            ctx.strokeStyle = strokeCol;
+            ctx.lineWidth = isSel ? 1.8 : 1.2;
+            ctx.stroke();
+          }
         }
         ctx.restore();
         ctx.save(); ctx.translate(p.x, p.y);
         ctx.fillStyle = 'rgba(20, 17, 15, 0.82)';
-        ctx.beginPath(); ctx.arc(0, 0, 8.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(0, 0, 9.5, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = isSel ? '#ffffff' : strokeCol; ctx.lineWidth = 1.2; ctx.stroke();
-        ctx.fillStyle = '#ffffff'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(p.type === 'wood' ? 'Д' : 'Е', 0, 0.5);
+        ctx.font = '10.5px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(p.type === 'wood' ? '🪵' : '🌽', 0, 0.5);
         if (p.workers > 0) {
           ctx.fillStyle = '#fef08a'; ctx.font = 'bold 8.5px monospace';
-          ctx.fillText(`${p.workers}/${p.maxWorkers}`, 0, 14);
+          ctx.fillText(`${p.workers}/${p.maxWorkers}`, 0, 15);
         }
         ctx.restore();
       } else {
@@ -494,8 +508,8 @@ window.TWDRenderer = (function () {
         ctx.fillStyle = p.type === 'wood' ? '#854d0e' : p.type === 'foodRaw' ? '#84cc16' : p.type === 'copal' ? '#f59e0b' : '#00f5d4';
         ctx.beginPath(); ctx.arc(0, 0, rad + (isHover ? 1.5 : 0), 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = isSel ? '#ffffff' : isHover ? '#fde68a' : 'rgba(0,0,0,0.65)'; ctx.lineWidth = isSel ? 2.5 : isHover ? 2.0 : 1.5; ctx.stroke();
-        ctx.fillStyle = '#ffffff'; ctx.font = 'bold 9.5px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(p.type === 'wood' ? 'Д' : p.type === 'foodRaw' ? 'Е' : p.type === 'copal' ? 'К' : '★', 0, 0.5);
+        ctx.font = '10.5px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(p.type === 'wood' ? '🪵' : p.type === 'foodRaw' ? '🌽' : p.type === 'copal' ? '🟡' : '💎', 0, 0.5);
         if (p.workers > 0) {
           ctx.fillStyle = '#fef08a'; ctx.font = 'bold 8.5px monospace';
           ctx.fillText(`${p.workers}/${p.maxWorkers}`, 0, rad + 7);
@@ -605,11 +619,17 @@ window.TWDRenderer = (function () {
       ctx.strokeStyle = isSelected ? '#ffffff' : '#1c1917'; ctx.lineWidth = isSelected ? 2.6 : 1.5; ctx.stroke();
 
       ctx.save(); ctx.translate(b.x, b.y);
-      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 8.5px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(def.short.slice(0, 6), 0, def.maxWorkers > 0 ? -3.5 : 0);
+      const B_ICONS = {
+        warehouse: '📦', depot: '📦', hut: '🏠', healer_hut: '🩹', sawmill: '🪵',
+        copal_collector: '🟡', copal_mine: '⛏️', farm: '🌾', field: '🌱', kitchen: '🍲',
+        bathhouse: '♨️', shaman_hut: '🔮', altar: '🏛️', crystal_bank: '💎', shield_crystal: '🛡️'
+      };
+      const bIcon = B_ICONS[b.typeId] || def.short.slice(0, 3);
+      ctx.fillStyle = '#ffffff'; ctx.font = (b.typeId === 'field' ? '9px' : '12px') + ' sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(bIcon, 0, def.maxWorkers > 0 ? -4 : 0);
       if (def.maxWorkers > 0) {
-        ctx.font = '8.5px monospace'; ctx.fillStyle = '#fef08a';
-        ctx.fillText(`${b.workers}/${def.maxWorkers}`, 0, 6);
+        ctx.font = 'bold 8.5px monospace'; ctx.fillStyle = '#fef08a';
+        ctx.fillText(`${b.workers}/${def.maxWorkers}`, 0, 7);
       }
       if (b.onFire) { ctx.font = '13px sans-serif'; ctx.fillText('🔥', 0, -13); }
       else if (lacksWater) { ctx.fillStyle = '#ef4444'; ctx.font = 'bold 10px sans-serif'; ctx.fillText('💧!', 0, -12); }
