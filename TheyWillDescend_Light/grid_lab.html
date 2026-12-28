@@ -1628,15 +1628,23 @@
           const b = beltGeom[cl.beltId - 1];
           if (!b) continue;
           const cnt = state.counts[cl.beltId - 1];
-          const colHex = cl.type === 'wood' ? '#92400e' : '#4d7c0f';
-          const borderHex = cl.type === 'wood' ? '#fbbf24' : '#bef264';
+          const colHex = cl.type === 'wood' ? '#362012' : '#4d7c0f';
+          const borderHex = cl.type === 'wood' ? '#d9a55b' : '#bef264';
           let sx = 0, sy = 0;
           for (const cell of cl.cells) {
             const rIn = b.rIn + cell.row * b.rowH;
             const rOut = b.rIn + (cell.row + 1) * b.rowH;
             const rMid = (rIn + rOut) / 2;
             const ang = getCellAngles(cl.beltId - 1, cnt, cell.col, rMid);
-            traceArc(rIn - 0.35, rOut + 0.35, ang.a0 - 0.25, ang.a1 + 0.25);
+            traceArc(rIn - 0.65, rOut + 0.65, ang.a0 - 0.45, ang.a1 + 0.45);
+            ctx.fillStyle = borderHex; ctx.fill();
+          }
+          for (const cell of cl.cells) {
+            const rIn = b.rIn + cell.row * b.rowH;
+            const rOut = b.rIn + (cell.row + 1) * b.rowH;
+            const rMid = (rIn + rOut) / 2;
+            const ang = getCellAngles(cl.beltId - 1, cnt, cell.col, rMid);
+            traceArc(rIn - 0.15, rOut + 0.15, ang.a0 - 0.1, ang.a1 + 0.1);
             ctx.fillStyle = colHex; ctx.fill();
             const pt = polar(rMid, (ang.a0 + ang.a1) / 2);
             sx += pt.x; sy += pt.y;

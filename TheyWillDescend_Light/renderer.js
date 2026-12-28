@@ -243,7 +243,7 @@ window.TWDRenderer = (function () {
         const r0 = b.rIn + fc.rowIdx * b.rowH, r1 = r0 + b.rowH;
         const { a0, a1 } = M.getCellAngles(b, fc.colIdx, (r0 + r1) / 2);
         traceArcSector(ctx, r0 - 0.3, r1 + 0.3, a0 - 0.2, a1 + 0.2);
-        ctx.fillStyle = '#14532d';
+        ctx.fillStyle = '#0b2e19';
         ctx.fill();
       }
       // Кроны деревьев (уменьшаются по мере вырубки клетки)
@@ -470,25 +470,29 @@ window.TWDRenderer = (function () {
         (p.cells && p.cells.some(c => Math.hypot(uiState.hoverPos.x - c.x, uiState.hoverPos.y - c.y) <= 12))
       );
       if (p.cells && p.cells.length > 0) {
-        const fillCol = p.type === 'wood' ? 'rgba(133, 77, 14, 0.92)' : 'rgba(101, 163, 13, 0.92)';
-        const strokeCol = isSel ? '#ffffff' : isHover ? '#fde68a' : (p.type === 'wood' ? '#fbbf24' : '#bef264');
+        const fillCol = p.type === 'wood' ? 'rgba(46, 28, 16, 0.96)' : 'rgba(77, 124, 15, 0.94)';
+        const strokeCol = isSel ? '#ffffff' : isHover ? '#fde68a' : (p.type === 'wood' ? '#d9a55b' : '#bef264');
         const ratio = Math.max(0.28, p.amount / p.maxAmount);
-        // Бесшовная заливка всего кластера единым блоком без внутренних рамок!
+        // Бесшовная заливка всего кластера единым блоком с контрастной светлой обводкой, чтобы не сливался с горячей землёй!
         ctx.save();
-        ctx.globalAlpha = 0.45 + 0.55 * ratio;
+        ctx.globalAlpha = 0.55 + 0.45 * ratio;
         for (const c of p.cells) {
           const g = c.geom;
           const b = M.BELTS[g.beltId - 1];
           const r0 = b.rIn + g.rowStart * b.rowH, r1 = b.rIn + (g.rowStart + g.spanH) * b.rowH;
           const ang = M.getCellAngles(b, g.colStart, (r0 + r1) / 2);
-          traceArcSector(ctx, r0 - 0.35, r1 + 0.35, ang.a0 - 0.25, ang.a1 + 0.25);
+          traceArcSector(ctx, r0 - 0.65, r1 + 0.65, ang.a0 - 0.45, ang.a1 + 0.45);
+          ctx.fillStyle = strokeCol;
+          ctx.fill();
+        }
+        for (const c of p.cells) {
+          const g = c.geom;
+          const b = M.BELTS[g.beltId - 1];
+          const r0 = b.rIn + g.rowStart * b.rowH, r1 = b.rIn + (g.rowStart + g.spanH) * b.rowH;
+          const ang = M.getCellAngles(b, g.colStart, (r0 + r1) / 2);
+          traceArcSector(ctx, r0 - 0.15, r1 + 0.15, ang.a0 - 0.1, ang.a1 + 0.1);
           ctx.fillStyle = fillCol;
           ctx.fill();
-          if (isSel || isHover) {
-            ctx.strokeStyle = strokeCol;
-            ctx.lineWidth = isSel ? 1.8 : 1.2;
-            ctx.stroke();
-          }
         }
         ctx.restore();
         ctx.save(); ctx.translate(p.x, p.y);
@@ -855,13 +859,19 @@ window.TWDRenderer = (function () {
         else if (uiState.buildTool === 'farm') drawRadiusCircle(g.x, g.y, C.FARM_RADIUS || 58, ok ? '#bef264' : '#f87171', null);
         else if (uiState.buildTool === 'shield_crystal') drawRadiusCircle(g.x, g.y, C.SHIELD_CRYSTAL_RADIUS || 48, ok ? '#00f5d4' : '#f87171', ok ? 'rgba(0, 245, 212, 0.12)' : null);
         traceArcSector(ctx, g.rIn, g.rOut, g.a0, g.a1);
-        ctx.fillStyle = ok ? 'rgba(34, 197, 94, 0.48)' : 'rgba(239, 68, 68, 0.42)'; ctx.fill();
-        ctx.strokeStyle = ok ? '#4ade80' : '#f87171'; ctx.lineWidth = 2.2; ctx.stroke();
+        ctx.fillStyle = !ok ? 'rgba(239, 68, 68, 0.42)' : check.hotHint ? 'rgba(245, 158, 11, 0.46)' : 'rgba(34, 197, 94, 0.48)'; ctx.fill();
+        ctx.strokeStyle = !ok ? '#f87171' : check.hotHint ? '#fbbf24' : '#4ade80'; ctx.lineWidth = 2.2; ctx.stroke();
         if (!ok) {
           ctx.save(); ctx.translate(g.x, g.y);
           ctx.fillStyle = 'rgba(15, 23, 42, 0.92)'; ctx.fillRect(-125, -24, 250, 17);
           ctx.fillStyle = '#fca5a5'; ctx.font = '10.5px sans-serif'; ctx.textAlign = 'center';
           ctx.fillText(!afford ? 'Нет ресурсов' : check.reason, 0, -12);
+          ctx.restore();
+        } else if (check.hotHint) {
+          ctx.save(); ctx.translate(g.x, g.y);
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.92)'; ctx.fillRect(-145, -24, 290, 17);
+          ctx.fillStyle = '#fde68a'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(check.hotHint, 0, -12);
           ctx.restore();
         }
       } else if (!ok && check.reason) {

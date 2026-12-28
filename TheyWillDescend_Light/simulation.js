@@ -963,10 +963,19 @@ window.TWDSim = (function () {
       c.path = M.findPath(state, c.x, c.y, tx, ty, ign);
       c.pathGoal = { x: tx, y: ty, ignore: ign };
       c.pathNavVer = state.navVersion;
-    } else if (c.path.length > 0) {
+    } else if (c.path && c.path.length > 0) {
       // Точно держим финальную точку свежей (если цель слегка сдвинулась < 8px)
       c.path[c.path.length - 1].x = tx;
       c.path[c.path.length - 1].y = ty;
+    }
+
+    // Если путь перекрыт залитым кольцом воды — житель НЕ идёт вброд, а предупреждает игрока!
+    if (c.path === null) {
+      if ((state.timeSec - (state._lastWaterBlockWarnSec || -999)) >= 20) {
+        state._lastWaterBlockWarnSec = state.timeSec;
+        addLog(state, '🌉 Путь перекрыт водой! Построй деревянный мост (🌉) через залитое кольцо или временно опусти воду в Пирамиде.', 'warn');
+      }
+      return false;
     }
 
     let spd = c.speed;
@@ -1411,7 +1420,7 @@ window.TWDSim = (function () {
         if (onHotGround) {
           const heatLawGain = (state.chronicleFlags && state.chronicleFlags.forcedHeatWork) ? 1.25 : (state.chronicleFlags && state.chronicleFlags.carefulHeat) ? 0.7 : 1.0;
           const isTransit = (c.state === 'walk' || c.state === 'idle' || c.state === 'carry');
-          const actMult = isTransit ? (C.OVERHEAT_WALK_MULT || 0.42) : 1.0;
+          const actMult = isTransit ? (C.OVERHEAT_WALK_MULT || 0.42) : (c.state === 'build' ? 1.45 : 1.0);
           c.heatExposure = (c.heatExposure || 0) + (C.OVERHEAT_GAIN_PER_HOUR || 24) * actMult * heatLawGain * dtHours;
           if (c.heatExposure >= 100) {
             c.heatExposure = 0;
@@ -1812,6 +1821,28 @@ window.TWDSim = (function () {
             const take = Math.min(pile.amount, rate, freeCap);
             if (take > 0) {
               pile.amount -= take; state.res[pile.type] += take;
+              // Валежник и маис тают по одной 1×1 секции с края кластера по мере сбора!
+              if (pile.cells && pile.cells.length > 1) {
+                const initCnt = pile.initialCellCount || pile.cells.length;
+                const wantCells = Math.max(1, Math.ceil((pile.amount / pile.maxAmount) * initCnt));
+                let shrunk = false;
+                while (pile.cells.length > wantCells && pile.cells.length > 1) {
+                  const removed = pile.cells.pop();
+                  shrunk = true;
+                  for (let k = 0; k < 5; k++) {
+                    const a = Math.random() * Math.PI * 2;
+                    state.particles.push({
+                      x: removed.x, y: removed.y, vx: Math.cos(a) * 18, vy: Math.sin(a) * 18,
+                      life: 0.55, maxLife: 0.55, color: pile.type === 'wood' ? '#d9a55b' : '#a3e635', size: 2.2
+                    });
+                  }
+                }
+                if (shrunk) {
+                  pile.x = pile.cells.reduce((s, cl) => s + cl.x, 0) / pile.cells.length;
+                  pile.y = pile.cells.reduce((s, cl) => s + cl.y, 0) / pile.cells.length;
+                  navDirty = true;
+                }
+              }
             }
             if (pile.amount <= 0.1) {
               addLog(state, 'Куча ресурсов исчерпана. Рабочие свободны.', 'info');

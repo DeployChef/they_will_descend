@@ -796,7 +796,7 @@ window.TWDMap = (function () {
         const rowStart = Math.max(0, Math.min(b.rows - oh, o.row != null ? o.row : 3));
         const geom = getBuildingGeometry(b.id, colStart, rowStart, ow, oh);
         for (const ck of geom.cellKeys) occupied.add(ck);
-        return { id: 'obs-' + idx, name: 'Выход обсидиана', beltId: b.id, geom, x: geom.x, y: geom.y };
+        return { id: 'obs-' + idx, name: 'Выход обсидиана', beltId: b.id, geom, x: geom.x, y: geom.y, amount: 15, maxAmount: 15 };
       });
     } else {
       const obsSpecs = [
@@ -988,14 +988,13 @@ window.TWDMap = (function () {
       if (fissure.mineBuilt) return { ok: false, geom: fissure.geom, reason: 'На этом разломе уже стоит Шахта!' };
       const b = BELTS[fissure.beltId - 1];
       const g = fissure.geom;
+      let hasHot = false;
       for (let dr = 0; dr < g.spanH; dr++) {
         for (let dc = 0; dc < g.spanW; dc++) {
-          if (!isCellCooled(b, (g.colStart + dc) % b.count, g.rowStart + dr, state)) {
-            return { ok: false, geom: g, reason: 'На разломе жарко! Протяни сюда воду' };
-          }
+          if (!isCellCooled(b, (g.colStart + dc) % b.count, g.rowStart + dr, state)) hasHot = true;
         }
       }
-      return { ok: true, geom: g, fissureId: fissure.id };
+      return { ok: true, geom: g, fissureId: fissure.id, hotHint: hasHot ? '🔥 Жарко: стройка дольше и риск ожога!' : null };
     }
 
     const hit = getCellAt(x, y);
@@ -1024,12 +1023,11 @@ window.TWDMap = (function () {
 
     const geom = getBuildingGeometry(b.id, colStart, rowStart, spanW, spanH);
 
-    // Проверка прохлады всех требуемых ячеек
-    for (let dr = 0; dr < spanH; dr++) {
-      for (let dc = 0; dc < spanW; dc++) {
-        if (!isCellCooled(b, (colStart + dc) % b.count, rowStart + dr, state)) {
-          return { ok: false, geom, reason: 'Жарко! Протяни сюда ручей или подними воду' };
-        }
+    // Разрешаем стройку на горячей земле (без запрета!), но с предупреждением о долгой стройке и перегреве
+    let hasHotCell = false;
+    for (let dr = 0; dr < spanH && !hasHotCell; dr++) {
+      for (let dc = 0; dc < spanW && !hasHotCell; dc++) {
+        if (!isCellCooled(b, (colStart + dc) % b.count, rowStart + dr, state)) hasHotCell = true;
       }
     }
 
@@ -1115,7 +1113,7 @@ window.TWDMap = (function () {
       }
     }
 
-    return { ok: true, geom };
+    return { ok: true, geom, hotHint: hasHotCell ? '🔥 Жарко: стройка дольше (0.55×) и выше риск ожога!' : null };
   }
 
   // Стартовые природные кучи (из редактора grid_lab.html: соседние 1×1 клетки объединяются в один юнит-кластер!)
@@ -1173,6 +1171,8 @@ window.TWDMap = (function () {
         });
         const cx = cells.reduce((s, c) => s + c.x, 0) / cells.length;
         const cy = cells.reduce((s, c) => s + c.y, 0) / cells.length;
+        // Сортируем секции от центра кластера к краям — при сборе .pop() всегда будет откусывать крайнюю секцию!
+        cells.sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy));
         const dFact = Math.max(1, (BELTS[0].rows / 3) * (BELTS[0].count / 18));
         const unitWeight = (item.type === 'foodRaw' ? 12 : 18) / dFact;
         const amt = Math.max(10, Math.round(unitWeight * cells.length));
@@ -1185,6 +1185,7 @@ window.TWDMap = (function () {
           x: cx,
           y: cy,
           cells,
+          initialCellCount: cells.length,
           workers: 0,
           maxWorkers: maxW
         });
@@ -1289,7 +1290,7 @@ window.TWDMap = (function () {
         if (owner === NAV_FREE && dist >= PYRAMID_RADIUS + 0.5 && dist <= PYRAMID_RADIUS + MOAT_W - 0.5) {
           const deg = radToDeg(Math.atan2(wy - CY, wx - CX));
           const onPyrBridge = [-90, 0, 90, 180].some(bd => angleDiff(deg, bd) <= 13);
-          if (!onPyrBridge) owner = NAV_WALL_NATURE;
+          if (!onPyrBridge) owner = NAV_WALL_OUTSIDE; // Ров Пирамиды непроходим без моста!
         }
         if (owner === NAV_FREE && state.waterCache) {
           const ws = state.waterCache;
@@ -1300,8 +1301,8 @@ window.TWDMap = (function () {
           else if (dist >= C4_IN + 1 && dist <= C4_OUT - 1 && ws.isR4At(deg)) floodedRing = 4;
           if (floodedRing > 0) {
             const bridges = state.bridges || [];
-            const hasBridge = bridges.some(br => br.ringId === floodedRing && angleDiff(br.deg, deg) <= 7.5);
-            if (!hasBridge) owner = NAV_WALL_NATURE;
+            const hasBridge = bridges.some(br => br.ringId === floodedRing && angleDiff(br.deg, deg) <= 8.0);
+            if (!hasBridge) owner = NAV_WALL_OUTSIDE; // По залитому кольцу ходить НЕЛЬЗЯ — только через мост!
           }
         }
         if (owner === NAV_FREE && state.ceibas) {
@@ -1486,7 +1487,7 @@ window.TWDMap = (function () {
       }
     }
 
-    if (!found) return [{ x: tx, y: ty }];
+    if (!found) return null;
 
     // Восстанавливаем цепочку точек
     const raw = [];
