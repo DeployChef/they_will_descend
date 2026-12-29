@@ -471,7 +471,7 @@
         `;
       }
 
-      const pct = b.constructing ? Math.min(100, Math.round((b.buildProgress / b.buildTime) * 100)) : 100;
+      const pct = b.constructing ? Math.min(99, Math.floor((b.buildProgress / Math.max(0.01, b.buildTime)) * 100)) : 100;
       const buildersCount = b.constructing ? state.citizens.filter(c => c.buildTargetId === b.id).length : 0;
       box.dataset.bConstructing = b.constructing ? '1' : '0';
       const phase = S.getDayPhase(state);
@@ -703,7 +703,7 @@
       if (box) box.dataset.bConstructing = b.constructing ? '1' : '0';
       if (b.constructing) {
         const pctEl = document.getElementById('insp-b-pct');
-        if (pctEl) pctEl.textContent = `${Math.min(100, Math.round((b.buildProgress / b.buildTime) * 100))}%`;
+        if (pctEl) pctEl.textContent = `${Math.min(99, Math.floor((b.buildProgress / Math.max(0.01, b.buildTime)) * 100))}%`;
         const bldEl = document.getElementById('insp-b-builders');
         if (bldEl) bldEl.textContent = state.citizens.filter(c => c.buildTargetId === b.id).length;
       }
@@ -1468,10 +1468,13 @@
         if (t.isMystery && !done) nodeCls += ' mystery';
         if (isSel) nodeCls += ' selected';
 
+        const savedHrs = (!isActive && !done && state.research.progressMap) ? (state.research.progressMap[t.id] || 0) : 0;
+        const savedPct = savedHrs > 0 ? Math.min(99, Math.floor((savedHrs / Math.max(0.1, t.durationHours)) * 100)) : 0;
         const rightTag = isDemoLocked ? '🔒'
           : t.comingSoon ? '⏳'
           : done ? '✅'
           : isActive ? `🔮${activePct}%`
+          : savedPct > 0 ? `⏸${savedPct}%`
           : t.isMystery ? '✦'
           : paid ? '💰'
           : `⏱${t.durationHours}ч`;
@@ -1479,6 +1482,7 @@
           : t.comingSoon ? 'Скоро в демо'
           : done ? (t.isMystery ? 'Открыто: ???' : 'Изучено')
           : (t.isMystery && prereqMissing) ? 'Тайный глиф'
+          : savedPct > 0 ? `Пауза · ${savedPct}%`
           : paid ? 'Оплачено'
           : formatTechCost(t.cost);
 
@@ -1492,7 +1496,7 @@
               <span>${leftTag}</span>
               <span style="font-weight:700; color:#e7e5e4;">${rightTag}</span>
             </div>
-            ${isActive ? `<div class="tech-node-bar"><div class="tech-node-bar-fill" style="width:${activePct}%"></div></div>` : ''}
+            ${(isActive || savedPct > 0) ? `<div class="tech-node-bar"><div class="tech-node-bar-fill" style="width:${isActive ? activePct : savedPct}%; ${isActive ? '' : 'background:#f59e0b;'}"></div></div>` : ''}
           </div>
         `;
       }).join('');
@@ -1673,13 +1677,22 @@
       actionBtnHtml = `
         <div class="tech-prog-track"><div class="tech-prog-fill" style="width:${activePct}%"></div></div>
         <div style="font-size:11px; color:#99f6e4; text-align:center;">Прогресс: <b>${activePct}%</b> ${rs.rawSpeed <= 0 ? '(нет шаманов ⏸)' : (!rs.isWorkTime ? '(ждёт 06:00 🌙)' : '')}</div>
-        <button id="td-btn-cancel" class="td-btn danger">Отменить (оплата сохранится)</button>
+        <button id="td-btn-cancel" class="td-btn danger">⏸ Приостановить (прогресс и оплата сохранятся)</button>
       `;
     } else {
+      const savedHrs = (state.research.progressMap && state.research.progressMap[t.id]) || 0;
+      const savedPct = savedHrs > 0 ? Math.min(99, Math.floor((savedHrs / Math.max(0.1, t.durationHours)) * 100)) : 0;
       const lbl = check.ok
-        ? (paid ? '🔮 Изучить (уже оплачено)' : '🔮 Начать расшифровку')
+        ? (savedPct > 0
+            ? `▶ Продолжить с ${savedPct}%`
+            : (state.research.activeId
+                ? (paid ? '🔄 Переключиться (оплачено)' : '🔄 Переключиться на это')
+                : (paid ? '🔮 Изучить (уже оплачено)' : '🔮 Начать расшифровку')))
         : check.reason;
-      actionBtnHtml = `<button id="td-btn-start" class="td-btn" ${check.ok ? '' : 'disabled'}>${lbl}</button>`;
+      actionBtnHtml = `
+        ${savedPct > 0 ? `<div class="tech-prog-track" style="margin-bottom:4px;"><div class="tech-prog-fill" style="width:${savedPct}%; background:#f59e0b;"></div></div><div style="font-size:11px; color:#fde68a; text-align:center; margin-bottom:4px;">⏸ Сохранено: <b>${savedPct}%</b></div>` : ''}
+        <button id="td-btn-start" class="td-btn" ${check.ok ? '' : 'disabled'}>${lbl}</button>
+      `;
     }
 
     const etaLine = (!isDemoLocked && !t.comingSoon && !done && rs.rawSpeed > 0)

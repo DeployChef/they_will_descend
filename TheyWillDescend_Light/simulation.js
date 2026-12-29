@@ -74,7 +74,8 @@ window.TWDSim = (function () {
         paid: new Set(),
         unlockedTiers: new Set([0]),
         activeId: null,
-        progressHours: 0
+        progressHours: 0,
+        progressMap: {}
       },
 
       buildings, piles, citizens, fernMask,
@@ -692,7 +693,7 @@ window.TWDSim = (function () {
     if (tech.demoLocked) return { ok: false, reason: 'Только в полной версии (демо до Тира I)' };
     if (tech.comingSoon) return { ok: false, reason: 'Скоро в демо' };
     if (state.research.completed.has(techId)) return { ok: false, reason: 'Уже изучено' };
-    if (state.research.activeId) return { ok: false, reason: 'Уже идёт другое исследование' };
+    if (state.research.activeId === techId) return { ok: false, reason: 'Уже изучается' };
     const status = getShamanHutsStatus(state);
     if (status.builtCount < 1) {
       return { ok: false, reason: status.constructingCount > 0 ? 'Дождись постройки Дома Шамана' : 'Сначала построй Дом Шамана' };
@@ -722,15 +723,23 @@ window.TWDSim = (function () {
     const check = canStartResearch(state, techId);
     if (!check.ok) return check;
     const tech = getTech(techId);
+    if (!state.research.progressMap) state.research.progressMap = {};
+    // Если уже идёт другое исследование — сохраняем его прогресс (оплата не возвращается)
+    if (state.research.activeId && state.research.activeId !== techId) {
+      const prevId = state.research.activeId;
+      state.research.progressMap[prevId] = state.research.progressHours || 0;
+    }
     const alreadyPaid = isTechPaid(state, techId);
     if (!alreadyPaid) {
       spendCost(state, tech.cost);
       state.research.paid.add(techId);
     }
     state.research.activeId = techId;
-    state.research.progressHours = 0;
+    const savedHrs = state.research.progressMap[techId] || 0;
+    state.research.progressHours = savedHrs;
+    const savedPct = Math.min(99, Math.floor((savedHrs / Math.max(0.1, tech.durationHours)) * 100));
     const status = getShamanHutsStatus(state);
-    const paidTag = alreadyPaid ? ' (уже оплачено)' : '';
+    const paidTag = savedPct > 0 ? ` (продолжаем с ${savedPct}%)` : (alreadyPaid ? ' (уже оплачено)' : '');
     if (status.rawSpeed <= 0) {
       addLog(state, `Выбрано исследование «${tech.name}»${paidTag}. Назначь рабочих в Дом Шамана, чтобы оно пошло!`, 'warn');
     } else if (!status.isWorkTime) {
@@ -743,11 +752,15 @@ window.TWDSim = (function () {
 
   function cancelResearch(state) {
     if (!state.research.activeId) return false;
-    const tech = getTech(state.research.activeId);
-    // Оплата не возвращается, но сохраняется в state.research.paid — второй раз платить не придётся!
+    const activeId = state.research.activeId;
+    const tech = getTech(activeId);
+    if (!state.research.progressMap) state.research.progressMap = {};
+    // Оплата не возвращается, но и оплата (paid), и накопленный прогресс (progressMap) сохраняются!
+    state.research.progressMap[activeId] = state.research.progressHours || 0;
+    const pct = tech ? Math.min(99, Math.floor((state.research.progressHours / Math.max(0.1, tech.durationHours)) * 100)) : 0;
     state.research.activeId = null;
     state.research.progressHours = 0;
-    if (tech) addLog(state, `Исследование «${tech.name}» отменено (повторная оплата не потребуется).`, 'info');
+    if (tech) addLog(state, `Исследование «${tech.name}» приостановлено на ${pct}% (прогресс и оплата сохранены).`, 'info');
     return true;
   }
 
@@ -1248,6 +1261,7 @@ window.TWDSim = (function () {
           state.research.progressHours += dtHours * rs.speed;
           if (state.research.progressHours >= tech.durationHours) {
             state.research.completed.add(tech.id);
+            if (state.research.progressMap) delete state.research.progressMap[tech.id];
             state.research.activeId = null;
             state.research.progressHours = 0;
             if (tech.isTierUnlock) {
@@ -1674,11 +1688,13 @@ window.TWDSim = (function () {
           const b = state.buildings.find(x => x.id === c.buildTargetId);
           if (!b || !b.constructing) { c.buildTargetId = null; }
           else {
-            if (moveCitizenToward(c, b.x + Math.sin(i * 1.3) * 6, b.y + Math.cos(i * 1.3) * 6, dt, state, b.id)) {
+            const reachR = (b.geom && Math.max(b.geom.spanW || 1, b.geom.spanH || 1) >= 4) ? 16 : 9;
+            const reached = Math.hypot(b.x - c.x, b.y - c.y) <= reachR || moveCitizenToward(c, b.x + Math.sin(i * 1.3) * 6, b.y + Math.cos(i * 1.3) * 6, dt, state, b.id);
+            if (reached) {
               const bLoc = M.getPointBeltAndRow(b.x, b.y);
               const bMult = (bLoc && !M.isCellCooled(bLoc.b, bLoc.colIdx, bLoc.rowIdx, state)) ? (C.HOT_WORK_SPEED_MULT || 0.55) : 1.0;
               b.buildProgress += dt * bMult;
-              if (b.buildProgress >= b.buildTime) {
+              if (b.buildProgress >= b.buildTime - 0.05) {
                 b.constructing = false;
                 b.buildProgress = b.buildTime;
                 for (const x of state.citizens) { if (x.buildTargetId === b.id) { x.buildTargetId = null; x.state = 'rest'; } }
@@ -1692,6 +1708,9 @@ window.TWDSim = (function () {
                   addLog(state, `Построено: ${bDef.name}!${bDef.maxWorkers > 0 ? ' Кликни, чтобы назначить рабочих.' : ''}`, 'good');
                 }
               }
+            } else if (c.path === null) {
+              // Не может добраться (например, вода без моста) — освобождаем строителя, прогресс стройки b.buildProgress сохранён!
+              c.buildTargetId = null;
             }
             continue;
           }
@@ -1743,11 +1762,13 @@ window.TWDSim = (function () {
       if (c.buildTargetId) {
         const b = state.buildings.find(x => x.id === c.buildTargetId);
         if (!b || !b.constructing) { c.buildTargetId = null; c.state = 'idle'; continue; }
-        if (moveCitizenToward(c, b.x + Math.sin(i * 1.3) * 6, b.y + Math.cos(i * 1.3) * 6, dt, state, b.id)) {
+        const reachR = (b.geom && Math.max(b.geom.spanW || 1, b.geom.spanH || 1) >= 4) ? 16 : 9;
+        const reached = Math.hypot(b.x - c.x, b.y - c.y) <= reachR || moveCitizenToward(c, b.x + Math.sin(i * 1.3) * 6, b.y + Math.cos(i * 1.3) * 6, dt, state, b.id);
+        if (reached) {
           const bLoc = M.getPointBeltAndRow(b.x, b.y);
           const bMult = (bLoc && !M.isCellCooled(bLoc.b, bLoc.colIdx, bLoc.rowIdx, state)) ? (C.HOT_WORK_SPEED_MULT || 0.55) : 1.0;
           b.buildProgress += dt * bMult;
-          if (b.buildProgress >= b.buildTime) {
+          if (b.buildProgress >= b.buildTime - 0.05) {
             b.constructing = false;
             b.buildProgress = b.buildTime;
             for (const x of state.citizens) { if (x.buildTargetId === b.id) { x.buildTargetId = null; x.state = 'idle'; } }
@@ -1761,6 +1782,9 @@ window.TWDSim = (function () {
               addLog(state, `Построено: ${bDef.name}!${bDef.maxWorkers > 0 ? ' Кликни, чтобы назначить рабочих.' : ''}`, 'good');
             }
           }
+        } else if (c.path === null) {
+          // Не может добраться — освобождаем строителя, накопленный процент b.buildProgress сохранён!
+          c.buildTargetId = null; c.state = 'idle';
         }
         continue;
       }

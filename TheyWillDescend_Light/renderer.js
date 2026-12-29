@@ -601,11 +601,13 @@ window.TWDRenderer = (function () {
         ctx.strokeStyle = isSelected ? '#ffffff' : '#fbbf24'; ctx.lineWidth = isSelected ? 2.6 : 1.8; ctx.stroke();
         ctx.restore();
 
-        const pct = Math.min(100, Math.round((b.buildProgress / b.buildTime) * 100));
+        const pct = Math.min(99, Math.floor((b.buildProgress / Math.max(0.01, b.buildTime)) * 100));
+        const hasBuilders = state.citizens.some(c => c.buildTargetId === b.id && !c.rioting && c.sickTimer <= 0);
         ctx.save(); ctx.translate(b.x, b.y);
-        ctx.fillStyle = 'rgba(28, 25, 23, 0.85)'; ctx.fillRect(-16, -6, 32, 12);
-        ctx.fillStyle = '#fde047'; ctx.font = 'bold 8.5px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(`🔨${pct}%`, 0, 0.5);
+        ctx.fillStyle = 'rgba(28, 25, 23, 0.85)'; ctx.fillRect(-18, -6, 36, 12);
+        ctx.fillStyle = hasBuilders ? '#fde047' : '#fdba74';
+        ctx.font = 'bold 8.5px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(`${hasBuilders ? '🔨' : '⏸'}${pct}%`, 0, 0.5);
         ctx.restore();
         continue;
       }
