@@ -481,12 +481,16 @@
         : '🌙 Сон (21:00–06:00) · смена с 06:00';
       const residentsCount = def.housing > 0 ? state.citizens.filter(c => c.homeBuildingId === b.id).length : 0;
       const sleepersCount = def.housing > 0 ? state.citizens.filter(c => c.homeBuildingId === b.id && c.sleepingInside).length : 0;
+      const tempInfo = S.getBuildingTempInfo ? S.getBuildingTempInfo(b, state) : { tempC: 26, refuseC: 55, tooHot: false };
+      const tempColor = tempInfo.tempC >= tempInfo.refuseC ? '#fca5a5' : (tempInfo.tempC >= 42 ? '#fde68a' : '#6ee7b7');
 
       box.innerHTML = `
         <div class="insp-title">${def.name} <small>(Пояс ${b.beltId})</small></div>
         <div class="insp-desc">${def.desc}</div>
+        <div class="insp-desc" style="margin-top:-2px;">🌡️ Температура: <b id="insp-b-temp" style="color:${tempColor}">${tempInfo.tempC}°C</b>${def.maxWorkers > 0 && b.typeId !== 'altar' ? ` <span style="opacity:.7">(отказ от работы ≥${tempInfo.refuseC}°C)</span>` : ''}</div>
         <div id="insp-b-build" class="badge-danger ${b.constructing ? '' : 'hidden'}" style="background:rgba(217,119,6,0.24); border-color:#f59e0b; color:#fde68a;">🔨 Строится: <b id="insp-b-pct">${pct}%</b> (строителей: <span id="insp-b-builders">${buildersCount}</span> / ${C.BUILDING_MAX_BUILDERS})</div>
         <div id="insp-b-fire" class="badge-danger ${b.onFire ? '' : 'hidden'}">🔥 ГОРИТ! Жители бегут тушить</div>
+        <div id="insp-b-toohot" class="badge-danger ${(!b.constructing && tempInfo.tooHot) ? '' : 'hidden'}">🔥 Слишком жарко (${tempInfo.tempC}°C)! Рабочие отказываются работать — подведи воду</div>
         <div id="insp-b-water" class="badge-danger ${(!b.constructing && lacksWater) ? '' : 'hidden'}">💧 Нет воды! Протяни ручей или подними напор</div>
         <div id="insp-b-offhours" class="badge-danger ${offHours ? '' : 'hidden'}" style="background:rgba(30,58,138,0.28); border-color:#60a5fa; color:#bfdbfe;">${offHoursTxt}</div>
         ${(!b.constructing && def.housing > 0) ? `
@@ -706,6 +710,19 @@
       const wEl = document.getElementById('insp-b-workers'); if (wEl) wEl.textContent = `${b.workers} / ${def.maxWorkers}`;
       const fEl = document.getElementById('insp-b-fire'); if (fEl) fEl.classList.toggle('hidden', !b.onFire);
       const waEl = document.getElementById('insp-b-water'); if (waEl) waEl.classList.toggle('hidden', b.constructing || S.isBuildingWatered(b, state));
+      const tInfo = S.getBuildingTempInfo ? S.getBuildingTempInfo(b, state) : null;
+      if (tInfo) {
+        const tmpEl = document.getElementById('insp-b-temp');
+        if (tmpEl) {
+          tmpEl.textContent = `${tInfo.tempC}°C`;
+          tmpEl.style.color = tInfo.tempC >= tInfo.refuseC ? '#fca5a5' : (tInfo.tempC >= 42 ? '#fde68a' : '#6ee7b7');
+        }
+        const thEl = document.getElementById('insp-b-toohot');
+        if (thEl) {
+          thEl.classList.toggle('hidden', b.constructing || !tInfo.tooHot);
+          if (tInfo.tooHot) thEl.textContent = `🔥 Слишком жарко (${tInfo.tempC}°C)! Рабочие отказываются работать — подведи воду`;
+        }
+      }
       const ohEl = document.getElementById('insp-b-offhours');
       if (ohEl) {
         const phase = S.getDayPhase(state);
@@ -911,6 +928,7 @@
       const activeTech = state.research.activeId ? S.getTech(state.research.activeId) : null;
       if (activeTech) {
         const pct = Math.min(99, Math.floor((state.research.progressHours / activeTech.durationHours) * 100));
+        techBtn.classList.remove('idle-ready');
         if (rs.rawSpeed <= 0) {
           techSub.textContent = `⏸ ${pct}% · нет шаманов`;
           techBtn.classList.remove('researching');
@@ -926,9 +944,22 @@
           techBtn.classList.remove('stalled');
           techBtn.title = `Изучается «${activeTech.name}» (${pct}% · скорость ${Math.round(rs.speed * 100)}%)`;
         }
+      } else if (rs.builtCount > 0 && doneTechCount < techs.length) {
+        techBtn.classList.remove('researching');
+        if (rs.rawSpeed > 0) {
+          techSub.textContent = '✨ Выбери технологию!';
+          techBtn.classList.remove('stalled');
+          techBtn.classList.add('idle-ready');
+          techBtn.title = 'Дом Шамана простаивает — пора выбрать новую технологию! (клавиша T)';
+        } else {
+          techSub.textContent = '⏸ Назначь шаманов';
+          techBtn.classList.remove('idle-ready');
+          techBtn.classList.add('stalled');
+          techBtn.title = 'Дом Шамана построен, но без рабочих — назначь шаманов и выбери технологию (клавиша T)';
+        }
       } else {
         techSub.textContent = `Изучено ${doneTechCount} / ${techs.length}`;
-        techBtn.classList.remove('researching', 'stalled');
+        techBtn.classList.remove('researching', 'stalled', 'idle-ready');
         techBtn.title = 'Древо знаний Шамана (клавиша T)';
       }
     }

@@ -98,6 +98,7 @@ window.TWD_CONFIG = {
   OVERHEAT_WALK_MULT: 0.35,
   OVERHEAT_COOL_PER_HOUR: 8.5,
   OVERHEAT_BURN_SICK_HOURS: 5,
+  WORK_HEAT_REFUSE_C: 55,        // Выше 55°C рабочие отказываются работать в здании (нужно остудить водой)
 
   // Скорость ходьбы жителей (весомый шаг по кольцам: ~35–40 игровых минут до 4-го кольца)
   CITIZEN_SPEED_MIN: 22,
@@ -111,6 +112,8 @@ window.TWD_CONFIG = {
   ALTAR_TRIP_COOLDOWN_HOURS: 0.5,
   SAWMILL_CARRY_AMOUNT: 5,
   SAWMILL_CHOP_HOURS: 1.1,
+  PILE_CARRY_AMOUNT: 4,          // Охапка валежника/маиса, которую сборщик несёт в ближайший склад
+  FARM_CARRY_AMOUNT: 4,          // Партия кукурузы, которую фермер несёт с полей в ближайший склад
   COPAL_CARRY_AMOUNT: 3,
   COPAL_HARVEST_HOURS: 1.4,
   SAWMILL_RADIUS: 96,

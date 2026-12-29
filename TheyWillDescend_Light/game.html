@@ -533,6 +533,7 @@
 
     /* Отдельная кнопка Древа технологий в нижней панели (наравне со строительством) */
     .tech-bar-btn {
+      position: relative;
       background: linear-gradient(180deg, #134e4a 0%, #0f2928 100%);
       color: #ccfbf1;
       border: 1.5px solid #14b8a6;
@@ -557,9 +558,36 @@
       color: #fef08a;
       box-shadow: 0 0 12px rgba(251, 191, 36, 0.45);
     }
+    .tech-bar-btn.idle-ready {
+      background: linear-gradient(180deg, #0f766e 0%, #78350f 100%);
+      border-color: #fde047;
+      color: #fef9c3;
+      animation: techIdlePulse 1.4s ease-in-out infinite;
+    }
+    .tech-bar-btn.idle-ready::after {
+      content: '!';
+      position: absolute;
+      top: -7px;
+      right: -6px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #f59e0b;
+      color: #1c1917;
+      font-size: 12px;
+      font-weight: 900;
+      line-height: 18px;
+      text-align: center;
+      border: 1.5px solid #fef08a;
+      box-shadow: 0 0 8px rgba(250, 204, 21, 0.85);
+    }
+    @keyframes techIdlePulse {
+      0%, 100% { box-shadow: 0 0 8px rgba(250, 204, 21, 0.45), 0 0 16px rgba(45, 212, 191, 0.35); border-color: #facc15; }
+      50% { box-shadow: 0 0 18px rgba(250, 204, 21, 0.95), 0 0 28px rgba(45, 212, 191, 0.65); border-color: #fef08a; }
+    }
     .tech-bar-title { font-size: 12px; font-weight: 800; white-space: nowrap; }
     .tech-bar-sub { font-size: 10.5px; color: #99f6e4; margin-top: 2px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .tech-bar-btn.stalled .tech-bar-sub { color: #fde68a; }
+    .tech-bar-btn.stalled .tech-bar-sub, .tech-bar-btn.idle-ready .tech-bar-sub { color: #fef08a; font-weight: 700; }
 
     /* Блоки уровней в модалке технологий */
     .tech-tier-box {
@@ -1127,6 +1155,7 @@
         <button id="btn-cheat-toggle" class="sp-btn" style="border-color:#a855f7; color:#e9d5ff;" title="Чит-панель для быстрого теста">🧪 Читы</button>
         <button id="btn-debug-toggle" class="sp-btn">⚙ Баланс</button>
         <a id="link-grid-lab" href="grid_lab.html" class="sp-btn" style="text-decoration:none;" title="Настроить раскладку и плотность сетки">🧭 Сетка</a>
+        <a href="events_lab.html" class="sp-btn" style="text-decoration:none;" title="Редактор событий, квестов и угроз">📖 События</a>
         <a href="chronicle.html" class="sp-btn" style="text-decoration:none;" title="Скрижаль Истории">📜 Скрижаль</a>
         <a href="index.html" class="sp-btn" style="text-decoration:none;" title="Вернуться на главную страницу портала">← Портал</a>
         <button id="btn-restart" class="sp-btn" title="Начать заново">↻</button>

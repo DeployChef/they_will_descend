@@ -126,7 +126,7 @@ window.TWDMap = (function () {
     const { builtSegs, mapLayout } = state;
     const effLevel = (state.waterFlowLevel != null) ? state.waterFlowLevel : (state.waterLevel || 0);
     const waterLevel = effLevel;
-    const waterFlowR = PYRAMID_RADIUS + MOAT_W + effLevel * 64;
+    const waterFlowR = PYRAMID_RADIUS + MOAT_W + 10 + effLevel * 72;
     const wateredSegs = new Set();
     const b1 = BELTS[0], b2 = BELTS[1], b3 = BELTS[2], b4 = BELTS[3];
 
@@ -142,12 +142,16 @@ window.TWDMap = (function () {
       };
     }
 
-    // 1. Пояс 1 (от Кольца 1 наружу, плавно по мере продвижения фронта waterFlowR!)
+    // 1. Пояс 1 (от Кольца 1 наружу; под 4 каменными мостами Пирамиды вода проходит свободно, даже если row 0 пропущен под мостом!)
     const maxR1 = effLevel >= 0.98 ? b1.rows : Math.max(1, Math.ceil(effLevel * b1.rows));
     for (let i = 0; i < b1.count; i++) {
+      const rayD = getRayDeg(b1, i);
+      const underPyrBridge = [-90, 0, 90, 180].some(bd => angleDiff(rayD, bd) <= 8);
       for (let r = 0; r < maxR1; r++) {
         const k = keySeg(1, i, r);
-        if (builtSegs.has(k)) wateredSegs.add(k); else break;
+        if (builtSegs.has(k)) wateredSegs.add(k);
+        else if (r === 0 && underPyrBridge && builtSegs.has(keySeg(1, i, 1))) continue;
+        else break;
       }
     }
 
@@ -173,8 +177,8 @@ window.TWDMap = (function () {
       };
     }
 
-    // 3. Пояс 2
-    const maxRow2 = waterLevel >= 2 ? b2.rows : 2;
+    // 3. Пояс 2 (на Ур. 1 вода проходит половину пояса, на Ур. 2+ — весь пояс!)
+    const maxRow2 = waterLevel >= 1.98 ? b2.rows : Math.ceil(b2.rows * 0.5);
     for (let i = 0; i < b2.count; i++) {
       const deg = getRayDeg(b2, i);
       let directFromB1 = false;
@@ -224,7 +228,7 @@ window.TWDMap = (function () {
         }
       }
       if (isR3At(deg) || directFromB2) {
-        const maxR3 = waterLevel >= 3 ? b3.rows : 2;
+        const maxR3 = waterLevel >= 2.98 ? b3.rows : Math.ceil(b3.rows * 0.5);
         for (let r = 0; r < maxR3; r++) {
           const k = keySeg(3, i, r);
           if (builtSegs.has(k)) wateredSegs.add(k); else break;
@@ -253,7 +257,7 @@ window.TWDMap = (function () {
     }
 
     // 6. Пояс 4
-    const maxRow4 = waterLevel >= 4 ? b4.rows : (waterLevel === 3 ? 2 : 0);
+    const maxRow4 = waterLevel >= 3.98 ? b4.rows : (waterLevel >= 2.98 ? Math.ceil(b4.rows * 0.5) : 0);
     for (let i = 0; i < b4.count; i++) {
       const deg = getRayDeg(b4, i);
       let directFromB3 = false;
@@ -936,24 +940,46 @@ window.TWDMap = (function () {
 
     if (def.isBridge) {
       const rings = [
-        { id: 2, rIn: C2_IN, rOut: C2_OUT },
-        { id: 3, rIn: C3_IN, rOut: C3_OUT },
-        { id: 4, rIn: C4_IN, rOut: C4_OUT }
+        { id: 2, rIn: C2_IN, rOut: C2_OUT, belt: BELTS[0] },
+        { id: 3, rIn: C3_IN, rOut: C3_OUT, belt: BELTS[1] },
+        { id: 4, rIn: C4_IN, rOut: C4_OUT, belt: BELTS[2] }
       ];
       const p = toPolar(x, y);
-      let best = null, bestDist = 18;
+      let best = null, bestDist = 20;
       for (const rg of rings) {
         const rMid = (rg.rIn + rg.rOut) / 2;
         const d = Math.abs(p.r - rMid);
-        if (d < bestDist) { bestDist = d; best = { ringId: rg.id, rIn: rg.rIn, rOut: rg.rOut, rMid, deg: p.deg }; }
+        if (d < bestDist) { bestDist = d; best = { ringId: rg.id, rIn: rg.rIn, rOut: rg.rOut, rMid, belt: rg.belt }; }
       }
       if (!best) return { ok: false, reason: 'Наведи на широкое водное кольцо (2, 3 или 4)' };
-      const bridges = state.bridges || [];
-      if (bridges.some(br => br.ringId === best.ringId && angleDiff(br.deg, best.deg) < 12)) {
-        return { ok: false, reason: 'Рядом уже стоит мост' };
+
+      // Привязка (снэппинг) моста ровно к ближайшему радиальному лучу сетки
+      const b = best.belt;
+      let bestRayIdx = -1, bestDiff = 999, bestDeg = p.deg;
+      for (let i = 0; i < b.count; i++) {
+        if (b.id === 3 && i % (b.count / 6) === 0) continue; // край острова Пояса 3 — не луч
+        const rd = getRayDeg(b, i, best.rMid);
+        if ((best.ringId === 3 || best.ringId === 4) && ISLAND_CANALS.some(cDeg => angleDiff(rd, cDeg) < 2.2)) {
+          continue; // не упираем мост прямо в древнюю радиальную канаву-перегородку
+        }
+        const diff = angleDiff(p.deg, rd);
+        if (diff < bestDiff) { bestDiff = diff; bestRayIdx = i; bestDeg = rd; }
       }
-      const pt = polar(best.rMid, best.deg);
-      return { ok: true, bridge: { ...best, x: pt.x, y: pt.y } };
+      if (bestRayIdx < 0) return { ok: false, reason: 'Здесь нет луча для моста' };
+
+      const bridges = state.bridges || [];
+      const minGapDeg = Math.max(b.step * 0.9, 6);
+      if (bridges.some(br => br.ringId === best.ringId && (br.rayIdx === bestRayIdx || angleDiff(br.deg, bestDeg) < minGapDeg))) {
+        return { ok: false, reason: 'На этом луче уже стоит мост' };
+      }
+      const pt = polar(best.rMid, bestDeg);
+      return {
+        ok: true,
+        bridge: {
+          ringId: best.ringId, rIn: best.rIn, rOut: best.rOut, rMid: best.rMid,
+          beltId: b.id, rayIdx: bestRayIdx, deg: bestDeg, x: pt.x, y: pt.y
+        }
+      };
     }
 
     if (def.isStream || def.isDeleteStream) {

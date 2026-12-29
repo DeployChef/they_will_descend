@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TWD — Редактор событий, квестов и темпа</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #12100e;
+      color: #f3ede2;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    header {
+      background: #1c1917;
+      border-bottom: 1px solid #3a322c;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    header h1 { font-size: 15px; color: #fef3c7; flex: 1; }
+    .btn {
+      background: #292524;
+      color: #e7e5e4;
+      border: 1px solid #57534e;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .btn:hover { background: #3f3834; border-color: #fbbf24; }
+    .btn.primary { background: #0284c7; border-color: #38bdf8; color: #fff; font-weight: 700; }
+    .btn.danger { border-color: #991b1b; color: #fca5a5; }
+    .btn.active { background: #0284c7; border-color: #38bdf8; color: #fff; font-weight: 700; }
+
+    #main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(340px, 420px) 1fr;
+      min-height: 0;
+    }
+    #left-col {
+      background: #181513;
+      border-right: 1px solid #3a322c;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    #right-col {
+      background: #141210;
+      overflow-y: auto;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      scrollbar-color: #44403c #141210;
+      scrollbar-width: thin;
+    }
+    .left-box {
+      padding: 10px 12px;
+      border-bottom: 1px solid #312b26;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .sec-title { font-size: 11.5px; font-weight: 700; color: #fde68a; text-transform: uppercase; letter-spacing: 0.4px; }
+    .filter-row { display: flex; flex-wrap: wrap; gap: 4px; }
+    .filter-row .btn { padding: 3px 7px; font-size: 11px; }
+
+    #event-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      scrollbar-color: #44403c #141210;
+      scrollbar-width: thin;
+    }
+    .ev-item {
+      background: #211d1a;
+      border: 1px solid #3a322c;
+      border-radius: 7px;
+      padding: 8px 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .ev-item:hover { background: #2c2622; border-color: #78716c; }
+    .ev-item.selected { background: rgba(2, 132, 199, 0.2); border-color: #38bdf8; }
+    .ev-item-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .ev-item-title { font-size: 12.5px; font-weight: 700; color: #fef3c7; }
+    .ev-item-meta { font-size: 10.5px; color: #a8a29e; display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      background: #292524;
+      color: #d6d3d1;
+    }
+    .tag.story { background: rgba(14, 165, 233, 0.22); color: #7dd3fc; }
+    .tag.crisis { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
+    .tag.chronicle { background: rgba(168, 85, 247, 0.24); color: #d8b4fe; }
+    .tag.followup { background: rgba(245, 158, 11, 0.22); color: #fde68a; }
+    .tag.quest { background: rgba(34, 197, 94, 0.22); color: #86efac; }
+
+    .card {
+      background: #1f1b18;
+      border: 1px solid #3a322c;
+      border-radius: 9px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field.span-2 { grid-column: 1 / -1; }
+    .field label { font-size: 11px; color: #a8a29e; font-weight: 600; }
+    .field input[type="text"], .field input[type="number"], .field select, .field textarea {
+      background: #12100e;
+      color: #f3ede2;
+      border: 1px solid #44403c;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 12.5px;
+      font-family: inherit;
+    }
+    .field textarea { resize: vertical; min-height: 54px; line-height: 1.4; }
+    .field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: #38bdf8; }
+    .chk-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #e7e5e4; cursor: pointer; }
+    .sub-card {
+      background: #161311;
+      border: 1px solid #312b26;
+      border-radius: 7px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .sub-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .haz-row { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; gap: 8px; }
+    .haz-row input[type="number"] {
+      width: 58px; background: #12100e; color: #fde68a; border: 1px solid #44403c;
+      border-radius: 4px; padding: 2px 5px; font-size: 11.5px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="index.html" class="btn">← Портал</a>
+    <a href="grid_lab.html" class="btn">🧭 Сетка</a>
+    <h1>📖 Редактор событий, квестов и темпа (TWD)</h1>
+    <button id="btn-copy-json" class="btn">📋 Копировать JSON</button>
+    <button id="btn-dl-json" class="btn">💾 Скачать .json</button>
+    <button id="btn-imp-json" class="btn">📂 Загрузить</button>
+    <input type="file" id="inp-imp-json" accept=".json,application/json" style="display:none;" />
+    <button id="btn-reset-all" class="btn danger">🗑 Сброс</button>
+    <a href="game.html" class="btn primary">В игру →</a>
+  </header>
+
+  <div id="main">
+    <div id="left-col">
+      <div class="left-box">
+        <div class="sec-title">🐍 Угрозы и темп событий</div>
+        <label class="chk-row">
+          <input type="checkbox" id="haz-snake-d1" checked />
+          Змеи могут куснуть 1 бездомного уже в 1-ю ночь
+        </label>
+        <div class="haz-row">
+          <span>Болезнь от укуса змеи (часов):</span>
+          <input type="number" id="haz-snake-hrs" min="1" max="24" value="5" />
+        </div>
+        <div class="haz-row">
+          <span>Кулдаун событий: День 1 / День 2+ (ч):</span>
+          <span style="display:flex; gap:4px;">
+            <input type="number" id="haz-cd-d1" min="0.5" max="12" step="0.5" value="2" />
+            <input type="number" id="haz-cd-d2" min="1" max="24" step="0.5" value="4.5" />
+          </span>
+        </div>
+      </div>
+
+      <div class="left-box">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div class="sec-title">📚 События и квесты</div>
+          <button id="btn-add-scene" class="btn" style="padding:3px 8px; font-size:11px; border-color:#22c55e; color:#86efac;">+ Новое событие</button>
+        </div>
+        <div class="filter-row" id="cat-filters">
+          <button class="btn active" data-cat="all">Все</button>
+          <button class="btn" data-cat="story">Сюжет</button>
+          <button class="btn" data-cat="crisis">Кризисы</button>
+          <button class="btn" data-cat="chronicle">Скрижаль</button>
+          <button class="btn" data-cat="followup">Последствия</button>
+          <button class="btn" data-cat="quest">Квесты</button>
+        </div>
+      </div>
+
+      <div id="event-list"></div>
+    </div>
+
+    <div id="right-col" id="editor-pane"></div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="narrative.js"></script>
+  <script>
+    const N = window.TWDNarrative;
+    const STORAGE_KEY = 'twd_events_cfg';
+
+    const state = {
+      filter: 'all',
+      selectedKind: 'scene', // 'scene' | 'quest'
+      selectedId: null,
+      cfg: {
+        version: 1,
+        hazards: { snakeFirstNight: true, snakeFirstNightMax: 1, snakeSickHours: 5, cooldownDay1: 2.0, cooldownDay2: 4.5 },
+        sceneOverrides: {},
+        customScenes: [],
+        questOverrides: {}
+      }
+    };
+
+    function loadCfg() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (raw && typeof raw === 'object') {
+          state.cfg = {
+            version: 1,
+            hazards: { ...state.cfg.hazards, ...(raw.hazards || {}) },
+            sceneOverrides: raw.sceneOverrides || {},
+            customScenes: Array.isArray(raw.customScenes) ? raw.customScenes : [],
+            questOverrides: raw.questOverrides || {}
+          };
+        }
+      } catch (_) {}
+      document.getElementById('haz-snake-d1').checked = state.cfg.hazards.snakeFirstNight !== false;
+      document.getElementById('haz-snake-hrs').value = state.cfg.hazards.snakeSickHours || 5;
+      document.getElementById('haz-cd-d1').value = state.cfg.hazards.cooldownDay1 || 2;
+      document.getElementById('haz-cd-d2').value = state.cfg.hazards.cooldownDay2 || 4.5;
+    }
+
+    function saveCfg() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.cfg)); } catch (_) {}
+    }
+
+    function getAllScenes() {
+      const base = (N.SCENES || []).map(sc => {
+        const ov = state.cfg.sceneOverrides[sc.id] || {};
+        const defImp = sc.forceOpenOnExpire != null ? Boolean(sc.forceOpenOnExpire) : (sc.category === 'story' || sc.category === 'chronicle');
+        const defHrs = sc.responseHours || (defImp ? 10 : 7);
+        return {
+          ...sc,
+          isCustom: false,
+          title: ov.title != null ? ov.title : sc.title,
+          category: ov.category != null ? ov.category : sc.category,
+          priority: ov.priority != null ? ov.priority : (sc.priority || 50),
+          anchor: ov.anchor != null ? ov.anchor : (sc.anchor || 'pyramid'),
+          responseHours: ov.responseHours != null ? ov.responseHours : defHrs,
+          forceOpenOnExpire: ov.forceOpenOnExpire != null ? ov.forceOpenOnExpire : defImp,
+          triggerDay: ov.triggerDay != null ? ov.triggerDay : null,
+          triggerHour: ov.triggerHour != null ? ov.triggerHour : null,
+          dialogue: ov.dialogue ? JSON.parse(JSON.stringify(ov.dialogue)) : JSON.parse(JSON.stringify(sc.dialogue || [])),
+          choices: ov.choices ? JSON.parse(JSON.stringify(ov.choices)) : JSON.parse(JSON.stringify(sc.choices || []))
+        };
+      });
+      const custom = (state.cfg.customScenes || []).map(cs => ({ ...cs, isCustom: true }));
+      return [...base, ...custom];
+    }
+
+    function getAllQuests() {
+      return Object.values(N.QUEST_DEFS || {}).map(q => {
+        const ov = state.cfg.questOverrides[q.id] || {};
+        return {
+          ...q,
+          title: ov.title != null ? ov.title : q.title,
+          durationHours: ov.durationHours != null ? ov.durationHours : q.durationHours,
+          goalText: ov.goalText != null ? ov.goalText : q.goalText
+        };
+      });
+    }
+
+    function updateSceneField(id, isCustom, patch) {
+      if (isCustom) {
+        const target = state.cfg.customScenes.find(x => x.id === id);
+        if (target) Object.assign(target, patch);
+      } else {
+        if (!state.cfg.sceneOverrides[id]) state.cfg.sceneOverrides[id] = {};
+        Object.assign(state.cfg.sceneOverrides[id], patch);
+      }
+      saveCfg();
+      renderList();
+    }
+
+    function renderList() {
+      const listEl = document.getElementById('event-list');
+      listEl.innerHTML = '';
+      const scenes = getAllScenes();
+      const quests = getAllQuests();
+
+      const catLabels = { story: 'Сюжет', crisis: 'Кризис', chronicle: 'Скрижаль', followup: 'Последствие', quest: 'Квест' };
+
+      if (state.filter !== 'quest') {
+        const filtered = scenes.filter(s => state.filter === 'all' || s.category === state.filter);
+        for (const sc of filtered) {
+          const el = document.createElement('div');
+          el.className = 'ev-item' + (state.selectedKind === 'scene' && state.selectedId === sc.id ? ' selected' : '');
+          const modeTag = sc.forceOpenOnExpire ? '⚠️ Форс-диалог' : '💀 Авто-негатив';
+          const trigTxt = sc.triggerDay ? `Д${sc.triggerDay} ${sc.triggerHour || 8}:00` : (sc.manualOnly ? 'Отложенное' : 'Авто-триггер');
+          el.innerHTML = `
+            <div class="ev-item-top">
+              <span class="ev-item-title">${sc.title}</span>
+              <span class="tag ${sc.category}">${catLabels[sc.category] || sc.category}</span>
+            </div>
+            <div class="ev-item-meta">
+              <span>⏳ ${sc.responseHours}ч</span>
+              <span>${modeTag}</span>
+              <span>🎯 ${trigTxt}</span>
+              <span>P:${sc.priority}</span>
+            </div>
+          `;
+          el.addEventListener('click', () => {
+            state.selectedKind = 'scene';
+            state.selectedId = sc.id;
+            renderList();
+            renderInspector();
+          });
+          listEl.appendChild(el);
+        }
+      }
+
+      if (state.filter === 'all' || state.filter === 'quest') {
+        for (const q of quests) {
+          const el = document.createElement('div');
+          el.className = 'ev-item' + (state.selectedKind === 'quest' && state.selectedId === q.id ? ' selected' : '');
+          el.innerHTML = `
+            <div class="ev-item-top">
+              <span class="ev-item-title">📌 ${q.title}</span>
+              <span class="tag quest">Квест</span>
+            </div>
+            <div class="ev-item-meta">
+              <span>⏱ ${q.durationHours > 0 ? q.durationHours + ' ч' : 'Бессрочный'}</span>
+              <span>${q.goalText}</span>
+            </div>
+          `;
+          el.addEventListener('click', () => {
+            state.selectedKind = 'quest';
+            state.selectedId = q.id;
+            renderList();
+            renderInspector();
+          });
+          listEl.appendChild(el);
+        }
+      }
+    }
+
+    function renderInspector() {
+      const pane = document.getElementById('right-col');
+      pane.innerHTML = '';
+
+      if (state.selectedKind === 'quest') {
+        const q = getAllQuests().find(x => x.id === state.selectedId);
+        if (!q) { pane.innerHTML = '<div style="color:#78716c;">Выбери событие или квест слева.</div>'; return; }
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class="sec-title">📌 Квест: ${q.id}</div>
+          <div class="form-grid">
+            <div class="field"><label>Название квеста</label><input type="text" id="q-title" value="${q.title.replace(/"/g, '&quot;')}" /></div>
+            <div class="field"><label>Таймер (игровых часов, 0 = бессрочный)</label><input type="number" id="q-dur" min="0" max="240" value="${q.durationHours}" /></div>
+            <div class="field span-2"><label>Текст цели</label><input type="text" id="q-goal" value="${q.goalText.replace(/"/g, '&quot;')}" /></div>
+          </div>
+        `;
+        pane.appendChild(card);
+        const saveQ = () => {
+          state.cfg.questOverrides[q.id] = {
+            title: document.getElementById('q-title').value,
+            durationHours: Number(document.getElementById('q-dur').value) || 0,
+            goalText: document.getElementById('q-goal').value
+          };
+          saveCfg();
+          renderList();
+        };
+        ['q-title', 'q-dur', 'q-goal'].forEach(id => document.getElementById(id).addEventListener('input', saveQ));
+        return;
+      }
+
+      const sc = getAllScenes().find(x => x.id === state.selectedId);
+      if (!sc) { pane.innerHTML = '<div style="color:#78716c;">Выбери событие слева или создай новое.</div>'; return; }
+
+      const cardMain = document.createElement('div');
+      cardMain.className = 'card';
+      cardMain.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div class="sec-title">🎬 Событие: ${sc.id} ${sc.isCustom ? '(пользовательское)' : ''}</div>
+          ${sc.isCustom ? '<button id="btn-del-scene" class="btn danger" style="padding:3px 8px; font-size:11px;">🗑 Удалить</button>' : ''}
+        </div>
+        <div class="form-grid">
+          <div class="field span-2"><label>Заголовок события</label><input type="text" id="sc-title" value="${sc.title.replace(/"/g, '&quot;')}" /></div>
+          <div class="field">
+            <label>Категория</label>
+            <select id="sc-cat">
+              <option value="story" ${sc.category==='story'?'selected':''}>Сюжет (story)</option>
+              <option value="crisis" ${sc.category==='crisis'?'selected':''}>Кризис (crisis)</option>
+              <option value="chronicle" ${sc.category==='chronicle'?'selected':''}>Закон Скрижали (chronicle)</option>
+              <option value="followup" ${sc.category==='followup'?'selected':''}>Последствие (followup)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Якорь маркера «!» на карте</label>
+            <select id="sc-anchor">
+              <option value="pyramid" ${sc.anchor==='pyramid'?'selected':''}>🔺 Пирамида</option>
+              <option value="warehouse" ${sc.anchor==='warehouse'?'selected':''}>📦 Главный склад</option>
+              <option value="altar" ${sc.anchor==='altar'?'selected':''}>🏛️ Алтарь</option>
+              <option value="healer" ${sc.anchor==='healer'?'selected':''}>🩹 Знахарь</option>
+            </select>
+          </div>
+          <div class="field"><label>⏳ Таймер реакции на маркере (часов)</label><input type="number" id="sc-resp-hrs" min="1" max="48" value="${sc.responseHours}" /></div>
+          <div class="field"><label>Приоритет (больше = раньше)</label><input type="number" id="sc-prio" min="1" max="200" value="${sc.priority}" /></div>
+          <div class="field"><label>Переопределить День триггера (пусто = авто)</label><input type="number" id="sc-day" min="1" max="30" value="${sc.triggerDay || ''}" placeholder="Авто" /></div>
+          <div class="field"><label>Переопределить Час триггера (0–23)</label><input type="number" id="sc-hour" min="0" max="23" step="0.5" value="${sc.triggerHour != null ? sc.triggerHour : ''}" placeholder="Авто" /></div>
+          <div class="field span-2">
+            <label class="chk-row">
+              <input type="checkbox" id="sc-force" ${sc.forceOpenOnExpire ? 'checked' : ''} />
+              <b>При истечении таймера открывать диалог ФОРСОМ</b> (если снято — автоматически выбирается последний негативный вариант!)
+            </label>
+          </div>
+        </div>
+      `;
+      pane.appendChild(cardMain);
+
+      const bindMain = () => {
+        const dVal = document.getElementById('sc-day').value;
+        const hVal = document.getElementById('sc-hour').value;
+        updateSceneField(sc.id, sc.isCustom, {
+          title: document.getElementById('sc-title').value,
+          category: document.getElementById('sc-cat').value,
+          anchor: document.getElementById('sc-anchor').value,
+          responseHours: Math.max(1, Number(document.getElementById('sc-resp-hrs').value) || 8),
+          priority: Number(document.getElementById('sc-prio').value) || 50,
+          triggerDay: dVal !== '' ? Number(dVal) : null,
+          triggerHour: hVal !== '' ? Number(hVal) : null,
+          forceOpenOnExpire: document.getElementById('sc-force').checked
+        });
+      };
+      ['sc-title','sc-cat','sc-anchor','sc-resp-hrs','sc-prio','sc-day','sc-hour','sc-force'].forEach(id => {
+        document.getElementById(id).addEventListener('input', bindMain);
+        document.getElementById(id).addEventListener('change', bindMain);
+      });
+      if (sc.isCustom) {
+        document.getElementById('btn-del-scene').addEventListener('click', () => {
+          state.cfg.customScenes = state.cfg.customScenes.filter(x => x.id !== sc.id);
+          state.selectedId = (N.SCENES[0] && N.SCENES[0].id) || null;
+          saveCfg(); renderList(); renderInspector();
+        });
+      }
+
+      // Реплики диалога
+      const cardDlg = document.createElement('div');
+      cardDlg.className = 'card';
+      cardDlg.innerHTML = `
+        <div class="sub-head">
+          <div class="sec-title">💬 Реплики диалога</div>
+          <button id="btn-add-line" class="btn" style="padding:3px 8px; font-size:11px;">+ Реплика</button>
+        </div>
+        <div id="dlg-lines" style="display:flex; flex-direction:column; gap:8px;"></div>
+      `;
+      pane.appendChild(cardDlg);
+
+      const dlgBox = cardDlg.querySelector('#dlg-lines');
+      const saveDialogue = () => updateSceneField(sc.id, sc.isCustom, { dialogue: sc.dialogue });
+      sc.dialogue.forEach((line, idx) => {
+        const row = document.createElement('div');
+        row.className = 'sub-card';
+        row.innerHTML = `
+          <div class="sub-head">
+            <select class="dl-sp" style="background:#12100e; color:#fde68a; border:1px solid #44403c; border-radius:4px; padding:3px 6px; font-size:11.5px;">
+              ${Object.entries(N.SPEAKERS || {}).map(([k, sp]) => `<option value="${k}" ${line.speaker===k?'selected':''}>${sp.icon} ${sp.name}</option>`).join('')}
+            </select>
+            <button class="btn danger dl-del" style="padding:2px 6px; font-size:10.5px;">✕</button>
+          </div>
+          <textarea class="dl-txt" style="background:#12100e; color:#f3ede2; border:1px solid #44403c; border-radius:5px; padding:6px; font-size:12px; min-height:46px;">${line.text || ''}</textarea>
+        `;
+        row.querySelector('.dl-sp').addEventListener('change', (e) => { sc.dialogue[idx].speaker = e.target.value; saveDialogue(); });
+        row.querySelector('.dl-txt').addEventListener('input', (e) => { sc.dialogue[idx].text = e.target.value; saveDialogue(); });
+        row.querySelector('.dl-del').addEventListener('click', () => { sc.dialogue.splice(idx, 1); saveDialogue(); renderInspector(); });
+        dlgBox.appendChild(row);
+      });
+      cardDlg.querySelector('#btn-add-line').addEventListener('click', () => {
+        sc.dialogue.push({ speaker: 'ixchel', text: 'Новая реплика...' });
+        saveDialogue(); renderInspector();
+      });
+
+      // Варианты выбора
+      const cardCh = document.createElement('div');
+      cardCh.className = 'card';
+      cardCh.innerHTML = `
+        <div class="sub-head">
+          <div class="sec-title">⚖️ Варианты решения (последний = авто-негативный при истечении таймера!)</div>
+          <button id="btn-add-choice" class="btn" style="padding:3px 8px; font-size:11px;">+ Вариант</button>
+        </div>
+        <div id="ch-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+      `;
+      pane.appendChild(cardCh);
+
+      const chBox = cardCh.querySelector('#ch-list');
+      const saveChoices = () => updateSceneField(sc.id, sc.isCustom, { choices: sc.choices });
+      const questIds = Object.keys(N.QUEST_DEFS || {});
+      sc.choices.forEach((ch, idx) => {
+        const row = document.createElement('div');
+        row.className = 'sub-card';
+        row.innerHTML = `
+          <div class="sub-head">
+            <b style="font-size:11px; color:${idx === sc.choices.length - 1 ? '#fca5a5' : '#bae6fd'};">Вариант ${idx + 1}${idx === sc.choices.length - 1 ? ' (авто-негативный)' : ''}</b>
+            <button class="btn danger ch-del" style="padding:2px 6px; font-size:10.5px;">✕</button>
+          </div>
+          <div class="form-grid">
+            <div class="field span-2"><label>Текст кнопки</label><input type="text" class="ch-lbl" value="${(ch.label || '').replace(/"/g, '&quot;')}" /></div>
+            <div class="field span-2"><label>Подпись последствий</label><input type="text" class="ch-desc" value="${(ch.desc || '').replace(/"/g, '&quot;')}" /></div>
+            <div class="field"><label>Довольство (+/−)</label><input type="number" class="ch-mor" value="${ch.morale || 0}" /></div>
+            <div class="field"><label>Милость богов (+/−)</label><input type="number" class="ch-fav" value="${ch.favor || 0}" /></div>
+            <div class="field span-2">
+              <label>Запустить квест (необязательно)</label>
+              <select class="ch-q">
+                <option value="">— Без квеста —</option>
+                ${questIds.map(qid => `<option value="${qid}" ${ch.questId===qid?'selected':''}>${qid} — ${N.QUEST_DEFS[qid].title}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+        `;
+        row.querySelector('.ch-lbl').addEventListener('input', e => { sc.choices[idx].label = e.target.value; saveChoices(); });
+        row.querySelector('.ch-desc').addEventListener('input', e => { sc.choices[idx].desc = e.target.value; saveChoices(); });
+        row.querySelector('.ch-mor').addEventListener('input', e => { sc.choices[idx].morale = Number(e.target.value) || 0; saveChoices(); });
+        row.querySelector('.ch-fav').addEventListener('input', e => { sc.choices[idx].favor = Number(e.target.value) || 0; saveChoices(); });
+        row.querySelector('.ch-q').addEventListener('change', e => { sc.choices[idx].questId = e.target.value || undefined; saveChoices(); });
+        row.querySelector('.ch-del').addEventListener('click', () => { sc.choices.splice(idx, 1); saveChoices(); renderInspector(); });
+        chBox.appendChild(row);
+      });
+      cardCh.querySelector('#btn-add-choice').addEventListener('click', () => {
+        sc.choices.push({ label: 'Новый вариант', desc: 'Эффект', morale: 0, favor: 0 });
+        saveChoices(); renderInspector();
+      });
+    }
+
+    // Привязки панели угроз и фильтров
+    function bindHazards() {
+      const syncH = () => {
+        state.cfg.hazards = {
+          snakeFirstNight: document.getElementById('haz-snake-d1').checked,
+          snakeFirstNightMax: 1,
+          snakeSickHours: Math.max(1, Number(document.getElementById('haz-snake-hrs').value) || 5),
+          cooldownDay1: Math.max(0.5, Number(document.getElementById('haz-cd-d1').value) || 2),
+          cooldownDay2: Math.max(1, Number(document.getElementById('haz-cd-d2').value) || 4.5)
+        };
+        saveCfg();
+      };
+      ['haz-snake-d1', 'haz-snake-hrs', 'haz-cd-d1', 'haz-cd-d2'].forEach(id => {
+        document.getElementById(id).addEventListener('input', syncH);
+        document.getElementById(id).addEventListener('change', syncH);
+      });
+    }
+
+    document.querySelectorAll('#cat-filters [data-cat]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.filter = btn.dataset.cat;
+        document.querySelectorAll('#cat-filters [data-cat]').forEach(b => b.classList.toggle('active', b === btn));
+        renderList();
+      });
+    });
+
+    document.getElementById('btn-add-scene').addEventListener('click', () => {
+      const id = 'sc_custom_' + Date.now().toString(36);
+      const ns = {
+        id, title: 'Новое событие на плато', category: 'crisis', priority: 80, anchor: 'pyramid',
+        responseHours: 7, forceOpenOnExpire: false, triggerDay: 2, triggerHour: 10,
+        dialogue: [{ speaker: 'tlaloc', text: 'Вождь, на плато случилось нечто неожиданное!' }],
+        choices: [
+          { label: 'Принять меры (+4 Довольства)', desc: '+4 Довольства', morale: 4, favor: 0 },
+          { label: 'Проигнорировать (−6 Довольства)', desc: 'Негативный исход: −6 Довольства', morale: -6, favor: 0 }
+        ]
+      };
+      state.cfg.customScenes.push(ns);
+      state.selectedKind = 'scene';
+      state.selectedId = id;
+      saveCfg(); renderList(); renderInspector();
+    });
+
+    document.getElementById('btn-copy-json').addEventListener('click', async () => {
+      const txt = JSON.stringify(state.cfg, null, 2);
+      try { await navigator.clipboard.writeText(txt); alert('JSON событий скопирован в буфер!'); }
+      catch (_) { prompt('Скопируй JSON:', txt); }
+    });
+    document.getElementById('btn-dl-json').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state.cfg, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'twd_events_preset.json';
+      document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    });
+    const inpImp = document.getElementById('inp-imp-json');
+    document.getElementById('btn-imp-json').addEventListener('click', () => inpImp.click());
+    inpImp.addEventListener('change', (e) => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const data = JSON.parse(String(r.result || '{}'));
+          state.cfg = {
+            version: 1,
+            hazards: { ...state.cfg.hazards, ...(data.hazards || {}) },
+            sceneOverrides: data.sceneOverrides || {},
+            customScenes: Array.isArray(data.customScenes) ? data.customScenes : [],
+            questOverrides: data.questOverrides || {}
+          };
+          saveCfg(); loadCfg(); renderList(); renderInspector();
+        } catch (err) { alert('Ошибка чтения JSON: ' + err.message); }
+        inpImp.value = '';
+      };
+      r.readAsText(f);
+    });
+    document.getElementById('btn-reset-all').addEventListener('click', () => {
+      if (!confirm('Сбросить все правки событий и угроз к дефолту?')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
+    });
+
+    loadCfg();
+    bindHazards();
+    state.selectedId = (N.SCENES[0] && N.SCENES[0].id) || null;
+    renderList();
+    renderInspector();
+  </script>
+</body>
+</html>

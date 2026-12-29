@@ -639,7 +639,15 @@ window.TWDRenderer = (function () {
         ctx.font = 'bold 8.5px monospace'; ctx.fillStyle = '#fef08a';
         ctx.fillText(`${b.workers}/${def.maxWorkers}`, 0, 7);
       }
+      const tInfo = (!b.constructing && S.getBuildingTempInfo) ? S.getBuildingTempInfo(b, state) : null;
       if (b.onFire) { ctx.font = '13px sans-serif'; ctx.fillText('🔥', 0, -13); }
+      else if (tInfo && tInfo.tooHot) {
+        ctx.fillStyle = 'rgba(127, 29, 29, 0.92)';
+        ctx.fillRect(-16, -20, 32, 11);
+        ctx.fillStyle = '#fca5a5';
+        ctx.font = 'bold 8px monospace';
+        ctx.fillText(`🔥${tInfo.tempC}°`, 0, -14.5);
+      }
       else if (lacksWater) { ctx.fillStyle = '#ef4444'; ctx.font = 'bold 10px sans-serif'; ctx.fillText('💧!', 0, -12); }
       else if (b.typeId === 'sawmill' && S.getSawmillStatus(b, state).cellsCount === 0) {
         ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 9px sans-serif'; ctx.fillText('🌲!', 0, -12);
@@ -678,15 +686,26 @@ window.TWDRenderer = (function () {
         ctx.fillStyle = scOn ? '#5eead4' : (b.shieldEnabled === false ? '#9ca3af' : '#fde68a');
         ctx.fillText(scOn ? '🛡️' : (b.shieldEnabled === false ? '⏸' : '◇'), 0, -12);
       }
-      else if (b.typeId === 'shaman_hut' && state.research && state.research.activeId) {
-        const activeTech = S.getTech(state.research.activeId);
-        if (activeTech) {
-          const rPct = Math.min(99, Math.floor((state.research.progressHours / activeTech.durationHours) * 100));
-          const hasStaff = state.citizens.some(c => c.assignedBuildingId === b.id && !c.rioting && c.sickTimer <= 0);
-          const workTime = S.isWorkHours(state);
-          ctx.fillStyle = !workTime ? '#93c5fd' : (hasStaff ? '#5eead4' : '#fbbf24');
-          ctx.font = 'bold 8.5px monospace';
-          ctx.fillText(!workTime ? '🌙' : (hasStaff ? `🔮${rPct}%` : '🔮⏸'), 0, -12);
+      else if (b.typeId === 'shaman_hut' && state.research) {
+        if (state.research.activeId) {
+          const activeTech = S.getTech(state.research.activeId);
+          if (activeTech) {
+            const rPct = Math.min(99, Math.floor((state.research.progressHours / activeTech.durationHours) * 100));
+            const hasStaff = state.citizens.some(c => c.assignedBuildingId === b.id && !c.rioting && c.sickTimer <= 0);
+            const workTime = S.isWorkHours(state);
+            ctx.fillStyle = !workTime ? '#93c5fd' : (hasStaff ? '#5eead4' : '#fbbf24');
+            ctx.font = 'bold 8.5px monospace';
+            ctx.fillText(!workTime ? '🌙' : (hasStaff ? `🔮${rPct}%` : '🔮⏸'), 0, -12);
+          }
+        } else {
+          const techs = (window.TWD_CONFIG.TECHS || []).filter(t => !t.comingSoon && !t.demoLocked);
+          const hasRemaining = techs.some(t => !state.research.completed.has(t.id));
+          if (hasRemaining) {
+            const bob = Math.sin(Date.now() * 0.006) * 2.2;
+            ctx.fillStyle = '#fde047';
+            ctx.font = 'bold 10px sans-serif';
+            ctx.fillText('🔮!', 0, -13 + bob);
+          }
         }
       }
       ctx.restore();
@@ -750,6 +769,16 @@ window.TWDRenderer = (function () {
         : '#f8fafc';
       ctx.arc(c.x, c.y, c.isChild ? 2.2 : 3.2, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = 'rgba(0,0,0,0.75)'; ctx.lineWidth = 0.9; ctx.stroke();
+      // Визуальный груз в руках носильщика (бревно / кукуруза / копал)
+      if (c.carryType && (c.state === 'haul_to_depot' || c.state === 'haul_to_sawmill' || c.state === 'haul_to_copal' || c.state === 'haul_to_pyramid')) {
+        ctx.fillStyle = c.carryType === 'wood' ? '#b45309' : c.carryType === 'foodRaw' ? '#84cc16' : c.carryType === 'copal' ? '#f59e0b' : '#c084fc';
+        ctx.beginPath();
+        ctx.arc(c.x + 2.8, c.y - 2.6, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#1c1917';
+        ctx.lineWidth = 0.7;
+        ctx.stroke();
+      }
       if (isSleepOut) {
         ctx.fillStyle = '#bae6fd';
         ctx.font = 'bold 7.5px sans-serif';
@@ -830,7 +859,16 @@ window.TWDRenderer = (function () {
           ctx.translate(br.x, br.y);
           ctx.rotate((br.deg * Math.PI) / 180);
           const w = (br.rOut - br.rIn) + 6;
-          ctx.fillStyle = ok ? 'rgba(217, 119, 6, 0.72)' : 'rgba(239, 68, 68, 0.52)';
+          // Направляющая луча, к которому привязан мост
+          ctx.strokeStyle = ok ? 'rgba(253, 230, 138, 0.7)' : 'rgba(248, 113, 113, 0.6)';
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(-w / 2 - 12, 0);
+          ctx.lineTo(w / 2 + 12, 0);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = ok ? 'rgba(217, 119, 6, 0.75)' : 'rgba(239, 68, 68, 0.52)';
           ctx.fillRect(-w / 2, -6.5, w, 13);
           ctx.strokeStyle = ok ? '#fde68a' : '#f87171';
           ctx.lineWidth = 2;

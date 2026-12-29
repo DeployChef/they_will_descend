@@ -211,6 +211,24 @@ window.TWDNarrative = (function () {
       ]
     },
     {
+      id: 'sc_snake_healer',
+      priority: 92,
+      category: 'crisis',
+      anchor: 'sick',
+      manualOnly: true,
+      responseHours: 8,
+      title: '🐍 Укус змеи: нужна лечебница',
+      condition: () => false,
+      dialogue: [
+        { speaker: 'kana',   text: 'Вождь, в траве змея ужалила нашего паломника! Пока яд не смертелен, но без лечебницы он будет очень долго отлёживаться и не сможет работать.' },
+        { speaker: 'ixchel', text: 'Нужна Хижина Знахаря. Лекарь быстро поставит его на ноги — а когда придёт Эра ядовитых змей, без знахаря такие укусы станут смертельными!' }
+      ],
+      choices: [
+        { label: 'Построим Хижину Знахаря (24 ч)', desc: 'Квест: Хижина Знахаря · Успех: +8 Довольства и +4 Копала', questId: 'q_build_healer', morale: 2 },
+        { label: 'Пусть отлёживается сам', desc: '−3 Довольства · Без лекаря больной не работает очень долго', morale: -3 }
+      ]
+    },
+    {
       id: 'sc_crisis_raw_food',
       priority: 75,
       category: 'crisis',
@@ -473,8 +491,70 @@ window.TWDNarrative = (function () {
         triggerTotalHours: (state.totalHours || 0) + choice.followUp.delayHours
       });
     }
-    state.narrativeCooldownHours = (state.day <= 1) ? 2.0 : 4.5;
+    const haz = getHazardsCfg();
+    state.narrativeCooldownHours = (state.day <= 1) ? (haz.cooldownDay1 || 2.0) : (haz.cooldownDay2 || 4.5);
   }
+
+  function getSavedEventsCfg() {
+    try {
+      const raw = JSON.parse(localStorage.getItem('twd_events_cfg') || 'null');
+      return (raw && typeof raw === 'object') ? raw : null;
+    } catch (_) { return null; }
+  }
+
+  function getHazardsCfg() {
+    const saved = getSavedEventsCfg();
+    return {
+      snakeFirstNight: true,
+      snakeFirstNightMax: 1,
+      snakeSickHours: 5,
+      cooldownDay1: 2.0,
+      cooldownDay2: 4.5,
+      ...((saved && saved.hazards) || {})
+    };
+  }
+
+  function applySavedEventOverrides() {
+    const saved = getSavedEventsCfg();
+    if (!saved) return;
+    if (saved.questOverrides) {
+      for (const [qid, ov] of Object.entries(saved.questOverrides)) {
+        if (!QUEST_DEFS[qid]) continue;
+        if (ov.title != null) QUEST_DEFS[qid].title = ov.title;
+        if (ov.durationHours != null) QUEST_DEFS[qid].durationHours = Number(ov.durationHours);
+        if (ov.goalText != null) QUEST_DEFS[qid].goalText = ov.goalText;
+      }
+    }
+    if (saved.sceneOverrides) {
+      for (const sc of SCENES) {
+        const ov = saved.sceneOverrides[sc.id];
+        if (!ov) continue;
+        if (ov.title != null) sc.title = ov.title;
+        if (ov.category != null) sc.category = ov.category;
+        if (ov.priority != null) sc.priority = Number(ov.priority);
+        if (ov.anchor != null) sc.anchor = ov.anchor;
+        if (ov.responseHours != null) sc.responseHours = Number(ov.responseHours);
+        if (ov.forceOpenOnExpire != null) sc.forceOpenOnExpire = Boolean(ov.forceOpenOnExpire);
+        if (Array.isArray(ov.dialogue)) sc.dialogue = ov.dialogue;
+        if (Array.isArray(ov.choices)) sc.choices = ov.choices;
+        if (ov.triggerDay != null) {
+          const td = Number(ov.triggerDay), th = Number(ov.triggerHour || 8);
+          sc.condition = (s) => (s.day > td) || (s.day === td && s.hour >= th);
+        }
+      }
+    }
+    if (Array.isArray(saved.customScenes)) {
+      for (const cs of saved.customScenes) {
+        if (SCENES.some(x => x.id === cs.id)) continue;
+        const td = Number(cs.triggerDay || 2), th = Number(cs.triggerHour || 10);
+        SCENES.push({
+          ...cs,
+          condition: (s) => (s.day > td) || (s.day === td && s.hour >= th)
+        });
+      }
+    }
+  }
+  applySavedEventOverrides();
 
   function makeDialogueEvent(sc) {
     // Важные сюжетные и Законы Скрижали — по истечении таймера открывают диалог ФОРСОМ; кризисы/последствия — автоматом выбирают негативный исход!
@@ -583,6 +663,19 @@ window.TWDNarrative = (function () {
     }
   }
 
+  function triggerSceneById(state, sceneId, extraFields, S) {
+    const seen = state.triggeredScenes || (state.triggeredScenes = new Set());
+    if (seen.has(sceneId)) return false;
+    const sc = SCENES.find(x => x.id === sceneId);
+    if (!sc) return false;
+    seen.add(sc.id);
+    const ev = makeDialogueEvent(sc);
+    if (extraFields && typeof extraFields === 'object') Object.assign(ev, extraFields);
+    state.activeEvent = ev;
+    if (S && S.addLog) S.addLog(state, `❗ Новое событие: «${sc.title}» — кликни по знаку ! на карте.`, 'warn');
+    return true;
+  }
+
   function triggerNextSceneDebug(state, S) {
     const seen = state.triggeredScenes || (state.triggeredScenes = new Set());
     const next = SCENES.find(sc => !seen.has(sc.id));
@@ -608,5 +701,5 @@ window.TWDNarrative = (function () {
     });
   }
 
-  return { SPEAKERS, QUEST_DEFS, SCENES, startQuest, applySceneChoice, stepNarrative, triggerNextSceneDebug, getActiveQuestsView };
+  return { SPEAKERS, QUEST_DEFS, SCENES, getHazardsCfg, startQuest, applySceneChoice, stepNarrative, triggerSceneById, triggerNextSceneDebug, getActiveQuestsView };
 })();
