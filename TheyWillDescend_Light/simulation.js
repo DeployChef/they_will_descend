@@ -1970,7 +1970,7 @@ window.TWDSim = (function () {
           const loc = M.getPointBeltAndRow(pile.x, pile.y);
           const cool = !loc || M.isCellCooled(loc.b, loc.colIdx, loc.rowIdx, state);
           const gatherMult = hasTech(state, 'tech_faster_gathering') ? 1.35 : 1.0;
-          const rate = (cool ? 1.0 : 0.55) * 0.95 * gatherMult * dtHours;
+          const rate = (cool ? 1.0 : 0.55) * 1.85 * gatherMult * dtHours;
           if (pile.type === 'crystal') {
             pile.amount -= dtHours * 0.45 * gatherMult;
             if (pile.amount <= 0) {

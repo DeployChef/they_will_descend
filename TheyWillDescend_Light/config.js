@@ -112,8 +112,8 @@ window.TWD_CONFIG = {
   ALTAR_TRIP_COOLDOWN_HOURS: 0.5,
   SAWMILL_CARRY_AMOUNT: 5,
   SAWMILL_CHOP_HOURS: 1.1,
-  PILE_CARRY_AMOUNT: 4,          // Охапка валежника/маиса, которую сборщик несёт в ближайший склад
-  FARM_CARRY_AMOUNT: 4,          // Партия кукурузы, которую фермер несёт с полей в ближайший склад
+  PILE_CARRY_AMOUNT: 2,          // Охапка валежника/маиса (2 ед. — частые живые ходки на склад)
+  FARM_CARRY_AMOUNT: 2,          // Партия кукурузы (2 ед. — частые ходки с полей на склад)
   COPAL_CARRY_AMOUNT: 3,
   COPAL_HARVEST_HOURS: 1.4,
   SAWMILL_RADIUS: 96,
@@ -868,7 +868,7 @@ window.TWD_CONFIG = {
 // Подхватываем кастомные размеры зданий из редактора сетки (grid_lab.html -> localStorage.twd_map_cfg.buildingSizes)
 try {
   const _savedCfg = JSON.parse(localStorage.getItem('twd_map_cfg') || 'null');
-  if (_savedCfg && _savedCfg.schemaVer === 3 && Array.isArray(_savedCfg.editorCounts) && _savedCfg.buildingSizes && typeof _savedCfg.buildingSizes === 'object') {
+  if (_savedCfg && _savedCfg.schemaVer === 4 && Array.isArray(_savedCfg.editorCounts) && _savedCfg.buildingSizes && typeof _savedCfg.buildingSizes === 'object') {
     for (const [bId, pair] of Object.entries(_savedCfg.buildingSizes)) {
       if (window.TWD_CONFIG.BUILDINGS[bId] && Array.isArray(pair) && pair.length === 2) {
         const w = Math.max(1, Math.min(8, Math.round(Number(pair[0]) || 1)));

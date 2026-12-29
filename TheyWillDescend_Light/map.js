@@ -714,6 +714,25 @@ window.TWDMap = (function () {
     addPileShape(3, 0.60, 0, [[0,0],[1,0],[0,1],[1,1]], 'wood');
     addPileShape(4, 0.50, 0, [[0,0],[1,0],[2,0],[1,1]], 'wood');
     addPileShape(1, 0.44, 2, [[0,0],[1,0]], 'wood');
+    // +5 дополнительных 1×1 секций к стартовому завалу под Пирамидой (итого 13 секций, ~117 дерева)
+    {
+      const cnt1 = counts[0], r1Max = rows[0] - 1;
+      const cBase = Math.round(cnt1 * 0.44) % cnt1;
+      const mw1 = Math.max(1, Math.round(cnt1 / 18));
+      const extraSouthWood = [
+        [-1, r1Max], [-1, Math.max(0, r1Max - 1)],
+        [2 * mw1, r1Max], [2 * mw1, Math.max(0, r1Max - 1)],
+        [mw1, Math.max(0, r1Max - 2)]
+      ];
+      for (const [dc, r] of extraSouthWood) {
+        const col = (cBase + dc + cnt1) % cnt1;
+        const k = `1:${col}:${r}`;
+        if (!blocked.has(k)) {
+          blocked.add(k);
+          piles.push({ beltId: 1, col, row: r, w: 1, h: 1, type: 'wood' });
+        }
+      }
+    }
     addPileShape(2, 0.94, 1, [[0,0],[0,1]], 'wood');
     addPileShape(3, 0.14, 2, [[0,0],[1,0]], 'wood');
     addPileShape(4, 0.13, 1, [[0,0],[1,0]], 'wood');
@@ -730,7 +749,7 @@ window.TWDMap = (function () {
   function getSavedEditorMap() {
     try {
       const saved = JSON.parse(localStorage.getItem('twd_map_cfg') || 'null');
-      if (saved && saved.schemaVer === 3 && saved.editor && typeof saved.editor === 'object') {
+      if (saved && saved.schemaVer === 4 && saved.editor && typeof saved.editor === 'object') {
         const curC = BELTS.map(b => b.count).join(',');
         const curR = BELTS.map(b => b.rows).join(',');
         const edC = Array.isArray(saved.editorCounts) ? saved.editorCounts.join(',') : '';
@@ -1228,7 +1247,7 @@ window.TWDMap = (function () {
         // Сортируем секции от центра кластера к краям — при сборе .pop() всегда будет откусывать крайнюю секцию!
         cells.sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy));
         const dFact = Math.max(1, (BELTS[0].rows / 3) * (BELTS[0].count / 18));
-        const unitWeight = (item.type === 'foodRaw' ? 22 : 34) / dFact;
+        const unitWeight = (item.type === 'foodRaw' ? 22 : 36) / dFact;
         const amt = Math.max(24, Math.round(unitWeight * cells.length));
         const maxW = Math.min(8, Math.max(3, Math.round(cells.length / Math.sqrt(dFact)) + 1));
         out.push({

@@ -906,7 +906,26 @@
       addPileShape(3, 0.60, 0, [[0,0],[1,0],[0,1],[1,1]], 'wood'); // П3: на южном острове прямо у края рощи
       addPileShape(4, 0.50, 0, [[0,0],[1,0],[2,0],[1,1]], 'wood'); // П4: у опушки дальнего перелеска
       // Мелкие россыпи сухостоя (1–2 кусочка) рядом с рощами и в карманах
-      addPileShape(1, 0.44, 2, [[0,0],[1,0]], 'wood');             // П1: пара поваленных стволов у южной рощи
+      addPileShape(1, 0.44, 2, [[0,0],[1,0]], 'wood');             // П1: стартовый завал под Пирамидой
+      // +5 дополнительных 1×1 секций к стартовому завалу под Пирамидой
+      {
+        const cnt1 = counts[0], r1Max = rows[0] - 1;
+        const cBase = Math.round(cnt1 * 0.44) % cnt1;
+        const mw1 = Math.max(1, Math.round(cnt1 / 18));
+        const extraSouthWood = [
+          [-1, r1Max], [-1, Math.max(0, r1Max - 1)],
+          [2 * mw1, r1Max], [2 * mw1, Math.max(0, r1Max - 1)],
+          [mw1, Math.max(0, r1Max - 2)]
+        ];
+        for (const [dc, r] of extraSouthWood) {
+          const col = (cBase + dc + cnt1) % cnt1;
+          const k = `1:${col}:${r}`;
+          if (!blocked.has(k)) {
+            blocked.add(k);
+            piles.push({ beltId: 1, col, row: r, w: 1, h: 1, type: 'wood' });
+          }
+        }
+      }
       addPileShape(2, 0.94, 1, [[0,0],[0,1]], 'wood');             // П2: мелкий сухостой у северной рощи
       addPileShape(3, 0.14, 2, [[0,0],[1,0]], 'wood');             // П3: мелкий сухостой у восточного леса
       addPileShape(4, 0.13, 1, [[0,0],[1,0]], 'wood');             // П4: мелкий сухостой за северным перелеском
@@ -1892,7 +1911,7 @@
     function persistConfig() {
       try {
         localStorage.setItem('twd_map_cfg', JSON.stringify({
-          schemaVer: 3,
+          schemaVer: 4,
           layout: state.layout,
           counts: state.counts,
           rows: state.rows,
@@ -1958,7 +1977,7 @@
     function loadInitialConfig() {
       try {
         const saved = JSON.parse(localStorage.getItem('twd_map_cfg') || 'null');
-        if (saved && saved.schemaVer === 3 && Array.isArray(saved.rows) && saved.rows.length === 4 && Array.isArray(saved.editorCounts)) {
+        if (saved && saved.schemaVer === 4 && Array.isArray(saved.rows) && saved.rows.length === 4 && Array.isArray(saved.editorCounts)) {
           if (saved.layout === 'glyph' || saved.layout === 'even') state.layout = saved.layout;
           if (Array.isArray(saved.counts) && saved.counts.length === 4) state.counts = saved.counts.map(Number);
           state.rows = saved.rows.map(Number);
