@@ -1326,11 +1326,13 @@ window.TWDSim = (function () {
       addLog(state, '🌽 Пайки кончились! Люди едят сырую кукурузу (1:1) — изучи «Каменный очаг» и построй Кухню, чтобы удвоить еду!', 'warn');
     }
 
-    // 5. Довольство
+    // 5. Довольство (охват бань пропорционален вместимости: 1 баня = 10 чел., рабочие не нужны)
     const housingCap = getHousingCapacity(state);
     const housingRatio = state.citizens.length > 0 ? Math.min(1, housingCap / state.citizens.length) : 1;
-    const hasBath = state.buildings.some(b => b.typeId === 'bathhouse' && !b.onFire && b.workers > 0 && isBuildingWatered(b, state));
-    let targetMorale = 30 + fedRatio * 35 + housingRatio * 25 + (hasBath ? C.BUILDINGS.bathhouse.moraleBonus : 0) + (hasTech(state, 'tech_stone_houses') ? 6 : 0) - (eatingRaw ? 6 : 0);
+    const bathCapPer = C.BUILDINGS.bathhouse.bathCapacity || 10;
+    const totalBathCap = state.buildings.filter(b => b.typeId === 'bathhouse' && !b.constructing && !b.onFire && isBuildingWatered(b, state)).length * bathCapPer;
+    const bathRatio = state.citizens.length > 0 ? Math.min(1, totalBathCap / state.citizens.length) : 0;
+    let targetMorale = 30 + fedRatio * 35 + housingRatio * 25 + bathRatio * C.BUILDINGS.bathhouse.moraleBonus + (hasTech(state, 'tech_stone_houses') ? 6 : 0) - (eatingRaw ? 6 : 0);
     if (era.cataclysm === 'heatwave' && wrathFactor > 1.0) targetMorale -= 10;
     if (state.favor <= 0.01) targetMorale -= 15;
     targetMorale = Math.max(0, Math.min(100, targetMorale));
@@ -1504,15 +1506,20 @@ window.TWDSim = (function () {
         if (c.hungerDays >= C.STARVATION_DAYS_TO_DIE) { removeCitizen(state, c, 'hunger'); addLog(state, 'Житель умер от голода!', 'danger'); continue; }
       } else c.hungerDays = Math.max(0, c.hungerDays - dtDays * 2);
 
+      // Баф остужения после Бани (−55% скорости перегрева на 16 ч)
+      if (c.bathBuffHours > 0) c.bathBuffHours = Math.max(0, c.bathBuffHours - dtHours);
+      if (phase !== 'rest' && c.bathBuildingId) c.bathBuildingId = null;
+
       // Перегрев на раскалённой земле (вместо запрета стройки)
       if (!c.isChild && !c.sleepingInside && c.sickTimer <= 0) {
         const cLoc = M.getPointBeltAndRow(c.x, c.y);
         const onHotGround = cLoc && !M.isCellCooled(cLoc.b, cLoc.colIdx, cLoc.rowIdx, state);
         if (onHotGround) {
           const heatLawGain = (state.chronicleFlags && state.chronicleFlags.forcedHeatWork) ? 1.25 : (state.chronicleFlags && state.chronicleFlags.carefulHeat) ? 0.7 : 1.0;
+          const bathCoolMult = (c.bathBuffHours > 0) ? 0.45 : 1.0;
           const isTransit = (c.state === 'walk' || c.state === 'idle' || c.state === 'carry');
           const actMult = isTransit ? (C.OVERHEAT_WALK_MULT || 0.42) : (c.state === 'build' ? 1.45 : 1.0);
-          c.heatExposure = (c.heatExposure || 0) + (C.OVERHEAT_GAIN_PER_HOUR || 24) * actMult * heatLawGain * dtHours;
+          c.heatExposure = (c.heatExposure || 0) + (C.OVERHEAT_GAIN_PER_HOUR || 24) * actMult * heatLawGain * bathCoolMult * dtHours;
           if (c.heatExposure >= 100) {
             c.heatExposure = 0;
             c.sickTimer = C.OVERHEAT_BURN_SICK_HOURS || 6;
@@ -1716,20 +1723,37 @@ window.TWDSim = (function () {
           }
         }
         c.state = 'rest';
+        // Посещение Бани во время отдыха (18:00–21:00) с учётом вместимости (не на всех людей!)
+        if (activeBaths.length > 0 && !c.isChild) {
+          const bathCap = (C.BUILDINGS.bathhouse && C.BUILDINGS.bathhouse.bathCapacity) || 10;
+          let myBath = c.bathBuildingId ? activeBaths.find(x => x.id === c.bathBuildingId) : null;
+          if (!myBath && !(c.bathBuffHours > 12)) {
+            let bestBath = null, bestD = Infinity;
+            for (const bth of activeBaths) {
+              const cnt = state.citizens.filter(x => x.bathBuildingId === bth.id).length;
+              if (cnt >= bathCap) continue;
+              const d = Math.hypot(bth.x - c.x, bth.y - c.y);
+              if (d < bestD) { bestD = d; bestBath = bth; }
+            }
+            if (bestBath) { c.bathBuildingId = bestBath.id; myBath = bestBath; }
+          }
+          if (myBath) {
+            if (moveCitizenToward(c, myBath.x + Math.sin(i * 1.7) * 6, myBath.y + Math.cos(i * 1.7) * 6, dt, state, myBath.id)) {
+              c.heatExposure = Math.max(0, (c.heatExposure || 0) - 45 * dtHours);
+              c.bathBuffHours = (C.BUILDINGS.bathhouse && C.BUILDINGS.bathhouse.bathCoolBuffHours) || 16;
+            }
+            continue;
+          }
+        }
         c.workTimer -= dt;
         if (c.workTimer <= 0) {
           c.workTimer = 2.5 + Math.random() * 3.5;
           let rawT;
-          if (activeBaths.length > 0 && Math.random() < 0.42) {
-            const bath = activeBaths[Math.floor(Math.random() * activeBaths.length)];
-            rawT = { x: bath.x + (Math.random() - 0.5) * 18, y: bath.y + (Math.random() - 0.5) * 18 };
+          const home = c.homeBuildingId ? state.buildings.find(b => b.id === c.homeBuildingId) : null;
+          if (home && Math.random() < 0.45) {
+            rawT = { x: home.x + (Math.random() - 0.5) * 16, y: home.y + (Math.random() - 0.5) * 16 };
           } else {
-            const home = c.homeBuildingId ? state.buildings.find(b => b.id === c.homeBuildingId) : null;
-            if (home && Math.random() < 0.4) {
-              rawT = { x: home.x + (Math.random() - 0.5) * 16, y: home.y + (Math.random() - 0.5) * 16 };
-            } else {
-              rawT = M.polar(56 + Math.random() * 28, Math.random() * 360);
-            }
+            rawT = M.polar(56 + Math.random() * 28, Math.random() * 360);
           }
           const fp = M.findFreePointNear(state, rawT.x, rawT.y);
           c.tx = fp.x; c.ty = fp.y;
@@ -1990,7 +2014,15 @@ window.TWDSim = (function () {
       if (c.targetPileId) {
         const pile = state.piles.find(p => p.id === c.targetPileId);
         if (!pile) { c.targetPileId = null; c.state = 'idle'; continue; }
-        if (moveCitizenToward(c, pile.x, pile.y, dt, state)) {
+        let gx = pile.x, gy = pile.y;
+        if (pile.type === 'wood') {
+          if (!pile._approachPt || pile._approachNavVer !== state.navVersion) {
+            pile._approachPt = M.findFreePointNear(state, pile.x, pile.y);
+            pile._approachNavVer = state.navVersion;
+          }
+          gx = pile._approachPt.x; gy = pile._approachPt.y;
+        }
+        if (moveCitizenToward(c, gx, gy, dt, state)) {
           const loc = M.getPointBeltAndRow(pile.x, pile.y);
           const cool = !loc || M.isCellCooled(loc.b, loc.colIdx, loc.rowIdx, state);
           const gatherMult = hasTech(state, 'tech_faster_gathering') ? 1.35 : 1.0;
@@ -2078,6 +2110,13 @@ window.TWDSim = (function () {
     const capacity = (b.constructing || b.onFire) ? 0 : (bedsArr[Math.min(activeWorkers, bedsArr.length - 1)] || 0);
     const patientsCount = state.citizens.filter(c => c.healerBuildingId === b.id && c.sickTimer > 0).length;
     return { activeWorkers, capacity, patientsCount };
+  }
+
+  function getBathhouseStatus(b, state) {
+    const cap = (window.TWD_CONFIG.BUILDINGS.bathhouse && window.TWD_CONFIG.BUILDINGS.bathhouse.bathCapacity) || 10;
+    const visitors = state.citizens.filter(c => c.bathBuildingId === b.id).length;
+    const totalBaths = state.buildings.filter(x => x.typeId === 'bathhouse' && !x.constructing && !x.onFire && isBuildingWatered(x, state)).length;
+    return { visitors, capacity: cap, totalCapacity: totalBaths * cap };
   }
 
   function getLogisticsEstimate(b, state) {
@@ -2183,7 +2222,7 @@ window.TWDSim = (function () {
     getCrystalColor, getWheelInfo, setWheelTarget,
     getShieldNetworkStatus, getShieldEnergyCost, isPointShielded, setShieldActive, promotePendingStory, applyChronicleChoice, getActiveEventWorldPos, step,
     getCurrentEra, getNextEraInfo, getDayPhase, isWorkHours, isNight, getBuildingHousing, getHousingCapacity, getAdults, getFreeAdults,
-    isBuildingWatered, getBuildingTempInfo, isBuildingTooHot, findNearestStorage, getFarmFieldsStatus, getSawmillStatus, getCopalCollectorStatus, getHealerStatus, getLogisticsEstimate,
+    isBuildingWatered, getBuildingTempInfo, isBuildingTooHot, findNearestStorage, getFarmFieldsStatus, getSawmillStatus, getCopalCollectorStatus, getHealerStatus, getBathhouseStatus, getLogisticsEstimate,
     getStorageCaps, getFreeStorage, demolishBuilding,
     canAfford, tryBuild, changeWorkers, changePileWorkers,
     performHumanSacrifice, useCrystalInPyramid, addLog,

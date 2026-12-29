@@ -677,6 +677,12 @@ window.TWDRenderer = (function () {
         ctx.font = 'bold 8.5px monospace';
         ctx.fillText(`🩹${hs.patientsCount}/${hs.capacity}`, 0, -12);
       }
+      else if (b.typeId === 'bathhouse') {
+        const bs = S.getBathhouseStatus ? S.getBathhouseStatus(b, state) : { visitors: 0, capacity: 10 };
+        ctx.fillStyle = bs.visitors > 0 ? '#7dd3fc' : '#93c5fd';
+        ctx.font = 'bold 8.5px monospace';
+        ctx.fillText(`♨️${bs.visitors}/${bs.capacity}`, 0, -12);
+      }
       else if (b.typeId === 'altar') { ctx.font = '10px sans-serif'; ctx.fillText(b.altarResource === 'wood' ? '🪵' : b.altarResource === 'foodRaw' ? '🌽' : '🟡', 0, -12); }
       else if (b.typeId === 'depot') {
         const dIco = { wood: '🪵', copal: '🟡', foodRaw: '🌽', rations: '🍞' }[b.depotResource || 'wood'] || '🪵';
@@ -888,7 +894,13 @@ window.TWDRenderer = (function () {
           ctx.strokeStyle = !ok ? '#ef4444' : def.isDeleteStream ? '#f87171' : check.dryHint ? '#fbbf24' : '#38bdf8';
           ctx.lineWidth = 6; ctx.lineCap = 'round';
           ctx.beginPath(); ctx.moveTo(check.seg.p1.x, check.seg.p1.y); ctx.lineTo(check.seg.p2.x, check.seg.p2.y); ctx.stroke();
-          if (check.dryHint && ok) {
+          if (!ok && check.reason) {
+            ctx.save(); ctx.translate(check.seg.x, check.seg.y);
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.92)'; ctx.fillRect(-145, -24, 290, 17);
+            ctx.fillStyle = '#fca5a5'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText(check.reason, 0, -12);
+            ctx.restore();
+          } else if (check.dryHint && ok) {
             ctx.save(); ctx.translate(check.seg.x, check.seg.y);
             ctx.fillStyle = 'rgba(15, 23, 42, 0.92)'; ctx.fillRect(-132, -24, 264, 17);
             ctx.fillStyle = '#fde68a'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center';

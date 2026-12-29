@@ -201,8 +201,8 @@ window.TWD_CONFIG = {
       maxWorkers: 3, housing: 0, needsWater: false, buildable: true,
       requiredTech: 'tech_forestry',
       prodPerWorkerHour: 2.6,
-      spanW: 5, spanH: 4, color: '#7c5e3c',
-      desc: 'Ставится рядом с лесным массивом (3×2). Прорубает просеки и освобождает место под город.'
+      spanW: 4, spanH: 4, color: '#7c5e3c',
+      desc: 'Ставится рядом с лесным массивом (4×4). Прорубает просеки и освобождает место под город.'
     },
     copal_collector: {
       id: 'copal_collector', name: 'Сборщик копала', short: 'Смола',
@@ -231,16 +231,16 @@ window.TWD_CONFIG = {
       maxWorkers: 5, housing: 0, needsWater: false, buildable: true,
       requiredTech: 'tech_agriculture',
       prodPerWorkerHour: 2.2,
-      spanW: 6, spanH: 4, color: '#4d9a3e',
-      desc: 'Центр земледелия (до 5 рабочих · 3×2). Работает за счёт орошённых Полей маиса в радиусе: 1 поле = 1 рабочий!'
+      spanW: 4, spanH: 3, color: '#4d9a3e',
+      desc: 'Центр земледелия (до 5 рабочих · 4×3). Работает за счёт орошённых Полей маиса (2×2) в радиусе: 1 поле = 1 рабочий!'
     },
     field: {
       id: 'field', name: 'Поле маиса', short: 'Поле',
-      cost: { wood: 1, copal: 0, energy: 0 },
+      cost: { wood: 2, copal: 0, energy: 0 },
       maxWorkers: 0, housing: 0, needsWater: true, buildable: true, isField: true,
       requiredTech: 'tech_agriculture',
-      spanW: 1, spanH: 1, color: '#65a30d',
-      desc: 'Клетка посевов (1×1). Кладётся на орошённую землю в радиусе Фермы (можно вести с зажатой ЛКМ).'
+      spanW: 2, spanH: 2, color: '#65a30d',
+      desc: 'Участок посевов (2×2). Кладётся на орошённую землю в радиусе Фермы.'
     },
     kitchen: {
       id: 'kitchen', name: 'Кухня', short: 'Кухня',
@@ -255,11 +255,12 @@ window.TWD_CONFIG = {
     bathhouse: {
       id: 'bathhouse', name: 'Баня', short: 'Баня',
       cost: { wood: 16, copal: 0, energy: 0 },
-      maxWorkers: 2, housing: 0, needsWater: true, buildable: true,
+      maxWorkers: 0, housing: 0, bathCapacity: 10, bathCoolBuffHours: 16,
+      needsWater: true, buildable: true,
       requiredTech: 'tech_bathhouse',
       moraleBonus: 18,
       spanW: 4, spanH: 4, color: '#2d9cdb',
-      desc: 'Отдых и развлечение: поднимает Довольство живых (3×2). Требует воду!'
+      desc: 'Общественная баня (без рабочих · до 10 чел.). Вечером жители сами приходят остудиться, сбрасывают жар и получают баф (−55% перегрева) + Довольство. Требует воду!'
     },
     shaman_hut: {
       id: 'shaman_hut', name: 'Дом Шамана', short: 'Шаман',
@@ -868,7 +869,7 @@ window.TWD_CONFIG = {
 // Подхватываем кастомные размеры зданий из редактора сетки (grid_lab.html -> localStorage.twd_map_cfg.buildingSizes)
 try {
   const _savedCfg = JSON.parse(localStorage.getItem('twd_map_cfg') || 'null');
-  if (_savedCfg && _savedCfg.schemaVer === 4 && Array.isArray(_savedCfg.editorCounts) && _savedCfg.buildingSizes && typeof _savedCfg.buildingSizes === 'object') {
+  if (_savedCfg && _savedCfg.schemaVer === 6 && Array.isArray(_savedCfg.editorCounts) && _savedCfg.buildingSizes && typeof _savedCfg.buildingSizes === 'object') {
     for (const [bId, pair] of Object.entries(_savedCfg.buildingSizes)) {
       if (window.TWD_CONFIG.BUILDINGS[bId] && Array.isArray(pair) && pair.length === 2) {
         const w = Math.max(1, Math.min(8, Math.round(Number(pair[0]) || 1)));

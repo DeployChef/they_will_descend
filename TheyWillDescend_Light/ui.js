@@ -8,7 +8,7 @@
     let layout = 'even', counts = [36, 60, 84, 108], rows = [6, 6, 8, 8], savedObj = {};
     try {
       const saved = JSON.parse(localStorage.getItem('twd_map_cfg') || 'null');
-      if (saved && saved.schemaVer === 4 && typeof saved === 'object' && Array.isArray(saved.editorCounts)) {
+      if (saved && saved.schemaVer === 6 && typeof saved === 'object' && Array.isArray(saved.editorCounts)) {
         savedObj = saved;
         if (saved.layout === 'glyph' || saved.layout === 'even') layout = saved.layout;
         if (Array.isArray(saved.counts) && saved.counts.length === 4) counts = saved.counts.map(Number);
@@ -414,6 +414,11 @@
       }
 
       let warehouseHtml = '';
+      if (b.typeId === 'bathhouse' && !b.constructing && S.getBathhouseStatus) {
+        const bs = S.getBathhouseStatus(b, state);
+        const vEl = document.getElementById('insp-bh-vis'); if (vEl) vEl.textContent = `${bs.visitors} / ${bs.capacity}`;
+        const covEl = document.getElementById('insp-bh-cov'); if (covEl) covEl.textContent = `${Math.min(state.citizens.length, bs.totalCapacity)} / ${state.citizens.length}`;
+      }
       if (b.typeId === 'warehouse') {
         const caps = S.getStorageCaps(state);
         warehouseHtml = `
@@ -503,6 +508,13 @@
           const hasCopal = state.res.copal >= 0.2;
           return `<div class="insp-section">
             <div class="insp-label">🩹 Пациенты: <b id="insp-hh-beds">${hs.patientsCount} / ${hs.capacity}</b> коек · ${hasCopal ? '<span style="color:#6ee7b7">Копал (×3.0)</span>' : '<span style="color:#fde68a">Без Копала (×1.6)</span>'}</div>
+          </div>`;
+        })() : ''}
+        ${(!b.constructing && b.typeId === 'bathhouse') ? (() => {
+          const bs = S.getBathhouseStatus ? S.getBathhouseStatus(b, state) : { visitors: 0, capacity: 10, totalCapacity: 10 };
+          return `<div class="insp-section">
+            <div class="insp-label">♨️ Сейчас отдыхают: <b id="insp-bh-vis">${bs.visitors} / ${bs.capacity}</b> чел.</div>
+            <div class="insp-desc">Охват всех бань: <b id="insp-bh-cov">${Math.min(state.citizens.length, bs.totalCapacity)} / ${state.citizens.length}</b> чел. · Вечером (18:00–21:00) снимает жар и даёт баф <b>−55% перегрева</b> на 16 ч.</div>
           </div>`;
         })() : ''}
         ${(!b.constructing && (b.typeId === 'sawmill' || b.typeId === 'copal_collector' || b.typeId === 'altar')) ? (() => {
@@ -758,6 +770,11 @@
         const flEl = document.getElementById('insp-fm-fields'); if (flEl) flEl.textContent = `${fs.watered} / ${fs.total}`;
         const efEl = document.getElementById('insp-fm-eff'); if (efEl) efEl.textContent = Math.min(b.workers, fs.watered);
         const emEl = document.getElementById('insp-fm-empty'); if (emEl) emEl.classList.toggle('hidden', fs.watered > 0);
+      }
+      if (b.typeId === 'bathhouse' && !b.constructing && S.getBathhouseStatus) {
+        const bs = S.getBathhouseStatus(b, state);
+        const vEl = document.getElementById('insp-bh-vis'); if (vEl) vEl.textContent = `${bs.visitors} / ${bs.capacity}`;
+        const covEl = document.getElementById('insp-bh-cov'); if (covEl) covEl.textContent = `${Math.min(state.citizens.length, bs.totalCapacity)} / ${state.citizens.length}`;
       }
       if (b.typeId === 'warehouse') {
         const whEl = document.getElementById('insp-wh-caps');

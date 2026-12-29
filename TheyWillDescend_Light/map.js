@@ -450,16 +450,21 @@ window.TWDMap = (function () {
     return null;
   }
 
-  // Геометрия дугового здания (spanW × spanH ячеек)
+  // Геометрия дугового здания (spanW × spanH ячеек) с аккуратными улочками под ручьи и дороги
   function getBuildingGeometry(beltId, colStart, rowStart, spanW, spanH) {
     const b = BELTS[beltId - 1];
-    const rIn = b.rIn + rowStart * b.rowH + 1.0;
-    const rOut = b.rIn + (rowStart + spanH) * b.rowH - 1.0;
+    const padR = spanH >= 2 ? 2.4 : 1.4;
+    const rIn = b.rIn + rowStart * b.rowH + padR;
+    const rOut = b.rIn + (rowStart + spanH) * b.rowH - padR;
     const midR = (rIn + rOut) / 2;
     const ang0 = getCellAngles(b, colStart, midR);
     const ang1 = getCellAngles(b, (colStart + spanW - 1) % b.count, midR);
-    const a0 = ang0.a0 + 0.5;
-    let a1 = ang1.a1 - 0.5;
+    const padArcPx = spanW >= 2 ? 2.6 : 1.5;
+    let rawSpanDeg = ang1.a1 - ang0.a0;
+    if (rawSpanDeg < 0) rawSpanDeg += 360;
+    const padDeg = Math.min(radToDeg(padArcPx / Math.max(20, midR)), rawSpanDeg * 0.24);
+    const a0 = ang0.a0 + padDeg;
+    let a1 = ang1.a1 - padDeg;
     if (a1 < a0) a1 += 360;
     const midDeg = (a0 + a1) / 2;
     const center = polar(midR, midDeg);
@@ -749,7 +754,7 @@ window.TWDMap = (function () {
   function getSavedEditorMap() {
     try {
       const saved = JSON.parse(localStorage.getItem('twd_map_cfg') || 'null');
-      if (saved && saved.schemaVer === 4 && saved.editor && typeof saved.editor === 'object') {
+      if (saved && saved.schemaVer === 6 && saved.editor && typeof saved.editor === 'object') {
         const curC = BELTS.map(b => b.count).join(',');
         const curR = BELTS.map(b => b.rows).join(',');
         const edC = Array.isArray(saved.editorCounts) ? saved.editorCounts.join(',') : '';
@@ -1011,8 +1016,35 @@ window.TWDMap = (function () {
       if (def.isDeleteStream && !state.builtSegs.has(seg.key) && !state.buildingSegs.has(seg.key)) {
         return { ok: false, seg, reason: 'Здесь нет ручья' };
       }
-      // Запрет тянуть ручей сквозь центр уже стоящего 2×1 / 2×2 здания
+      // Запрет тянуть ручей сквозь центр уже стоящего 2×1 / 2×2 здания, сквозь лес или Сейбу
       if (def.isStream) {
+        if (state.forestCells && state.forestCells.size > 0) {
+          const colLeft = (seg.rayIdx - 1 + seg.b.count) % seg.b.count;
+          const colRight = seg.rayIdx;
+          const hasLeft = state.forestCells.has(keyCell(seg.b.id, colLeft, seg.rowIdx));
+          const hasRight = state.forestCells.has(keyCell(seg.b.id, colRight, seg.rowIdx));
+          if (hasLeft && hasRight) {
+            return { ok: false, seg, reason: 'Мешает лес — сначала выруби просеку Лесопилкой' };
+          }
+        }
+        const blockedRects = [
+          ...(state.ceibas || []).map(x => ({ geom: x.geom, msg: 'Мешает древняя Сейба' })),
+          ...(state.pedestals || []).map(x => ({ geom: x.geom, msg: 'Мешает Священный постамент' })),
+          ...(state.sockets || []).map(x => ({ geom: x.geom, msg: 'Мешает пьедестал Защитного голема' })),
+          ...(state.ruins || []).map(x => ({ geom: x.geom, msg: 'Мешают Руины Предтеч' })),
+          ...(state.obsidianNodes || []).map(x => ({ geom: x.geom, msg: 'Мешают залежи обсидиана' })),
+          ...(state.fumaroles || []).map(x => ({ geom: x.geom, msg: 'Мешает Серный разлом' }))
+        ];
+        for (const item of blockedRects) {
+          if (!item.geom || item.geom.beltId !== seg.b.id) continue;
+          const g = item.geom;
+          if (seg.rowIdx < g.rowStart || seg.rowIdx >= g.rowStart + (g.spanH || 1)) continue;
+          for (let dc = 1; dc < (g.spanW || 1); dc++) {
+            if (((g.colStart + dc) % seg.b.count) === seg.rayIdx) {
+              return { ok: false, seg, reason: item.msg };
+            }
+          }
+        }
         for (const other of state.buildings) {
           if (!other.geom || other.beltId !== seg.b.id || (other.geom.spanW || 1) < 2) continue;
           const g = other.geom;
@@ -1123,10 +1155,48 @@ window.TWDMap = (function () {
         }
       }
     }
+    if (state.pedestals) {
+      for (const ped of state.pedestals) {
+        if (!ped.geom) continue;
+        for (const ck of geom.cellKeys) {
+          if (ped.geom.cellKeys.includes(ck)) {
+            return { ok: false, geom, reason: 'Священный постамент — здесь можно строить только Алтарь даров!' };
+          }
+        }
+      }
+    }
+    if (state.sockets) {
+      for (const skt of state.sockets) {
+        if (!skt.geom) continue;
+        for (const ck of geom.cellKeys) {
+          if (skt.geom.cellKeys.includes(ck)) {
+            return { ok: false, geom, reason: 'Древнее гнездо — зарезервировано под Защитного голема' };
+          }
+        }
+      }
+    }
     if (state.forestCells) {
       for (const ck of geom.cellKeys) {
         if (state.forestCells.has(ck)) {
           return { ok: false, geom, reason: 'Здесь лес — сначала выруби его Лесопилкой' };
+        }
+      }
+    }
+    if (state.piles && state.piles.length > 0) {
+      for (const p of state.piles) {
+        if (p.cells && p.cells.length > 0) {
+          for (const cl of p.cells) {
+            if (geom.cellKeys.includes(keyCell(cl.beltId, cl.col, cl.row))) {
+              const msg = p.type === 'wood'
+                ? 'Мешает завал валежника — сначала разбери его'
+                : p.type === 'foodRaw'
+                  ? 'Мешают заросли маиса — сначала собери их'
+                  : 'Мешает куча ресурсов — сначала забери её';
+              return { ok: false, geom, reason: msg };
+            }
+          }
+        } else if (isPointInBuilding(p.x, p.y, geom, 2)) {
+          return { ok: false, geom, reason: p.type === 'wood' ? 'Мешает завал валежника' : 'Мешают заросли маиса' };
         }
       }
     }
@@ -1335,6 +1405,13 @@ window.TWDMap = (function () {
     const idToIdx = new Map();
     const bList = state.buildings || [];
     for (let i = 0; i < bList.length; i++) idToIdx.set(bList[i].id, i);
+    const woodPileCells = new Set();
+    if (state.piles && state.piles.length > 0) {
+      for (const p of state.piles) {
+        if (p.type !== 'wood' || !p.cells) continue;
+        for (const cl of p.cells) woodPileCells.add(keyCell(cl.beltId, cl.col, cl.row));
+      }
+    }
 
     for (let gy = 0; gy < NAV_N; gy++) {
       const wy = (gy + 0.5) * NAV_STEP;
@@ -1388,10 +1465,12 @@ window.TWDMap = (function () {
             if (isPointInBuilding(wx, wy, obs.geom, 2.0)) { owner = NAV_WALL_NATURE; break; }
           }
         }
-        if (owner === NAV_FREE && state.forestCells && state.forestCells.size > 0) {
+        if (owner === NAV_FREE && ((state.forestCells && state.forestCells.size > 0) || woodPileCells.size > 0)) {
           const hit = getCellAt(wx, wy);
-          if (hit && state.forestCells.has(keyCell(hit.belt.id, hit.colIdx, hit.rowIdx))) {
-            owner = NAV_FOREST;
+          if (hit) {
+            const ck = keyCell(hit.belt.id, hit.colIdx, hit.rowIdx);
+            if (woodPileCells.has(ck)) owner = NAV_WALL_NATURE;
+            else if (state.forestCells && state.forestCells.has(ck)) owner = NAV_FOREST;
           }
         }
         grid[idx] = owner;
